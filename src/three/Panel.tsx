@@ -119,7 +119,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
         )}
         {/* Нове джерело: дифузна частина (RectAreaLight світить у свій −Z) */}
         {area && areaL > 0.01 && (
-          <rectAreaLight position-z={0.02} rotation-y={Math.PI} width={area.w} height={area.h} color={areaColor} intensity={areaL} userData={{ virtual: true }} />
+          <rectAreaLight position-z={0.02} rotation-y={Math.PI} width={area.w} height={area.h} color={areaColor} intensity={areaL} userData={{ virtual: true, meter: p.id }} />
         )}
         {showHelpers && <SelectionOutline w={d.w} h={d.h} disc={d.shape === 'disc'} />}
       </group>
@@ -130,7 +130,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
           position={p.position}
           color={new THREE.Color(...spec.color)}
           intensity={spec.I}
-          userData={{ virtual: true }}
+          userData={{ virtual: true, meter: p.id }}
           angle={Math.min(1.4, spec.half * 1.3)}
           penumbra={0.75}
           decay={2}
@@ -143,7 +143,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
           position={[p.position[0] + normal.x * 0.05, p.position[1] + normal.y * 0.05, p.position[2] + normal.z * 0.05]}
           color={areaColor}
           intensity={shadowI}
-          userData={{ virtual: true }}
+          userData={{ virtual: true, meter: p.id }}
           angle={Math.PI / 3}
           penumbra={1}
           decay={2}

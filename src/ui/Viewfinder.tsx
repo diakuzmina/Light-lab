@@ -4,6 +4,8 @@ import { frameBus, type FrameData } from '../three/frameBus'
 import { useScene } from '../store/scene'
 import { formatAperture, formatShutter } from '../data/camera'
 import { Icon } from './controls'
+import { AssistBar } from './Assist'
+import { useTools } from '../store/tools'
 
 /** RGB-гістограма + яскравість. Малюється на canvas із кадру видошукача. */
 function drawHistogram(canvas: HTMLCanvasElement, f: FrameData) {
@@ -20,7 +22,7 @@ function drawHistogram(canvas: HTMLCanvasElement, f: FrameData) {
   const g = new Uint32Array(256)
   const b = new Uint32Array(256)
   const l = new Uint32Array(256)
-  const px = f.pixels
+  const px = f.clean ?? f.pixels
   const step = 4 * 2 // кожен 2-й піксель
   for (let i = 0; i < px.length; i += step) {
     r[px[i]]++
@@ -80,6 +82,12 @@ function drawHistogram(canvas: HTMLCanvasElement, f: FrameData) {
   }
 }
 
+export function GridOverlay() {
+  const grid = useTools((s) => s.grid)
+  if (grid === 'none') return null
+  return <div className={grid === 'golden' ? 'frame-golden' : 'frame-thirds'} />
+}
+
 function FrameView() {
   const img = useRef<HTMLCanvasElement>(null)
   const hist = useRef<HTMLCanvasElement>(null)
@@ -99,7 +107,10 @@ function FrameView() {
   return (
     <>
       <div className="vf-frame">
-        <canvas ref={img} className="vf-img" />
+        <span className="vf-img-wrap">
+          <canvas ref={img} className="vf-img" />
+          <GridOverlay />
+        </span>
       </div>
       <canvas ref={hist} className="histogram" />
     </>
@@ -151,6 +162,7 @@ export function ViewfinderPanel() {
       </div>
       {!expanded && !collapsed && <FrameView />}
       <Meta />
+      <AssistBar />
       {expanded &&
         createPortal(
           <div className="vf-overlay" onClick={() => setExpanded(false)}>

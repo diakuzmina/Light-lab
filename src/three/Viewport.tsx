@@ -16,6 +16,9 @@ import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
 import { Gizmo, JointGizmo } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
+import { MeterLayer } from '../ui/Assist'
+import { GridOverlay } from '../ui/Viewfinder'
+import { useTools } from '../store/tools'
 
 export { FRAME_FILL }
 
@@ -174,7 +177,7 @@ function FrameMask() {
   return (
     <div className="frame-mask" style={{ ['--frame-a' as string]: a, ['--fill' as string]: FRAME_FILL }}>
       <div className="frame-rect">
-        <div className="frame-thirds" />
+        <GridOverlay />
         <span className="frame-label mono">{aspect}</span>
       </div>
     </div>
@@ -190,6 +193,8 @@ export function Viewport() {
   const view = useScene((s) => s.view)
   const setView = useScene((s) => s.setView)
   const wrap = useRef<HTMLDivElement>(null)
+  const meter = useTools((s) => s.meter)
+  const setMeter = useTools((s) => s.setMeter)
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
@@ -216,7 +221,7 @@ export function Viewport() {
   }
 
   return (
-    <div className="viewport" ref={wrap} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+    <div className={'viewport' + (meter ? ' metering' : '')} ref={wrap} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -260,7 +265,12 @@ export function Viewport() {
         <button className={'chip' + (snap ? ' active' : '')} onClick={() => setSnap(!snap)} title="Прилипання: сітка 10 см, кут 15°">
           10 см · 15°
         </button>
+        <span className="vp-sep" />
+        <button className={'chip' + (meter ? ' active' : '')} onClick={() => setMeter(!meter)} title="Експонометр: клік по поверхні — показ у f-stop (M)">
+          Експонометр<span className="kbd">M</span>
+        </button>
       </div>
+      <MeterLayer wrap={wrap} />
       <ViewHint />
     </div>
   )

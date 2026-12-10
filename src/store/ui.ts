@@ -8,6 +8,14 @@ interface UIState {
   /** відкрите модальне вікно галереї (лайтбокс / порівняння) — гарячі клавіші сцени вимкнені */
   galleryModal: boolean
   toast: string | null
+  presetsOpen: boolean
+  setupsOpen: boolean
+  startOpen: boolean
+  openPresets: () => void
+  closePresets: () => void
+  openSetups: () => void
+  closeSetups: () => void
+  setStartOpen: (v: boolean) => void
   openExport: (shotId?: string | null, tab?: ExportTab) => void
   closeExport: () => void
   setGalleryModal: (v: boolean) => void
@@ -24,6 +32,15 @@ export const useUI = create<UIState>()((set) => ({
   exportTab: 'frame',
   galleryModal: false,
   toast: null,
+  presetsOpen: false,
+  setupsOpen: false,
+  // стартовий екран — при кожному відкритті (у DEV можна пропустити ?nostart)
+  startOpen: !new URLSearchParams(window.location.search).has('nostart'),
+  openPresets: () => set({ presetsOpen: true, startOpen: false }),
+  closePresets: () => set({ presetsOpen: false }),
+  openSetups: () => set({ setupsOpen: true }),
+  closeSetups: () => set({ setupsOpen: false }),
+  setStartOpen: (startOpen) => set({ startOpen }),
   openExport: (shotId = null, tab = 'frame') => set({ exportOpen: true, exportShotId: shotId, exportTab: tab }),
   closeExport: () => set({ exportOpen: false }),
   setGalleryModal: (v) => set({ galleryModal: v }),

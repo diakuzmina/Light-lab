@@ -4,9 +4,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useScene } from '../store/scene'
 import { aspectValue, exposureScale } from '../lib/optics'
 import { whiteBalanceGain } from '../lib/color'
-import { createDevelopPass, createHdrTarget, createLdrTarget, type HazeParams, type PrismParams } from './develop'
+import { createDevelopPass, createHdrTarget, createLdrTarget, type AssistParams, type HazeParams, type PrismParams } from './develop'
 import { computeBounce } from '../lib/bounce'
 import { shotFrame } from './shot/engine'
+import { useTools } from '../store/tools'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
 import { FRAME_FILL, hideEditorObjects, overlayRoots, rig } from './editorObjects'
 
@@ -84,13 +85,20 @@ export function RenderPipeline() {
 
     const prism = c.prism?.enabled ? c.prism : undefined
     let mainPrism: PrismParams | undefined
-    if (prism && st.view === 'camera') {
+    let frameRect: [number, number, number, number] = [0, 0, 1, 1]
+    if (st.view === 'camera') {
       const a = aspectValue(c.aspect)
       const vpA = size.width / size.height
       const fh = vpA > a ? FRAME_FILL : (FRAME_FILL * vpA) / a
       const fw = (fh * a) / vpA
-      mainPrism = { ...prism, frame: [(1 - fw) / 2, (1 - fh) / 2, fw, fh] }
+      frameRect = [(1 - fw) / 2, (1 - fh) / 2, fw, fh]
+      if (prism) mainPrism = { ...prism, frame: frameRect }
     }
+    // зебра / false color: лише у виді з камери й у видошукачі, ніколи в знімках
+    const am = useTools.getState().assist
+    const assistMode = am === 'zebra' ? 1 : am === 'false' ? 2 : 0
+    const mainAssist: AssistParams | undefined = assistMode && st.view === 'camera' ? { mode: assistMode, frame: frameRect } : undefined
+    const vfAssist: AssistParams | undefined = assistMode ? { mode: assistMode } : undefined
 
     // 1–2. Основний вʼюпорт
     gl.shadowMap.autoUpdate = true
@@ -107,7 +115,7 @@ export function RenderPipeline() {
     gl.render(scene, camera)
     restoreEditor?.()
     restoreOverlay.forEach((o) => (o.visible = true))
-    develop.render(gl, mainRT.texture, null, exposure, wb, haze(camera, mainRT), mainPrism)
+    develop.render(gl, mainRT.texture, null, exposure, wb, haze(camera, mainRT), mainPrism, mainAssist)
 
     // 3. Гізмо — поверх, без експозиції
     if (overlayRoots.size && st.view !== 'camera') {
@@ -141,7 +149,14 @@ export function RenderPipeline() {
         gl.clear()
         gl.render(scene, phys)
         develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb, haze(phys, vf.current.hdr), prism)
-        frameBus.publish(readFrame(gl, vf.current.ldr))
+        const f = readFrame(gl, vf.current.ldr)
+        if (vfAssist) {
+          // показ — з підказками, гістограма — з чистого кадру
+          develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb, haze(phys, vf.current.hdr), prism, vfAssist)
+          f.clean = f.pixels
+          f.pixels = readFrame(gl, vf.current.ldr).pixels
+        }
+        frameBus.publish(f)
       }
 
       // 5. Знімок

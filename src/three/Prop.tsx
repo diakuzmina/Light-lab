@@ -600,7 +600,7 @@ function CausticSpot({ p }: { p: PropItem }) {
       ref={ref}
       color={new THREE.Color(...em.color)}
       intensity={I}
-      userData={{ virtual: true }}
+      userData={{ virtual: true, meter: p.id }}
       angle={Math.min(1.35, em.half)}
       penumbra={0.15}
       decay={2}

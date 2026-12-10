@@ -8,6 +8,7 @@ import { defaultGobo, type CustomGobo, type GoboConf } from '../data/gobos'
 import { getPanel, type SurfaceId } from '../data/panels'
 import { poseJoints, getPose, type Euler3, type JointId } from '../data/poses'
 import { defaultMirror, getProp, type MirrorConf, type PropType } from '../data/props'
+import { getPreset } from '../data/presets'
 
 export type Vec3 = [number, number, number]
 
@@ -219,6 +220,20 @@ export interface Shot {
   setup?: SetupSnapshot
 }
 
+/** Файл сетапу (JSON): усе, що описує сцену, без стану інтерфейсу. */
+export interface SetupDoc {
+  app?: string
+  version?: number
+  setupName?: string
+  studio?: Partial<Studio>
+  models?: ModelItem[]
+  camera?: Partial<PhysCamera>
+  lights?: Partial<LightItem>[] & LightItem[]
+  panels?: PanelItem[]
+  props?: PropItem[]
+  customGobos?: CustomGobo[]
+}
+
 export type SetupSnapshot = Pick<SceneState, 'setupName' | 'studio' | 'models' | 'camera' | 'lights' | 'panels' | 'props'>
 
 export function snapshotSetup(): SetupSnapshot {
@@ -297,6 +312,8 @@ export interface SceneState {
   addShot: (s: Shot) => void
   removeShot: (id: string) => void
   resetScene: () => void
+  applyPreset: (id: string) => void
+  loadSetup: (doc: SetupDoc) => void
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 9)
@@ -767,6 +784,46 @@ export const useScene = create<SceneState>()(
           addShot: (shot) => set((s) => ({ gallery: [shot, ...s.gallery].slice(0, 40) })),
           removeShot: (id) => set((s) => ({ gallery: s.gallery.filter((g) => g.id !== id) })),
           resetScene: () => set({ ...initial() }),
+          applyPreset: (id) => {
+            const pr = getPreset(id)
+            if (!pr) return
+            const s = get()
+            const model = s.models.find((m) => m.visible) ?? s.models[0]
+            const r = pr.build({ model, camera: s.camera })
+            let models = s.models
+            if (model && r.modelTurn !== undefined) {
+              const camYaw = (Math.atan2(s.camera.position[0] - model.position[0], s.camera.position[2] - model.position[2]) * 180) / Math.PI
+              models = s.models.map((m) => (m.id === model.id ? { ...m, rotationY: Math.round(camYaw + r.modelTurn!) } : m))
+            }
+            set({
+              setupName: pr.name.uk,
+              models,
+              lights: r.lights.map((l) => clampToStand(l, s.studio.roomHeight)),
+              panels: r.panels,
+              studio: { ...s.studio, haze: 0, ...r.studio },
+              camera: { ...s.camera, wbK: 5500, ...r.camera },
+              selection: null,
+              soloId: null,
+              groupsOff: [],
+            })
+            for (const pid of r.bounce ?? []) get().aimPanel(pid, 'bounce')
+          },
+          loadSetup: (doc) => {
+            const init = initial()
+            set({
+              setupName: doc.setupName ?? init.setupName,
+              studio: { ...defaultStudio(), ...doc.studio },
+              models: (doc.models ?? init.models).map((m) => ({ ...defaultModelFields(), ...m })),
+              camera: { ...defaultCamera(), ...doc.camera, prism: { ...defaultPrism(), ...(doc.camera?.prism ?? {}) } } as PhysCamera,
+              lights: (doc.lights ?? []).map((l) => ({ ...makeLight(l.fixtureId ?? 'mono400', l.position ?? [1, 2, 1], l.target ?? [0, 1.5, 0]), ...l, filters: l.filters ?? [], gobo: { ...defaultGobo(), ...(l.gobo ?? {}) } })),
+              panels: doc.panels ?? [],
+              props: doc.props ?? [],
+              customGobos: [...get().customGobos.filter((g) => !(doc.customGobos ?? []).some((d) => d.id === g.id)), ...(doc.customGobos ?? [])],
+              selection: null,
+              soloId: null,
+              groupsOff: [],
+            })
+          },
         }
       },
       {

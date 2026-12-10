@@ -48,6 +48,8 @@ uniform sampler2D uMap2;
 uniform sampler2D uMap3;
 uniform vec4 uPrism;
 uniform vec4 uFrame;
+uniform float uAssist;
+uniform vec4 uAssistFrame;
 
 float hg(float c, float g) {
   float g2 = g * g;
@@ -162,13 +164,45 @@ vec3 applyPrism(vec3 hdr) {
   vec3 ghost = acc * uPrism.x + rainbow * uPrism.x;
   return mix(hdr, hdr * (1.0 - 0.35 * uPrism.x) + ghost, m);
 }
+/*
+ * Допоміжні режими кадру.
+ * Зебра: смуги там, де яскравість ≥ 95% або канал у кліпінгу.
+ * False color: зони в ступенях відносно середнього сірого (лінійне 0.18 = правильна експозиція картки 18%).
+ */
+vec3 assist(vec3 outc, vec3 lin, vec3 tone) {
+  float luma = dot(outc, vec3(0.2126, 0.7152, 0.0722));
+  bool clip = max(tone.r, max(tone.g, tone.b)) >= 0.995;
+  if (uAssist < 1.5) {
+    if (luma >= 0.95 || clip) {
+      float s = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 10.0));
+      return mix(outc, vec3(0.886, 0.137, 0.102), s * 0.9);
+    }
+    return outc;
+  }
+  float st = log2(max(dot(lin, vec3(0.2126, 0.7152, 0.0722)) / 0.18, 1e-5));
+  vec3 g = vec3(luma * 0.85);
+  if (clip) return vec3(0.886, 0.137, 0.102);         // кліпінг
+  if (st < -5.0) return vec3(0.36, 0.16, 0.52);       // провал у чорне
+  if (st < -3.5) return vec3(0.12, 0.30, 0.82);       // глибокі тіні
+  if (st < -2.5) return vec3(0.11, 0.54, 0.60);       // тіні з деталями
+  if (st > -0.5 && st < 0.5) return vec3(0.25, 0.74, 0.25); // середній сірий ±½ ступеня
+  if (st > 0.7 && st < 1.3) return vec3(0.91, 0.54, 0.66);  // шкіра: +1 ступінь
+  if (st > 2.3) return vec3(0.90, 0.82, 0.23);        // світла майже без деталей
+  return g;
+}
+
 void main() {
   vec3 hdr = texture2D(tSrc, vUv).rgb;
   if (uHaze > 0.0) hdr = applyHaze(hdr);
   if (uPrism.x > 0.0) hdr = applyPrism(hdr);
-  vec3 c = hdr * uExposure * uWB;
-  c = ACESFilmic(c);
-  gl_FragColor = vec4(sRGBEncode(c), 1.0);
+  vec3 lin = hdr * uExposure * uWB;
+  vec3 tone = ACESFilmic(lin);
+  vec3 outc = sRGBEncode(tone);
+  if (uAssist > 0.5) {
+    vec2 f = (vUv - uAssistFrame.xy) / uAssistFrame.zw;
+    if (f.x >= 0.0 && f.y >= 0.0 && f.x <= 1.0 && f.y <= 1.0) outc = assist(outc, lin, tone);
+  }
+  gl_FragColor = vec4(outc, 1.0);
 }
 `
 
@@ -193,6 +227,12 @@ export interface PrismParams {
   coverage: number
   dispersion: number
   /** прямокутник кадру в UV вʼюпорта */
+  frame?: [number, number, number, number]
+}
+
+export interface AssistParams {
+  /** 1 — зебра, 2 — false color */
+  mode: number
   frame?: [number, number, number, number]
 }
 
@@ -230,6 +270,8 @@ export function createDevelopPass() {
       uMap3: { value: null },
       uPrism: { value: new THREE.Vector4() },
       uFrame: { value: new THREE.Vector4(0, 0, 1, 1) },
+      uAssist: { value: 0 },
+      uAssistFrame: { value: new THREE.Vector4(0, 0, 1, 1) },
     },
     depthTest: false,
     depthWrite: false,
@@ -246,8 +288,10 @@ export function createDevelopPass() {
 
   return {
     material,
-    render(gl: THREE.WebGLRenderer, src: THREE.Texture, target: THREE.WebGLRenderTarget | null, exposure: number, wb: [number, number, number], haze?: HazeParams, prism?: PrismParams) {
+    render(gl: THREE.WebGLRenderer, src: THREE.Texture, target: THREE.WebGLRenderTarget | null, exposure: number, wb: [number, number, number], haze?: HazeParams, prism?: PrismParams, assist?: AssistParams) {
       const u = material.uniforms
+      u.uAssist.value = assist ? assist.mode : 0
+      if (assist) u.uAssistFrame.value.set(...(assist.frame ?? [0, 0, 1, 1]))
       if (prism && prism.enabled && prism.strength > 0) {
         u.uPrism.value.set(prism.strength, (prism.angle * Math.PI) / 180, prism.coverage, prism.dispersion)
         u.uFrame.value.set(...(prism.frame ?? [0, 0, 1, 1]))

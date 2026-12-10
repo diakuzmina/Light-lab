@@ -10,15 +10,23 @@ import { useScene } from './store/scene'
 import { takeShot } from './ui/capture'
 import { ShotOverlay } from './ui/ShotOverlay'
 import { ExportDialog } from './ui/ExportDialog'
+import { PresetsDialog } from './ui/Presets'
+import { SetupsDialog } from './ui/Setups'
+import { StartScreen } from './ui/StartScreen'
 import { history } from './store/history'
 import { focusSelected } from './three/focus'
 import { useUI } from './store/ui'
+import { useTools } from './store/tools'
+import { saveCurrent } from './lib/setups'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
   const toast = useUI((s) => s.toast)
   const say = useUI((s) => s.say)
   const exportOpen = useUI((s) => s.exportOpen)
+  const presetsOpen = useUI((s) => s.presetsOpen)
+  const setupsOpen = useUI((s) => s.setupsOpen)
+  const startOpen = useUI((s) => s.startOpen)
   const [presentation, setPresentation] = useState(false)
 
   const shot = useCallback(() => takeShot(() => setFlash((f) => f + 1)), [])
@@ -28,7 +36,7 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
       const ui = useUI.getState()
-      if (ui.exportOpen || ui.galleryModal) return
+      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen) return
       const st = useScene.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyZ') {
@@ -51,6 +59,7 @@ export default function App() {
       if (e.code === 'KeyG') st.setGizmoMode('translate')
       else if (e.code === 'KeyR') st.setGizmoMode('rotate')
       else if (e.code === 'KeyF') focusSelected()
+      else if (e.code === 'KeyM') useTools.getState().setMeter(!useTools.getState().meter)
       else if (e.code === 'Space' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
         e.preventDefault()
         shot()
@@ -76,7 +85,14 @@ export default function App() {
 
   return (
     <div className={'app' + (presentation ? ' presentation' : '')}>
-      <Header onShot={shot} onSave={() => say('Сетап збережено в браузері')} onExport={() => useUI.getState().openExport()} />
+      <Header
+        onShot={shot}
+        onSave={async () => {
+          const e = await saveCurrent()
+          say(`Збережено «${e.name}» у сетапах`)
+        }}
+        onExport={() => useUI.getState().openExport()}
+      />
       <Library />
       <div className="viewport-area">
         <Viewport />
@@ -91,6 +107,9 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
       <ShotOverlay />
       {exportOpen && <ExportDialog />}
+      {presetsOpen && <PresetsDialog />}
+      {setupsOpen && <SetupsDialog />}
+      {startOpen && <StartScreen />}
     </div>
   )
 }

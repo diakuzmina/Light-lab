@@ -1,6 +1,8 @@
 import { useScene } from '../store/scene'
 import { Icon, Segmented } from './controls'
 import { useHistory } from '../store/history'
+import { useUI } from '../store/ui'
+import { useTools } from '../store/tools'
 
 export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSave: () => void; onExport: () => void }) {
   const mode = useScene((s) => s.renderMode)
@@ -8,6 +10,8 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
   const name = useScene((s) => s.setupName)
   const setName = useScene((s) => s.setSetupName)
   const h = useHistory()
+  const lang = useTools((s) => s.lang)
+  const setLang = useTools((s) => s.setLang)
   return (
     <header className="header">
       <div className="brand">
@@ -25,7 +29,13 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
       </div>
       <div className="header-spacer" />
       <div className="header-group">
-        <button className="btn ghost" onClick={onSave} title="Сетап автоматично зберігається в браузері">
+        <button className="btn ghost" onClick={() => useUI.getState().openPresets()} title="Готові схеми світла з поясненнями">
+          Пресети
+        </button>
+        <button className="btn ghost" onClick={() => useUI.getState().openSetups()} title="Збережені сетапи, імпорт і експорт JSON">
+          Сетапи
+        </button>
+        <button className="btn ghost" onClick={onSave} title="Зберегти копію сетапу в списку (поточна сцена й так зберігається автоматично)">
           Зберегти
         </button>
         <button className="btn ghost" onClick={onExport} title="Кадр PNG/JPG, схема світла, lighting sheet">
@@ -42,6 +52,9 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
           ]}
         />
       </div>
+      <button className="btn ghost lang" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')} title="Мова інтерфейсу / Interface language">
+        <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
+      </button>
       <button className="btn primary" onClick={onShot} title="Зробити кадр (Space / P)">
         {Icon.shutter}
         Зробити кадр

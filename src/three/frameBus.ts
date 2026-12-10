@@ -3,6 +3,8 @@ export interface FrameData {
   width: number
   height: number
   pixels: Uint8ClampedArray // RGBA, рядки зверху вниз
+  /** чистий кадр для гістограми, коли на pixels накладено зебру чи false color */
+  clean?: Uint8ClampedArray
 }
 
 type Listener = (f: FrameData) => void

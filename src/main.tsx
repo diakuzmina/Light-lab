@@ -8,6 +8,7 @@ import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/cyrillic-400.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import './styles/app.css'
+import { useTools } from './store/tools'
 import App from './App'
 import { useScene } from './store/scene'
 import { computeMirrors } from './lib/mirrors'
@@ -22,6 +23,7 @@ if (import.meta.env.DEV) {
   ;(window as unknown as { __shot: () => Promise<void> }).__shot = () => takeShot(() => {})
   ;(window as unknown as { __shotState: unknown }).__shotState = useShot
   w.__scene = useScene
+  ;(window as unknown as { __tools: unknown }).__tools = useTools
   w.__bounce = () => computeBounce(useScene.getState())
 }
 
