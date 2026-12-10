@@ -3,19 +3,21 @@ import * as THREE from 'three'
 import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei'
 import { useScene, isLightActive, type Selection } from '../store/scene'
+import type { PropType } from '../data/props'
 import { aspectValue, verticalFov } from '../lib/optics'
 import { Studio, CYC_Z_BACK } from './Studio'
 import { Mannequin } from './Mannequin'
+import { GlbModel } from './glb'
+import { Prop } from './Prop'
 import { Fixture } from './lights/Fixture'
 import { computeEmission } from '../lib/lightPhysics'
 import { PhysicalCamera } from './PhysicalCamera'
 import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
-import { Gizmo } from './Gizmo'
-import { MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
+import { Gizmo, JointGizmo } from './Gizmo'
+import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 
-/** Частка вʼюпорта, яку займає рамка кадру у виді з камери. */
-export const FRAME_FILL = 0.9
+export { FRAME_FILL }
 
 
 function StateBridge() {
@@ -74,7 +76,16 @@ function ModelNode({ id }: { id: string }) {
   const selected = useScene((s) => s.selection?.type === 'model' && s.selection.id === id)
   const onSelect = useSelectHandler({ type: 'model', id }, model?.locked)
   if (!model) return null
+  if (model.kind === 'glb') return <GlbModel model={model} selected={selected} onSelect={onSelect} />
   return <Mannequin model={model} selected={selected} onSelect={onSelect} />
+}
+
+function PropNode({ id }: { id: string }) {
+  const prop = useScene((s) => s.props.find((p) => p.id === id)!)
+  const selected = useScene((s) => s.selection?.type === 'prop' && s.selection.id === id)
+  const onSelect = useSelectHandler({ type: 'prop', id }, prop?.locked)
+  if (!prop) return null
+  return <Prop prop={prop} selected={selected} onSelect={onSelect} />
 }
 
 function CameraNode() {
@@ -87,6 +98,7 @@ function SceneContent() {
   const lightIds = useScene((s) => s.lights.map((l) => l.id).join('|'))
   const modelIds = useScene((s) => s.models.map((m) => m.id).join('|'))
   const panelIds = useScene((s) => s.panels.map((p) => p.id).join('|'))
+  const propIds = useScene((s) => s.props.map((p) => p.id).join('|'))
   const shadowIds = useShadowBudget().split('|')
   return (
     <>
@@ -99,6 +111,9 @@ function SceneContent() {
       ))}
       {panelIds.split('|').filter(Boolean).map((id) => (
         <PanelNode key={id} id={id} />
+      ))}
+      {propIds.split('|').filter(Boolean).map((id) => (
+        <PropNode key={id} id={id} />
       ))}
       <CameraNode />
     </>
@@ -193,6 +208,11 @@ export function Viewport() {
     if (kind === 'mannequin-f') st.addModel('female', p)
     if (kind === 'mannequin-m') st.addModel('male', p)
     if (kind.startsWith('panel:')) st.addPanel(kind.slice(6), p)
+    if (kind.startsWith('prop:')) st.addProp(kind.slice(5) as PropType, p)
+    if (kind.startsWith('pose:')) {
+      const m = st.selection && (st.selection.type === 'model' || st.selection.type === 'joint') ? st.selection.id : st.models[0]?.id
+      if (m) st.setPose(m, kind.slice(5))
+    }
   }
 
   return (
@@ -213,6 +233,7 @@ export function Viewport() {
         <Cameras />
         <SceneContent />
         <Gizmo />
+        <JointGizmo />
         <RenderPipeline />
       </Canvas>
       <FrameMask />

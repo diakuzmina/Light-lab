@@ -75,7 +75,7 @@ function hits(f: PanelFrame, a: THREE.Vector3, b: THREE.Vector3) {
   return f.def.shape === 'disc' ? x * x + y * y < 1 : Math.abs(x) < 1 && Math.abs(y) < 1
 }
 
-function blocked(frames: PanelFrame[], a: THREE.Vector3, b: THREE.Vector3, skip?: string) {
+export function blocked(frames: PanelFrame[], a: THREE.Vector3, b: THREE.Vector3, skip?: string) {
   for (const f of frames) if (f.item.visible && f.item.id !== skip && hits(f, a, b)) return true
   return false
 }
@@ -88,7 +88,7 @@ interface LightGeo {
   samples: THREE.Vector3[]
 }
 
-function lightGeo(l: LightItem, em: Emission): LightGeo {
+export function lightGeo(l: LightItem, em: Emission): LightGeo {
   const pos = new THREE.Vector3(...l.position)
   const target = new THREE.Vector3(...l.target)
   const dir = target.clone().sub(pos).normalize()
@@ -108,7 +108,7 @@ function lightGeo(l: LightItem, em: Emission): LightGeo {
 }
 
 /** Сила світла приладу (кд) у напрямку на точку. */
-function intensityToward(g: LightGeo, to: THREE.Vector3) {
+export function intensityToward(g: LightGeo, to: THREE.Vector3) {
   const d = to.clone().sub(g.face)
   const dist = d.length()
   d.divideScalar(dist || 1)

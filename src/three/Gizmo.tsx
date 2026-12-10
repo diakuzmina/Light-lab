@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { useShallow } from 'zustand/react/shallow'
 import { useScene, type SceneState, type Vec3 } from '../store/scene'
-import { gizmoState, overlayRoots, useEditor } from './editorObjects'
+import { gizmoState, jointRegistry, overlayRoots, useEditor } from './editorObjects'
 
 type Pose = { position: Vec3; target?: Vec3; rotationY?: number; pitch?: number; yaw?: number; roll?: number; locked: boolean; key: string }
 const NONE = {} as Record<string, never>
@@ -22,6 +22,10 @@ function selectedPose(s: SceneState): Pose | null {
   }
   if (sel.type === 'panel') {
     const p = s.panels.find((x) => x.id === sel.id)
+    return p ? { position: p.position, pitch: p.pitch, yaw: p.yaw, roll: p.roll, locked: p.locked, key: p.id } : null
+  }
+  if (sel.type === 'prop') {
+    const p = s.props.find((x) => x.id === sel.id)
     return p ? { position: p.position, pitch: p.pitch, yaw: p.yaw, roll: p.roll, locked: p.locked, key: p.id } : null
   }
   if (sel.type === 'camera') return { position: s.camera.position, target: s.camera.target, locked: s.camera.locked, key: 'camera' }
@@ -131,7 +135,15 @@ export function Gizmo() {
         if (sel.type === 'camera') st.updateCamera({ position: [next[0], Math.max(0.2, next[1]), next[2]] })
         if (sel.type === 'model') st.updateModel(sel.id, { position: [next[0], 0, next[2]] })
         if (sel.type === 'panel') st.updatePanel(sel.id, { position: next })
+        if (sel.type === 'prop') st.updateProp(sel.id, { position: [next[0], Math.max(0, next[1]), next[2]] })
       } else {
+        if (sel.type === 'prop') {
+          const e = new THREE.Euler().setFromQuaternion(proxy.quaternion, 'YXZ')
+          const r = (v: number) => Math.round(THREE.MathUtils.radToDeg(v) * 10) / 10
+          const free = !!st.props.find((x) => x.id === sel.id)?.mirror
+          st.updateProp(sel.id, free ? { pitch: r(e.x), yaw: r(e.y), roll: r(e.z) } : { yaw: r(e.y) })
+          return
+        }
         if (sel.type === 'panel') {
           const e = new THREE.Euler().setFromQuaternion(proxy.quaternion, 'YXZ')
           const r = (v: number) => Math.round(THREE.MathUtils.radToDeg(v) * 10) / 10
@@ -174,16 +186,108 @@ export function Gizmo() {
     tc.setMode(mode)
     tc.setSpace(mode === 'rotate' ? 'local' : 'world')
     const isModel = selection?.type === 'model'
+    const freeRot = selection?.type === 'panel' || (selection?.type === 'prop' && useScene.getState().props.find((x) => x.id === selection.id)?.mirror)
     if (mode === 'translate') {
       tc.showX = true
       tc.showZ = true
       tc.showY = !isModel
     } else {
       tc.showY = true
-      tc.showX = !isModel
-      tc.showZ = selection?.type === 'panel'
+      tc.showX = !isModel && (selection?.type !== 'prop' || !!freeRot)
+      tc.showZ = !!freeRot
     }
   }, [pose, hasPose, view, selection, tc, proxy, mode])
+
+  return <primitive object={proxy} />
+}
+
+/**
+ * Гізмо-кісточка: обертання вибраного суглоба манекена.
+ * Проксі повторює світову орієнтацію суглоба; після перетягування переводимо її в локальні кути.
+ */
+export function JointGizmo() {
+  const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null
+  const sel = useScene((s) => (s.selection?.type === 'joint' ? s.selection : null))
+  const view = useScene((s) => s.view)
+  const snap = useScene((s) => s.snap)
+  const proxy = useMemo(() => new THREE.Object3D(), [])
+  const tc = useMemo(() => new TransformControls(camera, gl.domElement), [camera, gl])
+
+  useEffect(() => {
+    tc.setSize(0.6)
+    tc.setMode('rotate')
+    tc.setSpace('local')
+    const helper = tc.getHelper()
+    overlayRoots.add(helper)
+    return () => {
+      overlayRoots.delete(helper)
+      tc.detach()
+      tc.dispose()
+    }
+  }, [tc])
+
+  useEffect(() => {
+    tc.setRotationSnap(snap ? THREE.MathUtils.degToRad(15) : null)
+  }, [tc, snap])
+
+  useEffect(() => {
+    let timer = 0
+    const down = () => {
+      window.clearTimeout(timer)
+      gizmoState.hot = true
+    }
+    const up = () => {
+      timer = window.setTimeout(() => (gizmoState.hot = false), 50)
+    }
+    const drag = (e: { value: unknown }) => {
+      if (controls) controls.enabled = !e.value
+    }
+    tc.addEventListener('mouseDown', down)
+    tc.addEventListener('mouseUp', up)
+    tc.addEventListener('dragging-changed', drag as never)
+    return () => {
+      tc.removeEventListener('mouseDown', down)
+      tc.removeEventListener('mouseUp', up)
+      tc.removeEventListener('dragging-changed', drag as never)
+    }
+  }, [tc, controls])
+
+  useEffect(() => {
+    const onChange = () => {
+      const s = useScene.getState().selection
+      if (s?.type !== 'joint') return
+      const j = jointRegistry.get(s.id)?.[s.joint]
+      if (!j || !j.parent) return
+      j.parent.updateWorldMatrix(true, false)
+      const parentQ = new THREE.Quaternion()
+      j.parent.getWorldQuaternion(parentQ)
+      const local = parentQ.invert().multiply(proxy.quaternion)
+      const e = new THREE.Euler().setFromQuaternion(local, 'XYZ')
+      const r = (v: number) => Math.round(THREE.MathUtils.radToDeg(v) * 10) / 10
+      useScene.getState().updateJoint(s.id, s.joint, [r(e.x), r(e.y), r(e.z)])
+    }
+    tc.addEventListener('objectChange', onChange)
+    return () => tc.removeEventListener('objectChange', onChange)
+  }, [tc, proxy])
+
+  useFrame(() => {
+    const j = sel ? jointRegistry.get(sel.id)?.[sel.joint] : undefined
+    if (!sel || !j || view === 'camera') {
+      if (tc.object) tc.detach()
+      tc.getHelper().visible = false
+      return
+    }
+    if (!tc.dragging) {
+      j.updateWorldMatrix(true, false)
+      j.getWorldPosition(proxy.position)
+      j.getWorldQuaternion(proxy.quaternion)
+      proxy.updateMatrixWorld()
+    }
+    if (tc.object !== proxy) tc.attach(proxy)
+    tc.getHelper().visible = true
+  })
 
   return <primitive object={proxy} />
 }

@@ -4,10 +4,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useScene } from '../store/scene'
 import { aspectValue, exposureScale } from '../lib/optics'
 import { whiteBalanceGain } from '../lib/color'
-import { createDevelopPass, createHdrTarget, createLdrTarget, type HazeParams } from './develop'
+import { createDevelopPass, createHdrTarget, createLdrTarget, type HazeParams, type PrismParams } from './develop'
 import { computeBounce } from '../lib/bounce'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
-import { hideEditorObjects, overlayRoots, rig } from './editorObjects'
+import { FRAME_FILL, hideEditorObjects, overlayRoots, rig } from './editorObjects'
 
 const VF_WIDTH = 480
 const VF_WIDTH_EXPANDED = 960
@@ -79,6 +79,16 @@ export function RenderPipeline() {
     const haze = (cam: THREE.Camera, rt: THREE.WebGLRenderTarget): HazeParams | undefined =>
       hazeOn ? { sigma: 0.2 * st.studio.haze * st.studio.haze, veil, spots, camera: cam, depth: rt.depthTexture } : undefined
 
+    const prism = c.prism?.enabled ? c.prism : undefined
+    let mainPrism: PrismParams | undefined
+    if (prism && st.view === 'camera') {
+      const a = aspectValue(c.aspect)
+      const vpA = size.width / size.height
+      const fh = vpA > a ? FRAME_FILL : (FRAME_FILL * vpA) / a
+      const fw = (fh * a) / vpA
+      mainPrism = { ...prism, frame: [(1 - fw) / 2, (1 - fh) / 2, fw, fh] }
+    }
+
     // 1–2. Основний вʼюпорт
     gl.shadowMap.autoUpdate = true
     const restoreOverlay: THREE.Object3D[] = []
@@ -94,7 +104,7 @@ export function RenderPipeline() {
     gl.render(scene, camera)
     restoreEditor?.()
     restoreOverlay.forEach((o) => (o.visible = true))
-    develop.render(gl, mainRT.texture, null, exposure, wb, haze(camera, mainRT))
+    develop.render(gl, mainRT.texture, null, exposure, wb, haze(camera, mainRT), mainPrism)
 
     // 3. Гізмо — поверх, без експозиції
     if (overlayRoots.size && st.view !== 'camera') {
@@ -127,7 +137,7 @@ export function RenderPipeline() {
         gl.setRenderTarget(vf.current.hdr)
         gl.clear()
         gl.render(scene, phys)
-        develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb, haze(phys, vf.current.hdr))
+        develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb, haze(phys, vf.current.hdr), prism)
         frameBus.publish(readFrame(gl, vf.current.ldr))
       }
 
@@ -141,7 +151,7 @@ export function RenderPipeline() {
         gl.setRenderTarget(hdr)
         gl.clear()
         gl.render(scene, phys)
-        develop.render(gl, hdr.texture, ldr, exposure, wb, haze(phys, hdr))
+        develop.render(gl, hdr.texture, ldr, exposure, wb, haze(phys, hdr), prism)
         req.resolve(readFrame(gl, ldr))
         hdr.dispose()
         ldr.dispose()

@@ -46,6 +46,8 @@ uniform sampler2D uMap0;
 uniform sampler2D uMap1;
 uniform sampler2D uMap2;
 uniform sampler2D uMap3;
+uniform vec4 uPrism;
+uniform vec4 uFrame;
 
 float hg(float c, float g) {
   float g2 = g * g;
@@ -126,9 +128,44 @@ vec3 ACESFilmic(vec3 color) {
 vec3 sRGBEncode(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
+vec3 spectrum(float x) {
+  // м'яка веселка 0…1: червоний → фіолетовий
+  return clamp(vec3(1.5 - abs(4.0 * x - 1.0), 1.5 - abs(4.0 * x - 2.0), 1.5 - abs(4.0 * x - 3.0)), 0.0, 1.0);
+}
+/* Призма перед обʼєктивом: біля краю кадру — віддзеркалена й розкладена в спектр частина сцени. */
+vec3 applyPrism(vec3 hdr) {
+  vec2 f = (vUv - uFrame.xy) / uFrame.zw;
+  if (f.x < 0.0 || f.y < 0.0 || f.x > 1.0 || f.y > 1.0) return hdr;
+  vec2 d = vec2(cos(uPrism.y), sin(uPrism.y));
+  // відстань від краю кадру вздовж d (0 — край, що закритий призмою)
+  float s = dot(f - 0.5, -d) + 0.5 * (abs(d.x) + abs(d.y));
+  float cov = uPrism.z;
+  float m = 1.0 - smoothstep(cov * 0.7, cov * 1.08, s);
+  if (m <= 0.0) return hdr;
+  vec2 dirUv = -d * uFrame.zw;
+  vec2 tang = vec2(-d.y, d.x) * uFrame.zw;
+  // дзеркальне відображення відносно ребра призми
+  vec2 refl = vUv + dirUv * 2.0 * (cov - s);
+  float disp = uPrism.w * 0.045;
+  vec3 acc = vec3(0.0);
+  for (int i = -2; i <= 2; i++) {
+    vec2 o = tang * float(i) * 0.006;
+    acc.r += texture2D(tSrc, clamp(refl + o + dirUv * disp, 0.0, 1.0)).r;
+    acc.g += texture2D(tSrc, clamp(refl + o, 0.0, 1.0)).g;
+    acc.b += texture2D(tSrc, clamp(refl + o - dirUv * disp, 0.0, 1.0)).b;
+  }
+  acc /= 5.0;
+  float lum = dot(acc, vec3(0.2126, 0.7152, 0.0722));
+  // веселкова смуга вздовж ребра, яскравіша на світлих ділянках
+  float band = exp(-pow((s - cov * 0.85) / (cov * 0.18 + 1e-3), 2.0));
+  vec3 rainbow = spectrum(clamp((s / max(cov, 1e-3)) * 1.25 - 0.1, 0.0, 1.0)) * band * lum * uPrism.w * 2.5;
+  vec3 ghost = acc * uPrism.x + rainbow * uPrism.x;
+  return mix(hdr, hdr * (1.0 - 0.35 * uPrism.x) + ghost, m);
+}
 void main() {
   vec3 hdr = texture2D(tSrc, vUv).rgb;
   if (uHaze > 0.0) hdr = applyHaze(hdr);
+  if (uPrism.x > 0.0) hdr = applyPrism(hdr);
   vec3 c = hdr * uExposure * uWB;
   c = ACESFilmic(c);
   gl_FragColor = vec4(sRGBEncode(c), 1.0);
@@ -147,6 +184,16 @@ export interface HazeParams {
   spots: THREE.SpotLight[]
   camera: THREE.Camera
   depth: THREE.Texture | null
+}
+
+export interface PrismParams {
+  enabled: boolean
+  strength: number
+  angle: number
+  coverage: number
+  dispersion: number
+  /** прямокутник кадру в UV вʼюпорта */
+  frame?: [number, number, number, number]
 }
 
 const v3 = () => [0, 1, 2, 3].map(() => new THREE.Vector3())
@@ -181,6 +228,8 @@ export function createDevelopPass() {
       uMap1: { value: null },
       uMap2: { value: null },
       uMap3: { value: null },
+      uPrism: { value: new THREE.Vector4() },
+      uFrame: { value: new THREE.Vector4(0, 0, 1, 1) },
     },
     depthTest: false,
     depthWrite: false,
@@ -197,8 +246,12 @@ export function createDevelopPass() {
 
   return {
     material,
-    render(gl: THREE.WebGLRenderer, src: THREE.Texture, target: THREE.WebGLRenderTarget | null, exposure: number, wb: [number, number, number], haze?: HazeParams) {
+    render(gl: THREE.WebGLRenderer, src: THREE.Texture, target: THREE.WebGLRenderTarget | null, exposure: number, wb: [number, number, number], haze?: HazeParams, prism?: PrismParams) {
       const u = material.uniforms
+      if (prism && prism.enabled && prism.strength > 0) {
+        u.uPrism.value.set(prism.strength, (prism.angle * Math.PI) / 180, prism.coverage, prism.dispersion)
+        u.uFrame.value.set(...(prism.frame ?? [0, 0, 1, 1]))
+      } else u.uPrism.value.set(0, 0, 0, 0)
       u.tSrc.value = src
       u.uExposure.value = exposure
       u.uWB.value.set(...wb)

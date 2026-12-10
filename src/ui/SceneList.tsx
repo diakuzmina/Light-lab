@@ -1,4 +1,5 @@
-import { useScene, isLightActive, lightLabel, panelLabel, type Selection } from '../store/scene'
+import { useScene, isLightActive, lightLabel, panelLabel, propLabel, type Selection } from '../store/scene'
+import { getProp } from '../data/props'
 import { getPanel } from '../data/panels'
 import { GROUPS } from '../data/fixtures'
 import { MAX_SHADOW_LIGHTS } from '../three/editorObjects'
@@ -20,7 +21,8 @@ type Row = {
 
 export function SceneList() {
   const s = useScene()
-  const isSel = (x: Selection) => JSON.stringify(x) === JSON.stringify(s.selection)
+  const isSel = (x: Selection) =>
+    JSON.stringify(x) === JSON.stringify(s.selection) || (s.selection?.type === 'joint' && x?.type === 'model' && x.id === s.selection.id)
   const usedGroups = GROUPS.filter((g) => s.lights.some((l) => l.group === g))
   const shadowCasters = s.lights.filter((l) => l.castShadow && isLightActive(l, s)).length
 
@@ -72,6 +74,16 @@ export function SceneList() {
         lock: () => s.updatePanel(p.id, { locked: !p.locked }),
       }
     }),
+    ...s.props.map((p) => ({
+      key: p.id,
+      sel: { type: 'prop', id: p.id } as Selection,
+      name: propLabel(p),
+      tag: getProp(p.type).mirror ? 'MIR' : p.type === 'glass-water' ? 'FX' : 'PRP',
+      visible: p.visible,
+      locked: p.locked,
+      toggle: () => s.updateProp(p.id, { visible: !p.visible }),
+      lock: () => s.updateProp(p.id, { locked: !p.locked }),
+    })),
   ]
 
   return (

@@ -6,6 +6,8 @@ import { getFixture, getModifier, getStand, isCompatible, type GroupId, type Sta
 import type { FilterRef } from '../data/filters'
 import { defaultGobo, type CustomGobo, type GoboConf } from '../data/gobos'
 import { getPanel, type SurfaceId } from '../data/panels'
+import { poseJoints, getPose, type Euler3, type JointId } from '../data/poses'
+import { defaultMirror, getProp, type MirrorConf, type PropType } from '../data/props'
 
 export type Vec3 = [number, number, number]
 
@@ -40,7 +42,8 @@ export interface Studio {
 
 export interface ModelItem {
   id: string
-  kind: 'mannequin'
+  /** манекен або завантажена .glb-модель */
+  kind: 'mannequin' | 'glb'
   name: string
   variant: 'female' | 'male'
   position: Vec3
@@ -49,6 +52,46 @@ export interface ModelItem {
   skinColor: string
   visible: boolean
   locked: boolean
+  poseId: string
+  /** локальні кути суглобів, ° */
+  pose: Record<JointId, Euler3>
+  /** опускання тазу для сидячих поз, м (для зросту 1.70) */
+  hipDrop: number
+  /** погляд: за позою або в камеру */
+  gaze: 'pose' | 'camera'
+  outfit: 'none' | 'body' | 'top'
+  clothColor: string
+  /** .glb у IndexedDB */
+  assetId?: string
+  /** матеріали .glb: оригінальні або нейтральний сірий */
+  glbMaterial?: 'original' | 'grey'
+  morphs?: Record<string, number>
+}
+
+export interface CameraPrism {
+  enabled: boolean
+  /** сила відблиску 0…1 */
+  strength: number
+  /** кут ребра призми, ° */
+  angle: number
+  /** яку частину кадру перекриває призма 0…0.6 */
+  coverage: number
+  /** дисперсія (веселка) 0…1 */
+  dispersion: number
+}
+
+export interface PropItem {
+  id: string
+  type: PropType
+  name: string
+  position: Vec3
+  yaw: number
+  pitch: number
+  roll: number
+  color: string
+  visible: boolean
+  locked: boolean
+  mirror?: MirrorConf
 }
 
 export interface PhysCamera {
@@ -65,6 +108,7 @@ export interface PhysCamera {
   target: Vec3
   visible: boolean
   locked: boolean
+  prism: CameraPrism
 }
 
 export interface ModOptions {
@@ -153,6 +197,8 @@ export type Selection =
   | { type: 'model'; id: string }
   | { type: 'light'; id: string }
   | { type: 'panel'; id: string }
+  | { type: 'prop'; id: string }
+  | { type: 'joint'; id: string; joint: JointId }
   | null
 
 export type ViewMode = 'orbit' | 'top' | 'camera'
@@ -172,6 +218,7 @@ export interface SceneState {
   camera: PhysCamera
   lights: LightItem[]
   panels: PanelItem[]
+  props: PropItem[]
   customGobos: CustomGobo[]
   selection: Selection
   view: ViewMode
@@ -187,6 +234,13 @@ export interface SceneState {
   updateCamera: (p: Partial<PhysCamera>) => void
   addModel: (variant: ModelItem['variant'], position?: Vec3) => void
   updateModel: (id: string, p: Partial<ModelItem>) => void
+  addGlbModel: (assetId: string, name: string, position?: Vec3) => void
+  setPose: (id: string, poseId: string) => void
+  updateJoint: (id: string, joint: JointId, e: Euler3) => void
+  addProp: (type: PropType, position?: Vec3) => void
+  updateProp: (id: string, p: Partial<PropItem>) => void
+  updateMirror: (id: string, p: Partial<MirrorConf>) => void
+  updatePrism: (p: Partial<CameraPrism>) => void
   addLight: (fixtureId?: string, position?: Vec3) => void
   updateLight: (id: string, p: Partial<LightItem>) => void
   updateLightMod: (id: string, p: Partial<ModOptions>) => void
@@ -222,12 +276,12 @@ export const uid = () => Math.random().toString(36).slice(2, 9)
 /** Точка, куди «дивляться» прилади за замовчуванням — обличчя моделі. */
 export function modelFacePoint(m: ModelItem | undefined): Vec3 {
   if (!m) return [0, 1.58, 0]
-  return [m.position[0], m.position[1] + m.height * 0.93, m.position[2]]
+  return [m.position[0], m.position[1] + m.height * 0.93 - (m.hipDrop ?? 0) * (m.height / 1.7), m.position[2]]
 }
 
 export function modelChestPoint(m: ModelItem | undefined): Vec3 {
   if (!m) return [0, 1.3, 0]
-  return [m.position[0], m.position[1] + m.height * 0.78, m.position[2]]
+  return [m.position[0], m.position[1] + m.height * 0.78 - (m.hipDrop ?? 0) * (m.height / 1.7), m.position[2]]
 }
 
 /** Діапазон висоти точки кріплення приладу для стійки. */
@@ -266,6 +320,15 @@ const defaultStudio = (): Studio => ({
   haze: 0,
 })
 
+export const defaultModelFields = () => ({
+  poseId: 'stand',
+  pose: poseJoints('stand'),
+  hipDrop: 0,
+  gaze: 'pose' as const,
+  outfit: 'none' as const,
+  clothColor: '#1b1b1d',
+})
+
 const defaultModel = (): ModelItem => ({
   id: 'model-1',
   kind: 'mannequin',
@@ -277,7 +340,10 @@ const defaultModel = (): ModelItem => ({
   skinColor: '#9a958f',
   visible: true,
   locked: false,
+  ...defaultModelFields(),
 })
+
+export const defaultPrism = (): CameraPrism => ({ enabled: false, strength: 0.6, angle: 20, coverage: 0.28, dispersion: 0.6 })
 
 const defaultCamera = (): PhysCamera => ({
   bodyId: 'a6400',
@@ -293,6 +359,7 @@ const defaultCamera = (): PhysCamera => ({
   target: [0, 1.25, 0],
   visible: true,
   locked: false,
+  prism: defaultPrism(),
 })
 
 export const defaultModOptions = (): ModOptions => ({
@@ -376,6 +443,7 @@ const initial = () => {
     camera: defaultCamera(),
     lights: [key],
     panels: [] as PanelItem[],
+    props: [] as PropItem[],
     selection: null as Selection,
     view: 'orbit' as ViewMode,
     soloId: null as string | null,
@@ -383,7 +451,33 @@ const initial = () => {
   }
 }
 
-type Tracked = Pick<SceneState, 'studio' | 'models' | 'camera' | 'lights' | 'panels'>
+type Tracked = Pick<SceneState, 'studio' | 'models' | 'camera' | 'lights' | 'panels' | 'props'>
+
+export function makeProp(type: PropType, position: Vec3, model: ModelItem | undefined): PropItem {
+  const d = getProp(type)
+  const chest = modelChestPoint(model)
+  let pos: Vec3 = [position[0], 0, position[2]]
+  if (d.mirror) pos = [position[0], d.y ?? 1, position[2]]
+  if (type === 'glass-water' || type === 'bottle' || type === 'flowers') pos = [position[0], 0, position[2]]
+  const face = d.mirror ? panelFacing(pos, chest) : { yaw: 0, pitch: 0 }
+  return {
+    id: 'prop-' + uid(),
+    type,
+    name: '',
+    position: pos,
+    yaw: d.mirror ? face.yaw : 0,
+    pitch: d.mirror ? face.pitch : 0,
+    roll: 0,
+    color: d.color,
+    visible: true,
+    locked: false,
+    mirror: d.mirror ? defaultMirror(type) : undefined,
+  }
+}
+
+export function propLabel(p: PropItem) {
+  return p.name || getProp(p.type).name
+}
 
 /** Кути панелі, щоб її лицьовий бік (+Z) дивився з точки from на точку to. */
 export function panelFacing(from: Vec3, to: Vec3): { yaw: number; pitch: number } {
@@ -458,6 +552,24 @@ export const useScene = create<SceneState>()(
           setSetupName: (setupName) => set({ setupName }),
           updateStudio: (p) => set((s) => ({ studio: { ...s.studio, ...p } })),
           updateCamera: (p) => set((s) => ({ camera: { ...s.camera, ...p } })),
+          addGlbModel: (assetId, name, position = [0.8, 0, 0]) => {
+            const m: ModelItem = { ...defaultModel(), id: 'model-' + uid(), kind: 'glb', assetId, name, position, glbMaterial: 'original', morphs: {} }
+            set((s) => ({ models: [...s.models, m], selection: { type: 'model', id: m.id } }))
+          },
+          setPose: (id, poseId) => {
+            const p = getPose(poseId)
+            get().updateModel(id, { poseId, pose: poseJoints(poseId), hipDrop: p.hipDrop ?? 0 })
+          },
+          updateJoint: (id, joint, e) =>
+            set((s) => ({ models: s.models.map((m) => (m.id === id ? { ...m, pose: { ...m.pose, [joint]: e }, poseId: 'custom' } : m)) })),
+          addProp: (type, position) => {
+            const s = get()
+            const pr = makeProp(type, position ?? [0.9, 0, 0.4], s.models[0])
+            set({ props: [...s.props, pr], selection: { type: 'prop', id: pr.id } })
+          },
+          updateProp: (id, p) => set((s) => ({ props: s.props.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
+          updateMirror: (id, p) => set((s) => ({ props: s.props.map((x) => (x.id === id && x.mirror ? { ...x, mirror: { ...x.mirror, ...p } } : x)) })),
+          updatePrism: (p) => set((s) => ({ camera: { ...s.camera, prism: { ...s.camera.prism, ...p } } })),
           addModel: (variant, position = [0.8, 0, 0]) => {
             const m: ModelItem = {
               ...defaultModel(),
@@ -475,7 +587,7 @@ export const useScene = create<SceneState>()(
               // прилади з «наведенням» слідкують за головною моделлю
               const first = models[0]
               const lights =
-                first && first.id === id && (p.position || p.height)
+                first && first.id === id && (p.position || p.height || p.hipDrop !== undefined)
                   ? s.lights.map((l) => (l.aimLock ? { ...l, target: modelFacePoint(first) } : l))
                   : s.lights
               return { models, lights }
@@ -596,6 +708,12 @@ export const useScene = create<SceneState>()(
               const c: PanelItem = { ...structuredClone(p), id: 'panel-' + uid(), locked: false, position: [p.position[0] + 0.5, p.position[1], p.position[2] + 0.3] }
               set({ panels: [...s.panels, c], selection: { type: 'panel', id: c.id } })
             }
+            if (sel?.type === 'prop') {
+              const p = s.props.find((x) => x.id === sel.id)
+              if (!p) return
+              const c: PropItem = { ...structuredClone(p), id: 'prop-' + uid(), locked: false, position: [p.position[0] + 0.5, p.position[1], p.position[2] + 0.3] }
+              set({ props: [...s.props, c], selection: { type: 'prop', id: c.id } })
+            }
           },
           removeSelected: () => {
             const sel = get().selection
@@ -603,6 +721,7 @@ export const useScene = create<SceneState>()(
             if (sel.type === 'light') set((s) => ({ lights: s.lights.filter((l) => l.id !== sel.id), selection: null, soloId: s.soloId === sel.id ? null : s.soloId }))
             if (sel.type === 'model') set((s) => ({ models: s.models.filter((m) => m.id !== sel.id), selection: null }))
             if (sel.type === 'panel') set((s) => ({ panels: s.panels.filter((m) => m.id !== sel.id), selection: null }))
+            if (sel.type === 'prop') set((s) => ({ props: s.props.filter((m) => m.id !== sel.id), selection: null }))
           },
           select: (selection) => set({ selection }),
           setView: (view) => set({ view }),
@@ -619,14 +738,14 @@ export const useScene = create<SceneState>()(
       },
       {
         limit: 100,
-        partialize: (s): Tracked => ({ studio: s.studio, models: s.models, camera: s.camera, lights: s.lights, panels: s.panels }),
-        equality: (a, b) => a.studio === b.studio && a.models === b.models && a.camera === b.camera && a.lights === b.lights && a.panels === b.panels,
+        partialize: (s): Tracked => ({ studio: s.studio, models: s.models, camera: s.camera, lights: s.lights, panels: s.panels, props: s.props }),
+        equality: (a, b) => a.studio === b.studio && a.models === b.models && a.camera === b.camera && a.lights === b.lights && a.panels === b.panels && a.props === b.props,
         handleSet: (handleSet) => leadingThrottle(handleSet, 600),
       },
     ),
     {
       name: 'dina-light-studio/scene',
-      version: 3,
+      version: 4,
       partialize: (s) => ({
         setupName: s.setupName,
         studio: s.studio,
@@ -634,6 +753,7 @@ export const useScene = create<SceneState>()(
         camera: s.camera,
         lights: s.lights,
         panels: s.panels,
+        props: s.props,
         customGobos: s.customGobos,
         view: s.view,
         libraryTab: s.libraryTab,
@@ -641,28 +761,35 @@ export const useScene = create<SceneState>()(
       }),
       // v1 → v2: нова модель приладів; старий сетап світла замінюємо стартовим
       migrate: (persisted, version) => {
-        const p = persisted as Partial<SceneState>
+        let p = persisted as Partial<SceneState>
         if (version < 2) {
+          // v1 → v2: нова модель приладів; старий сетап світла замінюємо стартовим
           const init = initial()
-          return {
+          p = {
             ...p,
             lights: init.lights,
             camera: { ...init.camera, ...(p.camera ?? {}), aperture: init.camera.aperture, iso: init.camera.iso, locked: false },
             models: (p.models ?? init.models).map((m) => ({ ...m, locked: false })),
-            panels: [],
-            customGobos: [],
-            studio: { ...defaultStudio(), ...(p.studio ?? {}) },
-          } as never
+          }
         }
         if (version < 3) {
           // v2 → v3: фільтри, гобо, прапори/відбивачі, haze
-          return {
+          p = {
             ...p,
             studio: { ...defaultStudio(), ...(p.studio ?? {}) },
-            lights: (p.lights ?? []).map((l) => ({ ...l, filters: [], gobo: defaultGobo() })),
-            panels: [],
-            customGobos: [],
-          } as never
+            lights: (p.lights ?? []).map((l) => ({ ...l, filters: l.filters ?? [], gobo: l.gobo ?? defaultGobo() })),
+            panels: p.panels ?? [],
+            customGobos: p.customGobos ?? [],
+          }
+        }
+        if (version < 4) {
+          // v3 → v4: пози, .glb, реквізит, дзеркала, призма
+          p = {
+            ...p,
+            models: (p.models ?? []).map((m) => ({ ...defaultModelFields(), ...m })),
+            camera: { ...defaultCamera(), ...(p.camera ?? {}), prism: defaultPrism() } as PhysCamera,
+            props: [],
+          }
         }
         return p as never
       },

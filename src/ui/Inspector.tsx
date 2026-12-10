@@ -1,7 +1,11 @@
-import { useScene, CYC_COLORS, lightLabel, panelLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
+import { useScene, CYC_COLORS, lightLabel, panelLabel, propLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
 import { APERTURES, ASPECTS, BODY_PRESETS, ISOS, LENSES, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter } from '../data/camera'
 import { depthOfField, equivFocal, ev100, exposureScale, horizontalFov, luxForExposure, verticalFov } from '../lib/optics'
 import { LightInspector } from './LightInspector'
+import { POSES, REST, JOINT_NAMES, getPose, type Euler3, type JointId } from '../data/poses'
+import { getProp } from '../data/props'
+import { useGlbMorphs } from '../three/glb'
+import { PropInspector } from './PropInspector'
 import { PanelInspector } from './PanelInspector'
 import { Field, Icon, SectionHead, Segmented, Select, Slider, StepSlider, Swatches } from './controls'
 
@@ -233,47 +237,254 @@ function CameraInspector() {
           <p className="note">Розмиття за глибиною різкості зʼявиться у фотореальному режимі Shot (Етап 5).</p>
         </div>
       </div>
+
+      <PrismSection />
     </>
   )
 }
 
-function ModelInspector({ m }: { m: ModelItem }) {
-  const up = useScene((s) => s.updateModel)
-  const set = (p: Partial<ModelItem>) => up(m.id, p)
+function PrismSection() {
+  const pr = useScene((s) => s.camera.prism)
+  const up = useScene((s) => s.updatePrism)
   return (
     <div className="section">
-      <SectionHead fr="FR.01" title="Модель" />
-      <div className="rows">
-        <Segmented
-          full
-          value={m.variant}
-          onChange={(variant) => set({ variant })}
-          options={[
-            { id: 'female', label: 'Жіночий' },
-            { id: 'male', label: 'Чоловічий' },
-          ]}
-        />
-        <Slider label="Зріст" value={m.height} min={1.2} max={2.05} step={0.01} unit="м" accent onChange={(height) => set({ height })} />
-        <Slider label="Поворот" value={m.rotationY} min={-180} max={180} step={1} digits={0} unit="°" onChange={(rotationY) => set({ rotationY })} />
-        <div className="row2">
-          <Slider label="X" value={m.position[0]} min={-4} max={4} step={0.01} unit="м" onChange={(x) => set({ position: [x, 0, m.position[2]] })} />
-          <Slider label="Z" value={m.position[2]} min={-2} max={5} step={0.01} unit="м" onChange={(z) => set({ position: [m.position[0], 0, z] })} />
+      <SectionHead
+        fr="FR.04"
+        title="Призма перед обʼєктивом"
+        right={
+          <button className={'chip' + (pr.enabled ? ' active' : '')} onClick={() => up({ enabled: !pr.enabled })}>
+            {pr.enabled ? 'Увімк.' : 'Вимк.'}
+          </button>
+        }
+      />
+      {pr.enabled ? (
+        <div className="rows">
+          <Slider label="Сила відблиску" value={pr.strength} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} accent onChange={(strength) => up({ strength })} />
+          <Slider label="Кут ребра" value={pr.angle} min={-180} max={180} step={1} digits={0} unit="°" onChange={(angle) => up({ angle })} />
+          <Slider label="Перекриття кадру" value={pr.coverage} min={0.05} max={0.6} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(coverage) => up({ coverage })} />
+          <Slider label="Веселка (дисперсія)" value={pr.dispersion} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(dispersion) => up({ dispersion })} />
+          <p className="note">Скляна призма біля краю обʼєктива: віддзеркалює частину сцени в кадр і розкладає світло в спектр. Видно у видошукачі, виді з камери й знімках.</p>
         </div>
-        <Field label="Матеріал манекена">
-          <Swatches
-            value={m.skinColor}
-            onChange={(skinColor) => set({ skinColor })}
+      ) : (
+        <div className="rows">
+          <p className="note">Додай призму, щоб отримати веселкові відблиски й «примару» сцени по краю кадру.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ModelInspector({ m, joint }: { m: ModelItem; joint: JointId | null }) {
+  const st = useScene()
+  const up = st.updateModel
+  const set = (p: Partial<ModelItem>) => up(m.id, p)
+  const pose = getPose(m.poseId)
+  const isGlb = m.kind === 'glb'
+  const seatProp = pose.seat
+  const hasSeat = st.props.some((p) => {
+    const d = getProp(p.type)
+    return d.seat && Math.hypot(p.position[0] - m.position[0], p.position[2] - m.position[2]) < 0.5
+  })
+  const head = m.pose.head
+  const setHead = (i: number, v: number) => st.updateJoint(m.id, 'head', head.map((x, k) => (k === i ? v : x)) as Euler3)
+  const groups = ['Стоячи', 'Fashion', 'Сидячи'] as const
+  return (
+    <>
+      <div className="section">
+        <SectionHead fr="FR.01" title={isGlb ? 'Модель .glb' : 'Модель'} />
+        <div className="rows">
+          {!isGlb && (
+            <Segmented
+              full
+              value={m.variant}
+              onChange={(variant) => set({ variant })}
+              options={[
+                { id: 'female', label: 'Жіночий' },
+                { id: 'male', label: 'Чоловічий' },
+              ]}
+            />
+          )}
+          {isGlb && (
+            <Field label="Назва">
+              <input className="select" value={m.name} onChange={(e) => set({ name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+            </Field>
+          )}
+          <Slider label="Зріст" value={m.height} min={0.3} max={2.1} step={0.01} unit="м" accent onChange={(height) => set({ height })} />
+          <Slider label="Поворот" value={m.rotationY} min={-180} max={180} step={1} digits={0} unit="°" onChange={(rotationY) => set({ rotationY })} />
+          <div className="row2">
+            <Slider label="X" value={m.position[0]} min={-4} max={4} step={0.01} unit="м" onChange={(x) => set({ position: [x, 0, m.position[2]] })} />
+            <Slider label="Z" value={m.position[2]} min={-2} max={5} step={0.01} unit="м" onChange={(z) => set({ position: [m.position[0], 0, z] })} />
+          </div>
+          {isGlb ? (
+            <Field label="Матеріали">
+              <Segmented
+                full
+                small
+                value={m.glbMaterial ?? 'original'}
+                onChange={(glbMaterial) => set({ glbMaterial })}
+                options={[
+                  { id: 'original', label: 'Оригінальні' },
+                  { id: 'grey', label: 'Сірий 18%' },
+                ]}
+              />
+            </Field>
+          ) : (
+            <Field label="Матеріал (шкіра)">
+              <Swatches
+                value={m.skinColor}
+                onChange={(skinColor) => set({ skinColor })}
+                options={[
+                  { hex: '#9a958f', name: 'Нейтральний сірий' },
+                  { hex: '#e6e2db', name: 'Білий гіпс' },
+                  { hex: '#e3bfa6', name: 'Світла шкіра' },
+                  { hex: '#c79f84', name: 'Тепла шкіра' },
+                  { hex: '#8a5f45', name: 'Смаглява шкіра' },
+                  { hex: '#4a3226', name: 'Темна шкіра' },
+                ]}
+              />
+            </Field>
+          )}
+        </div>
+      </div>
+
+      <div className="section">
+        <SectionHead fr="FR.02" title="Поза" right={<span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{m.poseId === 'custom' ? 'своя' : pose.name}</span>} />
+        <div className="rows">
+          {groups.map((g) => (
+            <Field key={g} label={g}>
+              <div className="pose-list">
+                {POSES.filter((p) => p.group === g).map((p) => (
+                  <button key={p.id} className={'surface' + (m.poseId === p.id ? ' active' : '')} onClick={() => st.setPose(m.id, p.id)}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          ))}
+          {seatProp && !hasSeat && (
+            <button className="btn" onClick={() => st.addProp(seatProp, [m.position[0], 0, m.position[2] - 0.12])}>
+              Поставити {seatProp === 'cube' ? 'куб' : seatProp === 'chair' ? 'стілець' : 'табурет'} під модель
+            </button>
+          )}
+          {m.hipDrop > 0 && <Slider label="Висота сидіння (опускання тазу)" value={m.hipDrop} min={0} max={0.9} step={0.01} unit="м" onChange={(hipDrop) => set({ hipDrop })} />}
+          {isGlb && <p className="note">Пози застосовуються до скелета зі стандартними іменами кісток (Mixamo, MPFB). Інакше модель стоїть у своїй позі, працює погляд і поворот.</p>}
+        </div>
+      </div>
+
+      <div className="section">
+        <SectionHead fr="FR.03" title="Голова і погляд" />
+        <div className="rows">
+          <Segmented
+            full
+            small
+            value={m.gaze}
+            onChange={(gaze) => set({ gaze })}
             options={[
-              { hex: '#9a958f', name: 'Нейтральний сірий' },
-              { hex: '#e6e2db', name: 'Білий гіпс' },
-              { hex: '#c79f84', name: 'Світла шкіра' },
-              { hex: '#8a5f45', name: 'Смаглява шкіра' },
-              { hex: '#4a3226', name: 'Темна шкіра' },
-              { hex: '#1a1a1a', name: 'Чорний' },
+              { id: 'pose', label: 'За позою' },
+              { id: 'camera', label: 'У камеру' },
             ]}
           />
-        </Field>
-        <p className="note">Пози, поворот голови й погляду, власні .glb моделі — Етап 4.</p>
+          {m.gaze === 'pose' && (
+            <>
+              <Slider label="Поворот голови" value={head[1]} min={-80} max={80} step={1} digits={0} unit="°" onChange={(v) => setHead(1, v)} />
+              <Slider label="Нахил (вниз +)" value={head[0]} min={-40} max={45} step={1} digits={0} unit="°" onChange={(v) => setHead(0, v)} />
+              <Slider label="Нахил до плеча" value={head[2]} min={-35} max={35} step={1} digits={0} unit="°" onChange={(v) => setHead(2, v)} />
+            </>
+          )}
+          {m.gaze === 'camera' && <p className="note">Голова повертається до обʼєктива в межах руху шиї (±75° / ±40°).</p>}
+        </div>
+      </div>
+
+      <div className="section">
+        <SectionHead fr="FR.04" title={joint ? JOINT_NAMES[joint] : 'Суглоби'} />
+        <div className="rows">
+          {joint ? (
+            <>
+              {(['X', 'Y', 'Z'] as const).map((ax, i) => (
+                <Slider
+                  key={ax}
+                  label={`Обертання ${ax}`}
+                  value={m.pose[joint][i]}
+                  min={-180}
+                  max={180}
+                  step={1}
+                  digits={0}
+                  unit="°"
+                  onChange={(v) => st.updateJoint(m.id, joint, m.pose[joint].map((x, k) => (k === i ? v : x)) as Euler3)}
+                />
+              ))}
+              <div className="row2">
+                <button className="btn" onClick={() => st.updateJoint(m.id, joint, REST[joint])}>
+                  Скинути суглоб
+                </button>
+                <button className="btn" onClick={() => st.select({ type: 'model', id: m.id })}>
+                  До моделі
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <select className="select" value="" onChange={(e) => e.target.value && st.select({ type: 'joint', id: m.id, joint: e.target.value as JointId })}>
+                <option value="">Вибрати суглоб…</option>
+                {(Object.keys(JOINT_NAMES) as JointId[]).map((j) => (
+                  <option key={j} value={j}>
+                    {JOINT_NAMES[j]}
+                  </option>
+                ))}
+              </select>
+              <p className="note">{isGlb ? 'Кути суглобів переносяться на скелет моделі.' : 'Або клік по кісточці на моделі — гізмо обертання суглоба.'}</p>
+            </>
+          )}
+        </div>
+      </div>
+
+      {!isGlb && (
+        <div className="section">
+          <SectionHead fr="FR.05" title="Одяг" />
+          <div className="rows">
+            <Segmented
+              full
+              small
+              value={m.outfit}
+              onChange={(outfit) => set({ outfit })}
+              options={[
+                { id: 'none', label: 'Без одягу' },
+                { id: 'top', label: 'Топ' },
+                { id: 'body', label: 'Боді' },
+              ]}
+            />
+            {m.outfit !== 'none' && (
+              <Swatches
+                value={m.clothColor}
+                onChange={(clothColor) => set({ clothColor })}
+                options={[
+                  { hex: '#1b1b1d', name: 'Чорний' },
+                  { hex: '#f1efe9', name: 'Білий' },
+                  { hex: '#8e1712', name: 'Червоний' },
+                  { hex: '#28344f', name: 'Темно-синій' },
+                  { hex: '#b59a74', name: 'Беж' },
+                ]}
+              />
+            )}
+          </div>
+        </div>
+      )}
+      {isGlb && <MorphSection m={m} />}
+    </>
+  )
+}
+
+function MorphSection({ m }: { m: ModelItem }) {
+  const names = useGlbMorphs(m.assetId)
+  const up = useScene((s) => s.updateModel)
+  if (!names.length) return null
+  return (
+    <div className="section">
+      <SectionHead fr="FR.05" title="Вираз (морф-таргети)" />
+      <div className="rows">
+        {names.slice(0, 16).map((n) => (
+          <Slider key={n} label={n} value={(m.morphs ?? {})[n] ?? 0} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => up(m.id, { morphs: { ...(m.morphs ?? {}), [n]: v } })} />
+        ))}
       </div>
     </div>
   )
@@ -282,11 +493,12 @@ function ModelInspector({ m }: { m: ModelItem }) {
 export function Inspector() {
   const sel = useScene((s) => s.selection)
   const light = useScene((s) => (sel?.type === 'light' ? s.lights.find((l) => l.id === sel.id) : undefined))
-  const model = useScene((s) => (sel?.type === 'model' ? s.models.find((m) => m.id === sel.id) : undefined))
+  const model = useScene((s) => (sel?.type === 'model' || sel?.type === 'joint' ? s.models.find((m) => m.id === sel.id) : undefined))
+  const prop = useScene((s) => (sel?.type === 'prop' ? s.props.find((m) => m.id === sel.id) : undefined))
   const panel = useScene((s) => (sel?.type === 'panel' ? s.panels.find((m) => m.id === sel.id) : undefined))
   const removeSelected = useScene((s) => s.removeSelected)
   const duplicate = useScene((s) => s.duplicateSelected)
-  const title = !sel || sel.type === 'studio' ? 'Студія' : sel.type === 'camera' ? 'Камера' : sel.type === 'model' ? model?.name : sel.type === 'panel' ? panel && panelLabel(panel) : light && lightLabel(light)
+  const title = !sel || sel.type === 'studio' ? 'Студія' : sel.type === 'camera' ? 'Камера' : sel.type === 'model' || sel.type === 'joint' ? model?.name : sel.type === 'prop' ? prop && propLabel(prop) : sel.type === 'panel' ? panel && panelLabel(panel) : light && lightLabel(light)
 
   return (
     <div className="inspector-scroll">
@@ -299,7 +511,7 @@ export function Inspector() {
             {title}
           </h2>
         </div>
-        {(sel?.type === 'light' || sel?.type === 'model' || sel?.type === 'panel') && (
+        {(sel?.type === 'light' || sel?.type === 'model' || sel?.type === 'panel' || sel?.type === 'prop') && (
           <div className="header-group">
             <button className="btn icon ghost" onClick={duplicate} title="Дублювати (Ctrl+D)">
               {Icon.copy}
@@ -312,7 +524,8 @@ export function Inspector() {
       </div>
       {(!sel || sel.type === 'studio') && <StudioInspector />}
       {sel?.type === 'camera' && <CameraInspector />}
-      {model && <ModelInspector m={model} />}
+      {model && <ModelInspector m={model} joint={sel?.type === 'joint' ? sel.joint : null} />}
+      {prop && <PropInspector p={prop} />}
       {light && <LightInspector l={light} />}
       {panel && <PanelInspector p={panel} />}
     </div>

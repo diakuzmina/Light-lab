@@ -5,6 +5,9 @@ import { FILTERS, FILTER_GROUPS } from '../data/filters'
 import { GOBOS, goboCapable } from '../data/gobos'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
+import { POSES } from '../data/poses'
+import { PROPS, getProp } from '../data/props'
+import { saveAsset } from '../three/glb'
 
 type Item = {
   id: string
@@ -170,7 +173,21 @@ function useItems(tab: string): Item[] {
       return [
         { id: 'mf', name: 'Манекен жіночий', meta: '1.70 м · нейтральний сірий', icon: ICONS.female, drag: 'mannequin-f', action: () => st.addModel('female') },
         { id: 'mm', name: 'Манекен чоловічий', meta: '1.82 м · нейтральний сірий', icon: ICONS.male, drag: 'mannequin-m', action: () => st.addModel('male') },
-        { id: 'glb', name: 'Своя модель .glb', meta: 'Завантаження', icon: ICONS.generic, stage: 4 },
+        { id: 'glb', name: 'Своя модель .glb / .gltf', meta: 'Rigged, морфи, Draco/KTX2', icon: ICONS.generic, action: () => document.getElementById('glb-input')?.click() },
+        ...POSES.map((p) => ({
+          id: 'pose-' + p.id,
+          name: p.name,
+          meta: p.seat ? `Сидіння: ${getProp(p.seat).name.toLowerCase()}` : 'Клік — застосувати до вибраної моделі',
+          icon: ICONS.female,
+          drag: 'pose:' + p.id,
+          action: () => {
+            const sel = st.selection
+            const id = sel && (sel.type === 'model' || sel.type === 'joint') ? sel.id : st.models[0]?.id
+            if (id) st.setPose(id, p.id)
+          },
+          active: !!st.models.find((m) => m.poseId === p.id && (st.selection as { id?: string } | null)?.id === m.id),
+          group: 'Пози · ' + p.group,
+        })),
       ]
     case 'background':
       return [
@@ -193,7 +210,7 @@ function useItems(tab: string): Item[] {
         { id: 'fg', name: 'Підлога: глянцевий чорний', meta: 'З відбиттям', icon: ICONS.floor, action: setFloor('gloss') },
         { id: 'vflatw', name: 'V-flat білий', meta: '1.2 × 2.4 м · відбивач', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-white')!), drag: 'panel:vflat-white', action: () => st.addPanel('vflat-white') },
         { id: 'vflatb', name: 'V-flat чорний', meta: '1.2 × 2.4 м · негативна заливка', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-black')!), drag: 'panel:vflat-black', action: () => st.addPanel('vflat-black') },
-        { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійці', icon: ICONS.generic, stage: 4 },
+        { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійках, з викотом', icon: ICONS.cyc, drag: 'prop:paper', action: () => st.addProp('paper', [0, 0, -1.2]) },
       ]
     case 'modifiers': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
@@ -285,7 +302,15 @@ function useItems(tab: string): Item[] {
       }))
     }
     case 'props':
-      return [{ id: 'pr', name: 'Стілець, куб, табурет, сходи, стіл', meta: 'Етап 4', icon: ICONS.generic, stage: 4 }]
+      return PROPS.filter((p) => p.id !== 'paper').map((p) => ({
+        id: p.id,
+        name: p.name,
+        meta: p.meta,
+        icon: ICONS.generic,
+        drag: 'prop:' + p.id,
+        action: () => st.addProp(p.id),
+        group: p.group,
+      }))
     default:
       return []
   }
@@ -325,6 +350,21 @@ export function Library() {
         ))}
       </div>
       <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+      {tab === 'model' && (
+        <input
+          id="glb-input"
+          type="file"
+          accept=".glb,.gltf"
+          style={{ display: 'none' }}
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            const id = await saveAsset(f)
+            useScene.getState().addGlbModel(id, f.name.replace(/\.(glb|gltf)$/i, ''))
+          }}
+        />
+      )}
       {tab === 'gobo' && (
         <div className="lib-upload">
           <GoboUpload label="+ Свій PNG" />

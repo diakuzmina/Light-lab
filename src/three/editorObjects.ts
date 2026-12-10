@@ -45,3 +45,9 @@ export const useEditor = create<{ draggingId: string | null; setDragging: (id: s
 
 /** У Live тіні рахуються лише для кількох найсильніших приладів (решта — без тіней, з підказкою). */
 export const MAX_SHADOW_LIGHTS = 4
+
+/** Суглоби моделей у сцені (для гізмо-кісточок): modelId → суглоб → Object3D. */
+export const jointRegistry = new Map<string, Partial<Record<import('../data/poses').JointId, THREE.Object3D>>>()
+
+/** Частка вʼюпорта, яку займає рамка кадру у виді з камери. */
+export const FRAME_FILL = 0.9

@@ -13,7 +13,13 @@ export function focusSelected() {
   if (sel?.type === 'light') {
     const l = st.lights.find((x) => x.id === sel.id)
     if (l) p = l.position
-  } else if (sel?.type === 'model') {
+  } else if (sel?.type === 'prop') {
+    const x = st.props.find((q) => q.id === sel.id)
+    if (x) {
+      p = [x.position[0], Math.max(0.4, x.position[1]), x.position[2]]
+      radius = 1.4
+    }
+  } else if (sel?.type === 'model' || sel?.type === 'joint') {
     const m = st.models.find((x) => x.id === sel.id)
     if (m) {
       p = [m.position[0], m.height * 0.55, m.position[2]]

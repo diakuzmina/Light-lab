@@ -96,6 +96,14 @@ export function PhysicalCamera({ selected, onSelect }: { selected: boolean; onSe
           <mesh position={[0, -0.002, lensLen * 0.75]} rotation-x={Math.PI / 2} material={red}>
             <cylinderGeometry args={[0.0345, 0.0345, 0.003, 32]} />
           </mesh>
+          {cam.prism?.enabled && (
+            // трикутна призма в руці перед обʼєктивом, ребро повернуте за кутом
+            <group position={[0, -0.002, lensLen + 0.03]} rotation-z={(cam.prism.angle * Math.PI) / 180}>
+              <mesh position={[0, -0.034 + cam.prism.coverage * 0.03, 0]} rotation-y={Math.PI / 2} material={glass}>
+                <cylinderGeometry args={[0.014, 0.014, 0.09, 3]} />
+              </mesh>
+            </group>
+          )}
           {selected && (
             <lineSegments ref={frustumLine}>
               <bufferGeometry />
