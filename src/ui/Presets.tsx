@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PRESETS, getPreset, type Preset } from '../data/presets'
 import { snapshotSetup, useScene, type SetupSnapshot } from '../store/scene'
@@ -51,6 +51,15 @@ export function PresetsDialog() {
   const close = useUI((s) => s.closePresets)
   const lang = useTools((s) => s.lang)
   const [hover, setHover] = useState<string | null>(null)
+  // на сенсорному екрані наведення немає: перший тап показує пояснення, другий — застосовує
+  const touch = useMemo(() => window.matchMedia('(hover: none)').matches, [])
+  const before = useRef<string | null>(null)
+  const apply = (id: string) => {
+    const p = PRESETS.find((x) => x.id === id)!
+    applyPreset(id)
+    useUI.getState().say(`Пресет «${p.name[lang]}»`)
+    close()
+  }
   const thumbs = useMemo(() => {
     const base = snapshotSetup()
     return Object.fromEntries(PRESETS.map((p) => [p.id, presetThumb(p, base)]))
@@ -90,10 +99,10 @@ export function PresetsDialog() {
               className={'preset-card' + (hover === p.id ? ' hover' : '')}
               onMouseEnter={() => setHover(p.id)}
               onFocus={() => setHover(p.id)}
+              onPointerDown={() => (before.current = hover)}
               onClick={() => {
-                applyPreset(p.id)
-                useUI.getState().say(`Пресет «${p.name[lang]}»`)
-                close()
+                if (touch && before.current !== p.id) return setHover(p.id)
+                apply(p.id)
               }}
             >
               <img src={thumbs[p.id]} alt="" />
@@ -110,9 +119,14 @@ export function PresetsDialog() {
                 <span className="fr">{active.name[lang]}</span>
               </span>
               <p>{active.desc[lang]}</p>
+              {touch && (
+                <button className="btn primary" onClick={() => apply(active.id)}>
+                  Застосувати
+                </button>
+              )}
             </>
           ) : (
-            <p className="dim">Наведи на схему, щоб прочитати, як вона працює.</p>
+            <p className="dim">{touch ? 'Торкнися схеми, щоб прочитати пояснення; ще раз — застосувати.' : 'Наведи на схему, щоб прочитати, як вона працює.'}</p>
           )}
         </div>
       </div>

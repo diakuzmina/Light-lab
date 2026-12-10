@@ -19,6 +19,7 @@ import { useUI } from './store/ui'
 import { useTools } from './store/tools'
 import { saveCurrent } from './lib/setups'
 import { applyLang } from './i18n/translate'
+import { MobileTabs } from './ui/MobileTabs'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
@@ -28,6 +29,7 @@ export default function App() {
   const presetsOpen = useUI((s) => s.presetsOpen)
   const setupsOpen = useUI((s) => s.setupsOpen)
   const startOpen = useUI((s) => s.startOpen)
+  const mobileTab = useUI((s) => s.mobileTab)
   const [presentation, setPresentation] = useState(false)
 
   const shot = useCallback(() => takeShot(() => setFlash((f) => f + 1)), [])
@@ -88,7 +90,7 @@ export default function App() {
   }, [shot])
 
   return (
-    <div className={'app' + (presentation ? ' presentation' : '')}>
+    <div className={'app' + (presentation ? ' presentation' : '')} data-mtab={mobileTab ?? 'none'}>
       <Header
         onShot={shot}
         onSave={async () => {
@@ -102,11 +104,18 @@ export default function App() {
         <Viewport />
       </div>
       <aside className="inspector">
-        <ViewfinderPanel />
-        <Inspector />
-        <SceneList />
+        <div className="pane pane-viewfinder">
+          <ViewfinderPanel />
+        </div>
+        <div className="pane pane-inspector">
+          <Inspector />
+        </div>
+        <div className="pane pane-scene">
+          <SceneList />
+        </div>
       </aside>
       <Gallery />
+      <MobileTabs />
       {flash > 0 && <div key={flash} className="flash" />}
       {toast && <div className="toast">{toast}</div>}
       <ShotOverlay />

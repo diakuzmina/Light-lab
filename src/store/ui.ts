@@ -11,6 +11,9 @@ interface UIState {
   presetsOpen: boolean
   setupsOpen: boolean
   startOpen: boolean
+  /** вкладка нижньої панелі на телефоні (null — лише вʼюпорт) */
+  mobileTab: MobileTab | null
+  setMobileTab: (t: MobileTab | null) => void
   openPresets: () => void
   closePresets: () => void
   openSetups: () => void
@@ -23,6 +26,7 @@ interface UIState {
 }
 
 export type ExportTab = 'frame' | 'diagram' | 'sheet'
+export type MobileTab = 'library' | 'viewfinder' | 'inspector' | 'scene' | 'gallery'
 
 let toastTimer = 0
 
@@ -36,6 +40,8 @@ export const useUI = create<UIState>()((set) => ({
   setupsOpen: false,
   // стартовий екран — при кожному відкритті (у DEV можна пропустити ?nostart)
   startOpen: !new URLSearchParams(window.location.search).has('nostart'),
+  mobileTab: 'viewfinder',
+  setMobileTab: (mobileTab) => set({ mobileTab }),
   openPresets: () => set({ presetsOpen: true, startOpen: false }),
   closePresets: () => set({ presetsOpen: false }),
   openSetups: () => set({ setupsOpen: true }),

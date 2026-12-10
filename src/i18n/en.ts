@@ -790,6 +790,11 @@ Rigged, морфи | Rigged, morphs
 Верхнє | Top
 Нижнє | Bottom
 Сонце | Sun
+Торкнися схеми, щоб прочитати пояснення; ще раз — застосувати | Tap a setup to read how it works; tap again to apply
+Застосувати | Apply
+Параметри | Settings
+Плівка | Film
+Меню | Menu
 з | with
 й | and
 і | and

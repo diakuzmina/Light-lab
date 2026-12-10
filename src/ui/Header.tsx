@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useScene } from '../store/scene'
 import { Icon, Segmented } from './controls'
 import { useHistory } from '../store/history'
@@ -12,6 +13,7 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
   const h = useHistory()
   const lang = useTools((s) => s.lang)
   const setLang = useTools((s) => s.setLang)
+  const [menu, setMenu] = useState(false)
   return (
     <header className="header">
       <div className="brand">
@@ -28,7 +30,12 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         </button>
       </div>
       <div className="header-spacer" />
-      <div className="header-group">
+      <button className="btn icon ghost m-only" onClick={() => setMenu((v) => !v)} aria-label="Меню" title="Меню">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.6" fill="none">
+          <path d={menu ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+        </svg>
+      </button>
+      <div className={'header-group header-menu' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
         <button className="btn ghost" onClick={() => useUI.getState().openPresets()} title="Готові схеми світла з поясненнями">
           Пресети
         </button>
@@ -41,6 +48,9 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         <button className="btn ghost" onClick={onExport} title="Кадр PNG/JPG, схема світла, lighting sheet">
           Експорт
         </button>
+        <button className="btn ghost lang m-only" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')}>
+          <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
+        </button>
       </div>
       <div title={mode === 'shot' ? 'Кадр рахується path tracing: реальні відбиття, мʼякі тіні, ГРІП (5–60 с)' : 'Кадр — миттєвий растровий рендер'}>
         <Segmented
@@ -52,12 +62,12 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
           ]}
         />
       </div>
-      <button className="btn ghost lang" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')} title="Мова інтерфейсу / Interface language">
+      <button className="btn ghost lang d-only" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')} title="Мова інтерфейсу / Interface language">
         <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
       </button>
       <button className="btn primary" onClick={onShot} title="Зробити кадр (Space / P)">
         {Icon.shutter}
-        Зробити кадр
+        <span className="lbl">Зробити кадр</span>
       </button>
     </header>
   )
