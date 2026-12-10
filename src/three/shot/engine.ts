@@ -197,8 +197,28 @@ function prepareScene(scene: THREE.Scene) {
       undo.push(() => (g.groups = groups))
     }
     const prev = mesh.material
-    const next = Array.isArray(prev) ? prev.map((m) => swapMat(m, mesh)) : swapMat(prev, mesh)
-    if (next !== prev && (!Array.isArray(prev) || (next as THREE.Material[]).some((m, i) => m !== prev[i]))) {
+    // Масив матеріалів ламає path tracer: він нумерує матеріали «один на меш», а масив додає кілька —
+    // і всі наступні меші (порядок за uuid, тобто випадковий) отримують чужі матеріали.
+    // Тому лишаємо один матеріал — той, що вкриває найбільшу частину геометрії.
+    let base = prev
+    if (Array.isArray(prev)) {
+      let best = 0
+      let bestCount = -1
+      for (const gr of g.groups) {
+        if (gr.count > bestCount && prev[gr.materialIndex ?? 0]) {
+          best = gr.materialIndex ?? 0
+          bestCount = gr.count
+        }
+      }
+      base = prev[best] ?? prev[0]
+      if (g.groups.length) {
+        const groups = g.groups
+        g.groups = []
+        undo.push(() => (g.groups = groups))
+      }
+    }
+    const next = swapMat(base as THREE.Material, mesh)
+    if (next !== prev) {
       mesh.material = next
       undo.push(() => (mesh.material = prev))
     }
