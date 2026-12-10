@@ -598,7 +598,7 @@ export const useScene = create<SceneState>()(
           viewfinderExpanded: false,
           gallery: [],
           renderMode: 'shot' as const,
-          shotSettings: { samples: 256, longSide: 1600, bounces: 6 },
+          shotSettings: { samples: 128, longSide: 1600, bounces: 5 },
           setRenderMode: (renderMode) => set({ renderMode }),
           updateShotSettings: (p) => set((s) => ({ shotSettings: { ...s.shotSettings, ...p } })),
           updateShot: (id, p) => set((s) => ({ gallery: s.gallery.map((g) => (g.id === id ? { ...g, ...p } : g)) })),
@@ -868,7 +868,7 @@ export const useScene = create<SceneState>()(
     ),
     {
       name: 'dina-light-studio/scene',
-      version: 4,
+      version: 5,
       partialize: (s) => ({
         setupName: s.setupName,
         studio: s.studio,
@@ -915,6 +915,11 @@ export const useScene = create<SceneState>()(
             camera: { ...defaultCamera(), ...(p.camera ?? {}), prism: defaultPrism() } as PhysCamera,
             props: [],
           }
+        }
+        if (version < 5 && p.shotSettings) {
+          // v4 → v5: шумоприбирач — потрібно вчетверо менше проходів
+          const n = p.shotSettings.samples
+          p = { ...p, shotSettings: { ...p.shotSettings, samples: n <= 64 ? 32 : n <= 256 ? 128 : n <= 1024 ? 512 : 2048, bounces: Math.min(p.shotSettings.bounces, 5) } }
         }
         return p as never
       },

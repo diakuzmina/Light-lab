@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import type { Modifier } from '../../data/fixtures'
 import type { ModOptions } from '../../store/scene'
 import { M } from './materials'
+import { useScene } from '../../store/scene'
+import { exposureScale } from '../../lib/optics'
 import { fresnelTexture, honeycombTexture } from './masks'
 
 /** Насадки, у які прилад світить «назад» (парасоля на відбиття, параболічний рефлектор). */
@@ -54,17 +56,35 @@ function useDisposable<T extends { dispose: () => void }>(make: () => T, deps: u
   return v
 }
 
-function Face({ color, children, z = 0, opacity = 1 }: { color: THREE.Color; children: React.ReactNode; z?: number; opacity?: number }) {
+/** Дуже яскраву панель під сотами у вʼюпорті приглушуємо, інакше соти «тонуть» у світінні. Фото бачить справжню яскравість (userData.hdr). */
+function capColor(c: THREE.Color, exposure: number) {
+  // після експозиції панель має бути ~0.85 — світла, але соти поверх неї видно
+  const lim = 0.85 / Math.max(exposure, 1e-9)
+  const m = Math.max(c.r, c.g, c.b)
+  return m > lim ? c.clone().multiplyScalar(lim / m) : c
+}
+
+function Face({ color, children, z = 0, opacity = 1, cap = false }: { color: THREE.Color; children: React.ReactNode; z?: number; opacity?: number; cap?: boolean }) {
+  const exposure = useScene((st) => exposureScale(st.camera.aperture, st.camera.shutter, st.camera.iso))
+  const shown = useMemo(() => (cap ? capColor(color, exposure) : color), [cap, color, exposure])
   return (
-    <mesh position={[0, 0, z]}>
+    <mesh position={[0, 0, z]} userData={cap ? { hdr: color } : {}}>
       {children}
-      <meshBasicMaterial color={color} toneMapped={false} side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} />
+      <meshBasicMaterial color={shown} toneMapped={false} side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} />
     </mesh>
   )
 }
 
+/** Комірка сот у сцені ~5.5 см (у справжніх 1–3 см, але так їх видно і здалеку). */
+const CELL = 0.055
 function GridOverlay({ w, h, z, round }: { w: number; h: number; z: number; round?: boolean }) {
-  const tex = honeycombTexture()
+  const tex = useMemo(() => {
+    const t = honeycombTexture().clone()
+    t.repeat.set(w / (CELL * 3), h / (CELL * Math.sqrt(3)))
+    t.needsUpdate = true
+    return t
+  }, [w, h])
+  useEffect(() => () => tex.dispose(), [tex])
   return (
     <mesh position={[0, 0, z]}>
       {round ? <circleGeometry args={[w / 2, 48]} /> : <planeGeometry args={[w, h]} />}
@@ -107,16 +127,16 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
           <mesh geometry={shell} material={M.silverIn} scale={0.99} />
           {/* внутрішній дифузор — видно, коли зовнішній знятий */}
           {o.innerDiff && !o.outerDiff && (
-            <Face color={faceColor} z={d * 0.55}>
+            <Face cap={gridOn} color={faceColor} z={d * 0.55}>
               {octa ? <circleGeometry args={[mod.w * 0.3, 8]} /> : <planeGeometry args={[mod.w * 0.6, mod.h * 0.6]} />}
             </Face>
           )}
           {o.outerDiff ? (
-            <Face color={faceColor} z={d - 0.012}>
+            <Face cap={gridOn} color={faceColor} z={d - 0.012}>
               {octa ? <circleGeometry args={[mod.w / 2 / Math.cos(Math.PI / 8), 8, Math.PI / 8]} /> : <planeGeometry args={[mod.w, mod.h]} />}
             </Face>
           ) : !o.innerDiff ? (
-            <Face color={faceColor} z={0.03}>
+            <Face cap={gridOn} color={faceColor} z={0.03}>
               <circleGeometry args={[0.03, 16]} />
             </Face>
           ) : null}
@@ -142,7 +162,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
             </mesh>
           )}
           {/* світло, відбите чашею */}
-          <Face color={faceColor.clone().multiplyScalar(o.sock ? 1 : 0.55)} z={mod.depth - 0.01} opacity={o.sock ? 1 : 0.9}>
+          <Face cap={gridOn} color={faceColor.clone().multiplyScalar(o.sock ? 1 : 0.55)} z={mod.depth - 0.01} opacity={o.sock ? 1 : 0.9}>
             <ringGeometry args={[o.deflector && !o.sock ? 0.07 : 0, mod.w / 2 - 0.005, 48]} />
           </Face>
           {gridOn && <GridOverlay w={mod.w} h={mod.w} z={mod.depth + 0.004} round />}
@@ -162,7 +182,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
             <group position={[0, 0, -mod.depth + 0.02]}>
               <mesh geometry={canopy} material={M.fabric} castShadow />
               <mesh geometry={canopy} material={inner} scale={0.99} />
-              <Face color={faceColor.clone().multiplyScalar(0.6)} z={mod.depth - 0.005} opacity={0.85}>
+              <Face cap={gridOn} color={faceColor.clone().multiplyScalar(0.6)} z={mod.depth - 0.005} opacity={0.85}>
                 <circleGeometry args={[mod.w / 2 - 0.01, 48]} />
               </Face>
               {gridOn && <GridOverlay w={mod.w - 0.02} h={mod.w - 0.02} z={mod.depth - 0.001} round />}
@@ -198,7 +218,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
         <group>
           <mesh geometry={dish} material={M.metal} castShadow />
           <mesh geometry={dish} material={M.silverIn} scale={0.98} />
-          <Face color={faceColor.clone().multiplyScalar(0.25)} z={mod.depth - 0.01} opacity={0.9}>
+          <Face cap={gridOn} color={faceColor.clone().multiplyScalar(0.25)} z={mod.depth - 0.01} opacity={0.9}>
             <circleGeometry args={[mod.w / 2 - 0.004, 32]} />
           </Face>
           {gridOn && <GridOverlay w={mod.w} h={mod.w} z={mod.depth + 0.003} round />}
@@ -216,7 +236,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
           <mesh position={[0, 0, 0.01]} rotation-x={Math.PI / 2} material={M.metal}>
             <cylinderGeometry args={[0.09, 0.09, 0.02, 32]} />
           </mesh>
-          <Face color={faceColor.clone().multiplyScalar(0.4)} z={mod.depth - 0.005}>
+          <Face cap={gridOn} color={faceColor.clone().multiplyScalar(0.4)} z={mod.depth - 0.005}>
             <circleGeometry args={[mod.w / 2 - 0.003, 24]} />
           </Face>
           {gridOn && <GridOverlay w={mod.w} h={mod.w} z={mod.depth + 0.002} round />}
@@ -251,7 +271,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
               <sphereGeometry args={[0.012, 12, 8]} />
             </mesh>
           ))}
-          <Face color={faceColor.clone().multiplyScalar(0.2)} z={mod.depth + 0.001}>
+          <Face cap={gridOn} color={faceColor.clone().multiplyScalar(0.2)} z={mod.depth + 0.001}>
             <circleGeometry args={[0.045, 32]} />
           </Face>
         </group>

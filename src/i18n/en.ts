@@ -954,7 +954,7 @@ Rigged, морфи | Rigged, morphs
 Фото (реалістично) | Photo (realistic)
 Фото: реалістичний кадр з мʼякими тінями й відбиттями, рахується від кількох секунд до хвилин | Photo: a realistic frame with soft shadows and reflections; takes seconds to minutes
 Швидко: кадр миттєво, як у видошукачі | Quick: an instant frame, as in the viewfinder
-Що вища якість і більший розмір, то довше рахується кадр. На ноутбуці краще 1080–1600. Під час рендеру можна натиснути «Зберегти зараз» | Higher quality and size take longer. On a laptop 1080–1600 is best. You can press «Save now» while it renders
+Кадр рахується як справжнє фото, тому це займає час: «Стандарт» на 1600 — зазвичай 1–2 хвилини. Шум прибирається автоматично. Для швидкої перевірки — «Чернетка» або 1080. Під час рендеру можна натиснути «Зберегти зараз» | The frame is computed like a real photo, so it takes time: «Standard» at 1600 usually takes 1–2 minutes. Noise is removed automatically. For a quick check use «Draft» or 1080. You can press «Save now» while it renders
 Кнопка або Space — і кадр зʼявляється в «Кадрах» внизу. Перемикач «Швидко / Фото» біля неї: «Фото» рахує реалістично, з мʼякими тінями й відбиттями. K — знімок самої сцени з приладами | Press the button or Space and the frame appears in «Frames» below. The «Quick / Photo» switch next to it: «Photo» renders realistically, with soft shadows and reflections. K saves a picture of the scene itself with the gear
 Кнопка вгорі — і кадр зʼявляється в «Кадрах» | The button at the top puts the frame into «Frames»
 Робоче світло студії: прилади й стійки видно навіть у темній схемі. На кадр і видошукач не впливає (W) | Studio work light: gear and stands stay visible even in a dark setup. Does not affect the frame or viewfinder (W)
@@ -970,11 +970,27 @@ Rigged, морфи | Rigged, morphs
 Точні каустики — у режимі «Фото» | Exact caustics are in «Photo» mode
 вимк | off
 Реалістичні люди | Realistic people
-Жінка · жакет | Woman · jacket
-Жінка · блуза | Woman · blouse
-Чоловік · жилет | Man · waistcoat
-1.70 м · 3D-скан · пози | 1.70 m · 3D scan · poses
-1.72 м · 3D-скан · пози | 1.72 m · 3D scan · poses
-1.86 м · 3D-скан · пози | 1.86 m · 3D scan · poses
 Файл моделі не знайдено | Model file not found
+Робоче світло: | Work light:
+увімк | on
+Робоче світло увімкнено — прилади видно | Work light on: gear is visible
+Робоче світло вимкнено — сцена як у реальності | Work light off: the scene looks as in reality
+Схема світла | Lighting diagram
+Схема світла (PNG) | Lighting diagram (PNG)
+Робоче світло: увімкнути / вимкнути | Work light: on / off
+Схему світла збережено у файл і в кадри | Lighting diagram saved to a file and to frames
+Зберегти схему світла зверху: прилади, відстані, потужності (J) | Save the top-down lighting diagram: gear, distances, power (J)
+СХЕМА | DIAGRAM
+Жінка · рожева сорочка | Woman · pink shirt
+Жінка · шкіряна куртка | Woman · leather jacket
+Жінка · кардиган | Woman · cardigan
+Чоловік · светр | Man · sweater
+Чоловік · блакитна сорочка | Man · light blue shirt
+Чоловік · джинсова куртка | Man · denim jacket
+1.74 м · пози | 1.74 m · poses
+1.76 м · пози | 1.76 m · poses
+1.73 м · пози | 1.73 m · poses
+1.82 м · пози | 1.82 m · poses
+1.83 м · пози | 1.83 m · poses
+1.81 м · пози | 1.81 m · poses
 `

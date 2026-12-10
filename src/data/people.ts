@@ -1,8 +1,11 @@
-/** Вбудовані реалістичні моделі людей (3D-скани з текстурами, зі скелетом — пози працюють). */
+/** Вбудовані реалістичні моделі людей зі скелетом (пози працюють). Microsoft Rocketbox, ліцензія MIT — див. public/models/people/LICENSE.txt. */
 export const PEOPLE = [
-  { id: 'carla', name: 'Жінка · жакет', meta: '1.70 м · 3D-скан · пози', female: true, height: 1.7 },
-  { id: 'claudia', name: 'Жінка · блуза', meta: '1.72 м · 3D-скан · пози', female: true, height: 1.72 },
-  { id: 'eric', name: 'Чоловік · жилет', meta: '1.86 м · 3D-скан · пози', female: false, height: 1.86 },
+  { id: 'female-01', name: 'Жінка · рожева сорочка', meta: '1.74 м · пози', female: true, height: 1.74 },
+  { id: 'female-04', name: 'Жінка · шкіряна куртка', meta: '1.76 м · пози', female: true, height: 1.76 },
+  { id: 'female-09', name: 'Жінка · кардиган', meta: '1.73 м · пози', female: true, height: 1.73 },
+  { id: 'male-02', name: 'Чоловік · светр', meta: '1.82 м · пози', female: false, height: 1.82 },
+  { id: 'male-08', name: 'Чоловік · блакитна сорочка', meta: '1.83 м · пози', female: false, height: 1.83 },
+  { id: 'male-12', name: 'Чоловік · джинсова куртка', meta: '1.81 м · пози', female: false, height: 1.81 },
 ]
 
 /** Файли моделей можуть бути не опубліковані — перевіряємо один раз, чи вони є на сайті. */

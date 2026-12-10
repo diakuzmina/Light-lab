@@ -5,6 +5,9 @@ export type AssistMode = 'none' | 'zebra' | 'false'
 export type GridMode = 'none' | 'thirds' | 'golden'
 export type Lang = 'uk' | 'en'
 
+/** Рівень робочого світла, коли воно увімкнене. */
+export const WORK_ON = 0.8
+
 /** Налаштування інструментів і мови — не входять у сетап і не потрапляють в історію змін. */
 interface ToolsState {
   assist: AssistMode
@@ -16,7 +19,7 @@ interface ToolsState {
   /** перетягування змінює висоту (те саме, що утримувати Shift) */
   heightDrag: boolean
   setHeightDrag: (v: boolean) => void
-  /** робоче світло у вʼюпорті: 0 — вимк., 0.5, 1 */
+  /** робоче світло у вʼюпорті: 0 — вимк., WORK_ON — увімк. */
   workLight: number
   setWorkLight: (v: number) => void
   lang: Lang
@@ -35,7 +38,7 @@ export const useTools = create<ToolsState>()(
       orbitDrag: false,
       heightDrag: false,
       lang: 'uk',
-      workLight: 0.45,
+      workLight: WORK_ON,
       setWorkLight: (workLight) => set({ workLight }),
       setAssist: (assist) => set({ assist }),
       setGrid: (grid) => set({ grid }),

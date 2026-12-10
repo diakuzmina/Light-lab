@@ -4,6 +4,7 @@ import type { WebGLPathTracer as PT } from 'three-gpu-pathtracer'
 import { useScene } from '../../store/scene'
 import { aspectValue, exposureScale } from '../../lib/optics'
 import { whiteBalanceGain } from '../../lib/color'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { createDevelopPass, createLdrTarget } from '../develop'
 import { hideEditorObjects, rig } from '../editorObjects'
 import type { FrameData } from '../frameBus'
@@ -164,7 +165,7 @@ function prepareScene(scene: THREE.Scene) {
     const basic = m as THREE.MeshBasicMaterial
     if (basic.isMeshBasicMaterial && basic.toneMapped === false) {
       // світна поверхня насадки: видно камері й у відбиттях, але не «світить» удруге
-      const em = new THREE.MeshStandardMaterial({ color: '#000000', emissive: basic.color.clone(), emissiveIntensity: 1, side: basic.side, transparent: basic.transparent, opacity: basic.opacity })
+      const em = new THREE.MeshStandardMaterial({ color: '#000000', emissive: ((mesh.userData.hdr as THREE.Color | undefined) ?? basic.color).clone(), emissiveIntensity: 1, side: basic.side, transparent: basic.transparent, opacity: basic.opacity })
       ;(em as unknown as { castShadow: boolean }).castShadow = false
       out = em
     } else if (typeof mesh.userData.scrim === 'number') {
@@ -255,11 +256,42 @@ const roomCenterZ = (depth: number) => CYC_Z_BACK + depth / 2 - 1
 
 /* ───────── Сесія ───────── */
 
+function fireflyMaterial(w: number, h: number) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: null }, px: { value: new THREE.Vector2(1 / w, 1 / h) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D map; uniform vec2 px; varying vec2 vUv;
+      float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+      void main(){
+        vec4 c = texture2D(map, vUv);
+        vec3 sum = vec3(0.0); vec3 top = vec3(0.0); float m1 = 0.0; float m2 = 0.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          if (x == 0 && y == 0) continue;
+          vec3 n = texture2D(map, vUv + vec2(float(x), float(y)) * px).rgb;
+          float l = lum(n);
+          sum += n;
+          if (l > m1) { m2 = m1; m1 = l; top = n; } else if (l > m2) m2 = l;
+        }
+        // поодинокий або парний яскравий піксель: світліший за всіх сусідів, крім хіба одного
+        vec3 rest = (sum - top) / 7.0;
+        float L = lum(c.rgb);
+        if (L > m2 + 0.04 && L > lum(rest) * 1.15 + 0.03) c.rgb = rest;
+        gl_FragColor = c;
+      }`,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  })
+}
+
 interface Session {
   pt: PT
   cam: THREE.PerspectiveCamera
   ldr: THREE.WebGLRenderTarget
   develop: ReturnType<typeof createDevelopPass>
+  /** шумоприбирач: розумне розмиття зі збереженням країв, слабшає з кожним проходом */
+  den: { quad: FullScreenQuad; mat: THREE.ShaderMaterial & { uniforms: Record<string, THREE.IUniform> }; rt: THREE.WebGLRenderTarget; fire: FullScreenQuad; fireMat: THREE.ShaderMaterial; rt2: THREE.WebGLRenderTarget }
   dispose: () => void
   lastPreview: number
   /** GPU-фенс останньої порції — нову шлемо лише коли відеокарта закінчила попередню */
@@ -288,7 +320,24 @@ function develop(gl: THREE.WebGLRenderer, s: Session): FrameData {
   const st = useScene.getState()
   const c = st.camera
   s.develop.render(gl, s.pt.target.texture, s.ldr, exposureScale(c.aperture, c.shutter, c.iso), whiteBalanceGain(c.wbK), undefined, c.prism?.enabled ? c.prism : undefined)
-  const f = readTarget(gl, s.ldr)
+  // сила шумоприбирача: сильна на початку, зникає ближче до ~1000 проходів
+  const k = Math.max(0, 1 - Math.sqrt(s.pt.samples / 1000))
+  let out = s.ldr
+  if (k > 0.05) {
+    // спершу «світлячки»: поодинокий яскравий піксель → середнє сусідів
+    s.den.fireMat.uniforms.map.value = s.ldr.texture
+    gl.setRenderTarget(s.den.rt2)
+    s.den.fire.render(gl)
+    const u = s.den.mat.uniforms
+    u.map.value = s.den.rt2.texture
+    u.sigma.value = 1.2 + 3.8 * k
+    u.kSigma.value = 1.5
+    u.threshold.value = 0.04 + 0.14 * k
+    gl.setRenderTarget(s.den.rt)
+    s.den.quad.render(gl)
+    out = s.den.rt
+  }
+  const f = readTarget(gl, out)
   gl.setRenderTarget(null)
   return f
 }
@@ -351,11 +400,16 @@ async function build(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
     }
     const ldr = createLdrTarget(width, height)
     const dev = createDevelopPass()
+    const denMat = new mod.DenoiseMaterial() as unknown as Session['den']['mat']
+    denMat.toneMapped = false
+    const fireMat = fireflyMaterial(width, height)
+    const den = { mat: denMat, quad: new FullScreenQuad(denMat), rt: createLdrTarget(width, height), fire: new FullScreenQuad(fireMat), fireMat, rt2: createLdrTarget(width, height) }
     session = {
       pt,
       cam,
       ldr,
       develop: dev,
+      den,
       lastPreview: 0,
       fence: null,
       sentAt: 0,
@@ -366,6 +420,12 @@ async function build(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
         pt.dispose()
         ldr.dispose()
         dev.dispose()
+        den.rt.dispose()
+        den.rt2.dispose()
+        den.fire.dispose()
+        fireMat.dispose()
+        den.quad.dispose()
+        denMat.dispose()
         prep.dispose()
       },
     }

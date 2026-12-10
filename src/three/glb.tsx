@@ -94,22 +94,22 @@ export function useGlbMorphs(assetId?: string) {
 /* ───────── Відповідність кісток ───────── */
 
 const BONE_PATTERNS: [JointId, RegExp][] = [
-  ['pelvis', /^(mixamorig\d*[:_]?)?(hips?|pelvis|root_?hips?)$/i],
-  ['spine', /^(mixamorig\d*[:_]?)?(spine0?2|spine_?02|chest|upperchest|spine1)$/i],
-  ['neck', /^(mixamorig\d*[:_]?)?neck(0?1)?$/i],
-  ['head', /^(mixamorig\d*[:_]?)?head$/i],
-  ['shoulderL', /^(mixamorig\d*[:_]?)?(left_?(arm|upperarm)|upperarm[._]?l|upper_arm[._]?l|l_?upperarm)$/i],
-  ['shoulderR', /^(mixamorig\d*[:_]?)?(right_?(arm|upperarm)|upperarm[._]?r|upper_arm[._]?r|r_?upperarm)$/i],
-  ['elbowL', /^(mixamorig\d*[:_]?)?(left_?(forearm|lowerarm)|(fore|lower)arm[._]?l|l_?forearm)$/i],
-  ['elbowR', /^(mixamorig\d*[:_]?)?(right_?(forearm|lowerarm)|(fore|lower)arm[._]?r|r_?forearm)$/i],
-  ['wristL', /^(mixamorig\d*[:_]?)?(left_?hand|hand[._]?l|l_?hand)$/i],
-  ['wristR', /^(mixamorig\d*[:_]?)?(right_?hand|hand[._]?r|r_?hand)$/i],
-  ['hipL', /^(mixamorig\d*[:_]?)?(left_?(upleg|thigh|upperleg)|(thigh|upperleg)[._]?l|l_?thigh)$/i],
-  ['hipR', /^(mixamorig\d*[:_]?)?(right_?(upleg|thigh|upperleg)|(thigh|upperleg)[._]?r|r_?thigh)$/i],
-  ['kneeL', /^(mixamorig\d*[:_]?)?(left_?(leg|shin|calf|lowerleg)|(shin|calf|lowerleg)[._]?l|l_?calf)$/i],
-  ['kneeR', /^(mixamorig\d*[:_]?)?(right_?(leg|shin|calf|lowerleg)|(shin|calf|lowerleg)[._]?r|r_?calf)$/i],
-  ['ankleL', /^(mixamorig\d*[:_]?)?(left_?foot|foot[._]?l|l_?foot)$/i],
-  ['ankleR', /^(mixamorig\d*[:_]?)?(right_?foot|foot[._]?r|r_?foot)$/i],
+  ['pelvis', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(hips?|pelvis|root_?hips?)$/i],
+  ['spine', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(spine0?2|spine_?02|chest|upperchest|spine1)$/i],
+  ['neck', /^(mixamorig\d*[:_]?|bip0?1[_]?)?neck(0?1)?$/i],
+  ['head', /^(mixamorig\d*[:_]?|bip0?1[_]?)?head$/i],
+  ['shoulderL', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(left_?(arm|upperarm)|upperarm[._]?l|upper_arm[._]?l|l_?upperarm)$/i],
+  ['shoulderR', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(right_?(arm|upperarm)|upperarm[._]?r|upper_arm[._]?r|r_?upperarm)$/i],
+  ['elbowL', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(left_?(forearm|lowerarm)|(fore|lower)arm[._]?l|l_?forearm)$/i],
+  ['elbowR', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(right_?(forearm|lowerarm)|(fore|lower)arm[._]?r|r_?forearm)$/i],
+  ['wristL', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(left_?hand|hand[._]?l|l_?hand)$/i],
+  ['wristR', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(right_?hand|hand[._]?r|r_?hand)$/i],
+  ['hipL', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(left_?(upleg|thigh|upperleg)|(thigh|upperleg)[._]?l|l_?thigh)$/i],
+  ['hipR', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(right_?(upleg|thigh|upperleg)|(thigh|upperleg)[._]?r|r_?thigh)$/i],
+  ['kneeL', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(left_?(leg|shin|calf|lowerleg)|(shin|calf|lowerleg)[._]?l|l_?calf)$/i],
+  ['kneeR', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(right_?(leg|shin|calf|lowerleg)|(shin|calf|lowerleg)[._]?r|r_?calf)$/i],
+  ['ankleL', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(left_?foot|foot[._]?l|l_?foot)$/i],
+  ['ankleR', /^(mixamorig\d*[:_]?|bip0?1[_]?)?(right_?foot|foot[._]?r|r_?foot)$/i],
 ]
 const PARENT: Partial<Record<JointId, JointId>> = {
   spine: 'pelvis',
@@ -202,11 +202,24 @@ function buildRig(src: GLTF): Rig {
     const b = bones[j]
     const rest = REST_DIR[j]
     if (!b) continue
-    // напрям кістки: до першої дочірньої кістки
-    const child = b.children.find((c) => (c as THREE.Bone).isBone)
-    if (rest && child) {
-      const dir = wp(child).sub(wp(b))
-      if (dir.lengthSq() > 1e-10) corr[j] = new THREE.Quaternion().setFromUnitVectors(dir.normalize(), rest)
+    // напрям кістки: до дочірньої кістки, що найближча до очікуваного напрямку
+    // (у деяких скелетах першою дочірньою у голови є око чи щелепа — їх пропускаємо)
+    // голова в привʼязці зазвичай уже рівна, а її дочірні кістки (очі, щелепа) напрямку не задають
+    if (rest && j !== 'head') {
+      let best: THREE.Vector3 | null = null
+      let bestDot = Math.cos((75 * Math.PI) / 180)
+      for (const c of b.children) {
+        if (!(c as THREE.Bone).isBone) continue
+        const dir = wp(c).sub(wp(b))
+        if (dir.lengthSq() < 1e-10) continue
+        dir.normalize()
+        const d = dir.dot(rest)
+        if (d > bestDot) {
+          bestDot = d
+          best = dir
+        }
+      }
+      if (best) corr[j] = new THREE.Quaternion().setFromUnitVectors(best, rest)
     }
     corr[j] ??= new THREE.Quaternion()
   }

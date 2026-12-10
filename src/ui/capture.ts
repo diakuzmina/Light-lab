@@ -1,3 +1,4 @@
+import { WORK_ON, useTools } from '../store/tools'
 import { requestCapture, type FrameData } from '../three/frameBus'
 import { startShot, useShot } from '../three/shot/engine'
 import { useScene, uid, snapshotSetup } from '../store/scene'
@@ -5,12 +6,22 @@ import { formatAperture, formatShutter, LENSES } from '../data/camera'
 import { useUI } from '../store/ui'
 import { requestSceneShot } from '../three/RenderPipeline'
 import { downloadBlob, fileStem } from '../lib/export'
+import { renderDiagram } from '../lib/diagram'
 
 /** Знімок сцени з приладами (як у вʼюпорті): PNG-файл + копія в стрічці кадрів. */
 export async function saveSceneShot() {
   const st = useScene.getState()
   if (st.view === 'camera') st.setView('orbit')
-  const url = await requestSceneShot()
+  // на знімку сцени прилади мають бути видно — робоче світло вмикаємо на мить, якщо вимкнене
+  const tools = useTools.getState()
+  const prevWork = tools.workLight
+  if (prevWork === 0) tools.setWorkLight(WORK_ON)
+  let url: string
+  try {
+    url = await requestSceneShot()
+  } finally {
+    if (prevWork === 0) useTools.getState().setWorkLight(0)
+  }
   const blob = await (await fetch(url)).blob()
   downloadBlob(blob, `${fileStem((st.setupName || 'setup') + '-scene')}.png`)
   const img = new Image()
@@ -18,6 +29,17 @@ export async function saveSceneShot() {
   await img.decode()
   useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta: 'Знімок сцени', label: 'Сцена', kind: 'live', width: img.width, height: img.height, setup: snapshotSetup() })
   useUI.getState().say('Знімок сцени збережено у файл і в кадри')
+}
+
+/** Схема світла зверху (як план): PNG-файл + копія в стрічці кадрів. */
+export async function saveSchemeShot() {
+  const setup = snapshotSetup()
+  const c = renderDiagram(setup)
+  const url = c.toDataURL('image/png')
+  const blob = await (await fetch(url)).blob()
+  downloadBlob(blob, `${fileStem((setup.setupName || 'setup') + '-schema')}.png`)
+  useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta: 'Схема світла', label: 'Схема', kind: 'live', width: c.width, height: c.height, setup })
+  useUI.getState().say('Схему світла збережено у файл і в кадри')
 }
 
 /** Середня яскравість кадру 0…255 (вибірково, щоб швидко). */

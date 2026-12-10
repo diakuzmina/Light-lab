@@ -15,13 +15,13 @@ import { PhysicalCamera } from './PhysicalCamera'
 import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
 import { PEOPLE } from '../data/people'
-import { saveSceneShot } from '../ui/capture'
+import { saveSceneShot, saveSchemeShot } from '../ui/capture'
 import { DirectDrag } from './DirectDrag'
 import { Gizmo, JointGizmo } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 import { MeterLayer } from '../ui/Assist'
 import { GridOverlay } from '../ui/Viewfinder'
-import { useTools } from '../store/tools'
+import { WORK_ON, useTools } from '../store/tools'
 import { useUI } from '../store/ui'
 
 export { FRAME_FILL }
@@ -315,13 +315,16 @@ export function Viewport() {
         <span className="vp-sep" />
         <button
           className={'chip' + (workLight > 0 ? ' active' : '')}
-          onClick={() => setWorkLight(workLight === 0 ? 0.45 : workLight < 0.8 ? 0.9 : 0)}
+          onClick={() => setWorkLight(workLight === 0 ? WORK_ON : 0)}
           title="Робоче світло студії: прилади й стійки видно навіть у темній схемі. На кадр і видошукач не впливає (W)"
         >
-          Робоче світло<span className="kbd">{workLight === 0 ? 'вимк' : workLight < 0.8 ? '1' : '2'}</span>
+          Робоче світло: {workLight > 0 ? 'увімк' : 'вимк'}<span className="kbd">W</span>
         </button>
         <button className="chip" onClick={() => saveSceneShot()} title="Зберегти картинку сцени з приладами, як її зараз видно у вʼюпорті (K)">
           Знімок сцени<span className="kbd">K</span>
+        </button>
+        <button className="chip" onClick={() => saveSchemeShot()} title="Зберегти схему світла зверху: прилади, відстані, потужності (J)">
+          Схема світла<span className="kbd">J</span>
         </button>
       </div>
       <MeterLayer wrap={wrap} />

@@ -9,30 +9,38 @@ export function doorCut(angleDeg: number) {
 let gridTex: THREE.Texture | null = null
 export function honeycombTexture() {
   if (gridTex) return gridTex
-  const size = 256
+  // одна плитка, що повторюється: темні шестикутні комірки з товстими стінками — видно і здалеку
+  const w = 192
+  const h = Math.round((w / 3) * Math.sqrt(3))
   const c = document.createElement('canvas')
-  c.width = c.height = size
+  c.width = w
+  c.height = h
   const g = c.getContext('2d')!
-  g.clearRect(0, 0, size, size)
-  g.strokeStyle = 'rgba(10,10,10,0.95)'
-  g.lineWidth = 3
-  const s = 16
-  for (let y = 0; y < size + s; y += s * 0.87) {
-    for (let x = 0; x < size + s; x += s * 1.5) {
-      const ox = (Math.round(y / (s * 0.87)) % 2) * s * 0.75
-      g.beginPath()
-      for (let k = 0; k <= 6; k++) {
-        const a = (k / 6) * Math.PI * 2
-        const px = x + ox + Math.cos(a) * s * 0.5
-        const py = y + Math.sin(a) * s * 0.5
-        if (k === 0) g.moveTo(px, py)
-        else g.lineTo(px, py)
-      }
-      g.stroke()
+  g.fillStyle = 'rgba(0,0,0,0.3)'
+  g.fillRect(0, 0, w, h)
+  g.strokeStyle = 'rgba(8,8,8,1)'
+  g.lineWidth = 16
+  g.lineJoin = 'round'
+  const r = w / 3
+  const hex = (cx: number, cy: number) => {
+    g.beginPath()
+    for (let k = 0; k <= 6; k++) {
+      const a = (k / 6) * Math.PI * 2
+      const px = cx + Math.cos(a) * r
+      const py = cy + Math.sin(a) * r
+      if (k === 0) g.moveTo(px, py)
+      else g.lineTo(px, py)
     }
+    g.stroke()
   }
+  // пласкі шестикутники: крок 1.5r по x, √3·r по y
+  for (const [cx, cy] of [
+    [0, 0], [w, 0], [0, h], [w, h],
+    [w / 2, h / 2], [w / 2, -h / 2], [w / 2, h * 1.5],
+  ]) hex(cx, cy)
   gridTex = new THREE.CanvasTexture(c)
   gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping
+  gridTex.anisotropy = 8
   return gridTex
 }
 

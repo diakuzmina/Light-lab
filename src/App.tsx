@@ -7,7 +7,7 @@ import { ViewfinderPanel } from './ui/Viewfinder'
 import { Gallery } from './ui/Gallery'
 import { Viewport } from './three/Viewport'
 import { useScene } from './store/scene'
-import { takeShot, saveSceneShot } from './ui/capture'
+import { takeShot, saveSceneShot, saveSchemeShot } from './ui/capture'
 import { ShotOverlay } from './ui/ShotOverlay'
 import { ExportDialog } from './ui/ExportDialog'
 import { PresetsDialog } from './ui/Presets'
@@ -16,7 +16,7 @@ import { StartScreen } from './ui/StartScreen'
 import { history } from './store/history'
 import { focusSelected } from './three/focus'
 import { useUI } from './store/ui'
-import { useTools } from './store/tools'
+import { WORK_ON, useTools } from './store/tools'
 import { saveCurrent } from './lib/setups'
 import { applyLang } from './i18n/translate'
 import { MobileTabs } from './ui/MobileTabs'
@@ -176,10 +176,15 @@ export default function App() {
         void saveSceneShot()
         return
       }
+      if (e.code === 'KeyJ') {
+        e.preventDefault()
+        void saveSchemeShot()
+        return
+      }
       if (e.code === 'KeyW') {
         const t = useTools.getState()
-        t.setWorkLight(t.workLight === 0 ? 0.45 : t.workLight < 0.8 ? 0.9 : 0)
-        ui.say(t.workLight === 0 ? 'Робоче світло: 1' : t.workLight < 0.8 ? 'Робоче світло: 2' : 'Робоче світло вимкнено')
+        t.setWorkLight(t.workLight === 0 ? WORK_ON : 0)
+        ui.say(t.workLight === 0 ? 'Робоче світло увімкнено — прилади видно' : 'Робоче світло вимкнено — сцена як у реальності')
         return
       }
       if (e.code === 'KeyS') {
