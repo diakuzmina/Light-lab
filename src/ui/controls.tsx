@@ -259,6 +259,14 @@ export const Icon = {
       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
     </svg>
   ),
+  share: (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="17" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="17" cy="18.5" r="2.5" />
+      <path d="M8.2 10.8l6.6-4M8.2 13.2l6.6 4" />
+    </svg>
+  ),
   download: (
     <svg viewBox="0 0 24 24">
       <path d="M12 4v11M7 10l5 5 5-5M4 20h16" />

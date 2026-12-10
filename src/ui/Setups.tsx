@@ -4,6 +4,7 @@ import { useScene } from '../store/scene'
 import { useUI } from '../store/ui'
 import { Icon } from './controls'
 import { getLang } from '../i18n/translate'
+import { shareCurrentSetup } from '../lib/share'
 import { deleteSetup, exportJson, listSetups, pickJsonFile, saveCurrent, type SavedSetup } from '../lib/setups'
 
 export async function importSetupFile() {
@@ -63,6 +64,9 @@ export function SetupsDialog() {
             }}
           >
             Зберегти «{current || 'Без назви'}»
+          </button>
+          <button className="btn" onClick={() => shareCurrentSetup()} title="Посилання, за яким відкриється ця сцена — без файлів і реєстрації">
+            Посилання
           </button>
           <button className="btn" onClick={() => exportJson()} title="Файл сцени .json — для іншого компʼютера чи асистента">
             {Icon.download} Експорт JSON

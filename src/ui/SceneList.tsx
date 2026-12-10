@@ -4,6 +4,8 @@ import { getPanel } from '../data/panels'
 import { GROUPS } from '../data/fixtures'
 import { MAX_SHADOW_LIGHTS } from '../three/editorObjects'
 import { Icon, SectionHead } from './controls'
+import { useKit, activeKit, sceneUsage, shortages } from '../store/kit'
+import { useUI } from '../store/ui'
 
 type Row = {
   key: string
@@ -24,6 +26,8 @@ export function SceneList() {
   const isSel = (x: Selection) =>
     JSON.stringify(x) === JSON.stringify(s.selection) || (s.selection?.type === 'joint' && x?.type === 'model' && x.id === s.selection.id)
   const usedGroups = GROUPS.filter((g) => s.lights.some((l) => l.group === g))
+  const kit = useKit((k) => activeKit(k))
+  const missing = kit ? shortages(kit, sceneUsage(s.lights, s.panels)) : []
   const shadowCasters = s.lights.filter((l) => l.castShadow && isLightActive(l, s)).length
 
   const rows: Row[] = [
@@ -106,6 +110,12 @@ export function SceneList() {
         />
       </div>
       {shadowCasters > MAX_SHADOW_LIGHTS && <div className="note scene-hint">Тіні в Live — для {MAX_SHADOW_LIGHTS} найсильніших приладів, решта без тіней.</div>}
+      {missing.length > 0 && (
+        <button className="note scene-hint kit-hint" onClick={() => useUI.getState().setKitOpen(true)} title="Відкрити профіль обладнання">
+          Бракує в «{kit!.name}»: {missing.slice(0, 3).map((m) => `${m.name} (${m.have}/${m.need})`).join(', ')}
+          {missing.length > 3 ? ` і ще ${missing.length - 3}` : ''}
+        </button>
+      )}
       {s.soloId && (
         <button className="note scene-hint solo-hint" onClick={() => s.setSolo(null)}>
           Соло увімкнено — клік, щоб вимкнути

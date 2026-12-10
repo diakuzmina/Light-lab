@@ -4,6 +4,7 @@ import { Icon, Segmented } from './controls'
 import { useHistory } from '../store/history'
 import { useUI } from '../store/ui'
 import { useTools } from '../store/tools'
+import { shareCurrentSetup } from '../lib/share'
 
 export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSave: () => void; onExport: () => void }) {
   const mode = useScene((s) => s.renderMode)
@@ -41,6 +42,13 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         </button>
         <button className="btn ghost" onClick={() => useUI.getState().openSetups()} title="Збережені сетапи, імпорт і експорт JSON">
           Сетапи
+        </button>
+        <button className="btn ghost" onClick={() => useUI.getState().setKitOpen(true)} title="Профілі обладнання: що є в студії">
+          Обладнання
+        </button>
+        <button className="btn ghost share" data-tour="share" onClick={() => shareCurrentSetup()} title="Скопіювати посилання на цей сетап (Ctrl+Shift+S)">
+          {Icon.share}
+          <span className="lbl">Поділитись</span>
         </button>
         <button className="btn ghost" onClick={onSave} title="Зберегти копію сетапу в списку (поточна сцена й так зберігається автоматично)">
           Зберегти

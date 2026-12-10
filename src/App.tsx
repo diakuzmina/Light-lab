@@ -21,6 +21,9 @@ import { saveCurrent } from './lib/setups'
 import { applyLang } from './i18n/translate'
 import { MobileTabs } from './ui/MobileTabs'
 import { Tour, tourSeen } from './ui/Tour'
+import { KitDialog, IncomingDialog } from './ui/Kit'
+import { readSharedHash, shareCurrentSetup } from './lib/share'
+import { useKit, parseKit } from './store/kit'
 import { ShortcutsDialog } from './ui/Shortcuts'
 import * as hk from './lib/hotkeys'
 import { lightLabel } from './store/scene'
@@ -36,13 +39,34 @@ export default function App() {
   const setupsOpen = useUI((s) => s.setupsOpen)
   const startOpen = useUI((s) => s.startOpen)
   const shortcutsOpen = useUI((s) => s.shortcutsOpen)
+  const kitOpen = useUI((s) => s.kitOpen)
+
+  // Сетап чи профіль обладнання за посиланням (#s=… / #kit=…) — на старті й коли хеш змінився.
+  useEffect(() => {
+    const take = async () => {
+      const p = await readSharedHash()
+      if (!p) return
+      const ui = useUI.getState()
+      if (p.kind === 'error') return ui.say(p.message)
+      ui.setStartOpen(false)
+      if (p.kind === 'setup') return ui.setIncoming(p.doc)
+      const k = parseKit(p.data)
+      if (!k) return ui.say('Посилання на профіль пошкоджене')
+      useKit.getState().addKit(k.name, k.items)
+      ui.setKitOpen(true)
+      ui.say(`Профіль «${k.name}» додано`)
+    }
+    take()
+    window.addEventListener('hashchange', take)
+    return () => window.removeEventListener('hashchange', take)
+  }, [])
 
   // Перший запуск: після стартового екрана (і пресетів, якщо пішли туди) — показати тур.
   useEffect(() => {
     if (tourSeen()) return
     let done = false
     return useUI.subscribe((s, p) => {
-      const busy = (u: typeof s) => u.startOpen || u.presetsOpen || u.setupsOpen
+      const busy = (u: typeof s) => u.startOpen || u.presetsOpen || u.setupsOpen || !!u.incoming || u.kitOpen
       if (!done && busy(p) && !busy(s)) {
         done = true
         setTimeout(() => useUI.getState().setTourOpen(true), 350)
@@ -62,7 +86,7 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
       const ui = useUI.getState()
-      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen || ui.shortcutsOpen) return
+      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen || ui.shortcutsOpen || ui.kitOpen || ui.incoming) return
       const st = useScene.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyZ') {
@@ -91,6 +115,11 @@ export default function App() {
       }
       if (mod && e.code === 'KeyV') {
         if (hk.paste()) e.preventDefault()
+        return
+      }
+      if (mod && e.shiftKey && e.code === 'KeyS') {
+        e.preventDefault()
+        void shareCurrentSetup()
         return
       }
       if (mod && e.code === 'KeyS') {
@@ -214,6 +243,8 @@ export default function App() {
       {setupsOpen && <SetupsDialog />}
       {startOpen && <StartScreen />}
       {shortcutsOpen && <ShortcutsDialog />}
+      {kitOpen && <KitDialog />}
+      <IncomingDialog />
       <Tour />
     </div>
   )

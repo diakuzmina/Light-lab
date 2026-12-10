@@ -37,7 +37,7 @@ export default `
 У параметрах вибраного приладу: відстань, кут навколо моделі, висота, потужність і модифікатор. Кнопка «На обличчя» розверне світло на модель | The selected light's settings: distance, angle around the model, height, power and modifier. «At face» turns the light toward the model
 Тут живий кадр з камери. Увімкни експонометр (M) і клікни по обличчю — побачиш f-число та співвідношення key:fill | This is the live camera frame. Turn on the light meter (M) and click the face to see the f-number and the key:fill ratio
 Пресети й збереження | Presets and saving
-«Пресети» — 15 класичних схем з поясненнями. «Сетапи» і «Зберегти» — твої схеми, «Експорт» — кадр, схема світла й lighting sheet | «Presets» are 15 classic setups with explanations. «Setups» and «Save» keep your own, «Export» gives the frame, the lighting diagram and a lighting sheet
+«Пресети» — 15 класичних схем з поясненнями. «Сетапи» і «Зберегти» — твої схеми, «Обладнання» — що є в студії, значок «Поділитись» — посилання на сцену, «Експорт» — кадр, схема світла й lighting sheet | «Presets» are 15 classic setups with explanations. «Setups» and «Save» keep your own, «Gear» is what your studio has, the «Share» icon copies a link to the scene, «Export» gives the frame, the lighting diagram and a lighting sheet
 У меню ☰ — пресети (15 класичних схем), збережені сетапи, експорт кадру й схеми, мова і цей тур | The ☰ menu holds presets (15 classic setups), saved setups, frame and diagram export, language and this tour
 Зроби кадр | Take the shot
 Кнопка або Space — і кадр летить у плівку внизу. У режимі Shot він рахується реалістично, з мʼякими тінями й відбиттями. Тур можна повторити кнопкою «?» вгорі | Press the button or Space and the frame lands in the film strip below. In Shot mode it is rendered realistically, with soft shadows and reflections. Replay the tour with the «?» button at the top
@@ -870,4 +870,58 @@ Rigged, морфи | Rigged, morphs
 у | in
 в | in
 на | on
+Опиши, що реально є у твоїй студії або в студії, яку орендуєш: скільки моноблоків, які софтбокси, відбивачі, прапори. Тоді бібліотека покаже лише наявне, а сцена попередить, якщо для схеми чогось бракує | Describe what you really have in your studio, or in the one you rent: how many heads, which softboxes, reflectors, flags. Then the library shows only what you have, and the scene warns you when the setup needs something you lack
+Твоя поточна сцена збережеться в «Сетапах», тож її можна буде повернути | Your current scene will be saved to “Setups”, so you can get it back
+Посилання, за яким відкриється ця сцена — без файлів і реєстрації | A link that opens this scene — no files, no sign-up
+Скопіювати посилання на цей сетап (Ctrl+Shift+S) | Copy a link to this setup (Ctrl+Shift+S)
+Профілі обладнання: що є в студії | Gear profiles: what the studio has
+Новий профіль рівно з того, що стоїть у сцені | A new profile from exactly what is in the scene
+Показувати лише обладнання з профілю | Show only gear from the profile
+Редагувати профіль обладнання | Edit the gear profile
+Відкрити профіль обладнання | Open the gear profile
+Надіслати асистенту чи студії | Send to an assistant or a studio
+Посилання на профіль скопійовано | Profile link copied
+Посилання на профіль пошкоджене | The profile link is damaged
+Посилання пошкоджене або обрізане | The link is damaged or cut off
+Посилання скопійовано | Link copied
+Скопійовано. Свої моделі .glb у посилання не входять | Copied. Your own .glb models are not included in links
+Скопійовано. Свої PNG-гобо завеликі для посилання | Copied. Your own PNG gobos are too large for a link
+Профіль створено з поточної сцени | Profile created from the current scene
+У сцені ще немає приладів чи прапорів | The scene has no lights or flags yet
+Усе для цієї схеми є ✓ | You have everything for this setup ✓
+Усе обладнання є в | All the gear is in
+СЕТАП ЗА ПОСИЛАННЯМ | SETUP FROM A LINK
+Посилання на сетап | Link to setup
+Скопіюй посилання: | Copy the link:
+Прапори, відбивачі, рами | Flags, reflectors, frames
+Бібліотека: лише моє | Library: mine only
+Показати лише наявне | Show only what I have
+Моє обладнання | My gear
+Обладнання | Gear
+Поділитись | Share
+Посилання | Link
+Лише моє | Mine only
+Відкрити сетап | Open setup
+Створити профіль | Create profile
+Моя студія | My studio
+Зі сцени | From scene
++ Зі сцени | + From scene
++ Новий | + New
+Сцена порожня | The scene is empty
+Бракує в | Missing in
+у сцені: | in scene:
+і ще | and
+прап./відб. | flags/refl.
+прил. | lights
+насад. | mods
+прапорів/відбивачів | flags/reflectors
+мод. | models
+Профіль з посилання | Profile from link
+Додати в профіль | Add to profile
+Додати обладнання | Add gear
+цього ще немає | doesn't have this yet
+Назва профілю | Profile name
+додано | added
+імпульс | flash
+постійне | continuous
 `

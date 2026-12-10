@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { SetupDoc } from './scene'
 
 /** Стан інтерфейсу поза сценою: діалог експорту, модальні вікна галереї, тости. */
 interface UIState {
@@ -13,6 +14,11 @@ interface UIState {
   startOpen: boolean
   tourOpen: boolean
   shortcutsOpen: boolean
+  kitOpen: boolean
+  setKitOpen: (v: boolean) => void
+  /** сетап, що прийшов за посиланням і чекає підтвердження */
+  incoming: SetupDoc | null
+  setIncoming: (d: SetupDoc | null) => void
   setShortcutsOpen: (v: boolean) => void
   setTourOpen: (v: boolean) => void
   /** вкладка нижньої панелі на телефоні (null — лише вʼюпорт) */
@@ -47,6 +53,10 @@ export const useUI = create<UIState>()((set) => ({
   mobileTab: 'viewfinder',
   tourOpen: false,
   shortcutsOpen: false,
+  kitOpen: false,
+  setKitOpen: (kitOpen) => set({ kitOpen }),
+  incoming: null,
+  setIncoming: (incoming) => set({ incoming }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setTourOpen: (tourOpen) => set({ tourOpen }),
   setMobileTab: (mobileTab) => set({ mobileTab }),

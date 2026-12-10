@@ -8,6 +8,8 @@ import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
 import { PROPS, getProp } from '../data/props'
 import { saveAsset } from '../three/glb'
+import { useKit, activeKit } from '../store/kit'
+import { useUI } from '../store/ui'
 
 type Item = {
   id: string
@@ -316,6 +318,8 @@ function useItems(tab: string): Item[] {
   }
 }
 
+const KIT_PREFIX: Record<string, string> = { light: 'f', modifiers: 'm', flags: 'p' }
+
 const TABS = [
   { id: 'light', label: 'Світло' },
   { id: 'modifiers', label: 'Насадки' },
@@ -332,7 +336,14 @@ export function Library() {
   const tab = useScene((s) => s.libraryTab)
   const setTab = useScene((s) => s.setLibraryTab)
   const [q, setQ] = useState('')
-  const items = useItems(tab).filter((i) => !q || i.name.toLowerCase().includes(q.toLowerCase()))
+  const kit = useKit((s) => activeKit(s))
+  const onlyMine = useKit((s) => s.onlyMine)
+  const setOnlyMine = useKit((s) => s.setOnlyMine)
+  const prefix = KIT_PREFIX[tab]
+  const mine = !!(kit && onlyMine && prefix)
+  const items = useItems(tab).filter(
+    (i) => (!q || i.name.toLowerCase().includes(q.toLowerCase())) && (!mine || i.id === 'bare' || (kit!.items[prefix + ':' + i.id] ?? 0) > 0),
+  )
   const tabIndex = TABS.findIndex((t) => t.id === tab) + 1
   return (
     <aside className="library">
@@ -349,6 +360,17 @@ export function Library() {
           </button>
         ))}
       </div>
+      {kit && prefix && (
+        <div className="lib-mine">
+          <label className="kit-check" title="Показувати лише обладнання з профілю">
+            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
+            Лише моє
+          </label>
+          <button className="btn ghost tiny" onClick={() => useUI.getState().setKitOpen(true)} title="Редагувати профіль обладнання">
+            {kit.name}
+          </button>
+        </div>
+      )}
       <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
       {tab === 'model' && (
         <input
@@ -372,6 +394,14 @@ export function Library() {
         </div>
       )}
       <div className="lib-list">
+        {mine && !items.some((i) => i.id !== 'bare') && (
+          <div className="note">
+            У профілі «{kit!.name}» цього ще немає.{' '}
+            <button className="link" onClick={() => useUI.getState().setKitOpen(true)}>
+              Додати обладнання
+            </button>
+          </div>
+        )}
         {items.map((it, i) => (
           <Fragment key={it.id}>
           {it.group && it.group !== items[i - 1]?.group && <div className="lib-group label">{it.group}</div>}
