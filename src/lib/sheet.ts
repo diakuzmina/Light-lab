@@ -4,7 +4,7 @@
 import type { SetupSnapshot, Shot } from '../store/scene'
 import { getFixture } from '../data/fixtures'
 import { getPanel, SURFACES } from '../data/panels'
-import { BODY_PRESETS } from '../data/camera'
+import { getBody } from '../data/camera'
 import { drawDiagram, MONO, SERIF, SANS, cameraLines, colorText, lightName, lightDistance, modifierText, powerText } from './diagram'
 import { getLang } from '../i18n/translate'
 import { loadImage, makeCanvas, BRAND } from './export'
@@ -161,7 +161,7 @@ export async function renderSheet(setup: SetupSnapshot, shot: Shot | null) {
   text('FR.03 — КАМЕРА', cx, cy, u * 1.45, { c: C.accent, ls: u * 0.3 })
   cy += u * 4.5
   const cl = cameraLines(setup)
-  const body = BODY_PRESETS.find((b) => b.id === setup.camera.bodyId)
+  const body = getBody(setup.camera.bodyId)
   const rows: [string, string][] = [
     ['КОРПУС', body?.name ?? setup.camera.bodyId],
     ['ОБʼЄКТИВ', cl.lens],

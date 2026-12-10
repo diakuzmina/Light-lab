@@ -401,7 +401,7 @@ function FiltersSection({ l, lossStops, color, spread }: { l: LightItem; lossSto
             })}
           </div>
         ) : (
-          <p className="note">Без фільтрів. Можна поставити кілька поспіль: CTO + ND + дифузія тощо.</p>
+          <p className="note">Без фільтрів. Різні типи комбінуються: CTO + ND + дифузія. Новий фільтр того ж типу замінює старий.</p>
         )}
         <div className="row2">
           <select
@@ -411,7 +411,7 @@ function FiltersSection({ l, lossStops, color, spread }: { l: LightItem; lossSto
               if (e.target.value) st.addFilter(l.id, { id: e.target.value })
             }}
           >
-            <option value="">+ Додати фільтр…</option>
+            <option value="">+ Поставити фільтр…</option>
             {FILTER_GROUPS.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {FILTERS.filter((f) => g.kinds.includes(f.kind)).map((f) => (

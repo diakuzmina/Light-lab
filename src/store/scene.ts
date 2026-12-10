@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware'
 import { temporal } from 'zundo'
 import type { AspectId } from '../data/camera'
 import { getFixture, getModifier, getStand, isCompatible, type GroupId, type StandType } from '../data/fixtures'
-import type { FilterRef } from '../data/filters'
+import { getFilter, type FilterRef } from '../data/filters'
 import { defaultGobo, type CustomGobo, type GoboConf } from '../data/gobos'
 import { getPanel, type SurfaceId } from '../data/panels'
 import { poseJoints, getPose, type Euler3, type JointId } from '../data/poses'
@@ -294,6 +294,8 @@ export interface SceneState {
   aimLight: (id: string, at: 'face' | 'chest') => void
   addFilter: (id: string, f: FilterRef) => void
   removeFilter: (id: string, index: number) => void
+  /** є такий фільтр — зняти, немає — поставити (замінивши фільтр того ж типу) */
+  toggleFilter: (id: string, f: FilterRef) => void
   updateGobo: (id: string, p: Partial<GoboConf>) => void
   addCustomGobo: (g: CustomGobo) => void
   removeCustomGobo: (id: string) => void
@@ -392,7 +394,7 @@ const defaultModel = (): ModelItem => ({
 export const defaultPrism = (): CameraPrism => ({ enabled: false, strength: 0.6, angle: 20, coverage: 0.28, dispersion: 0.6 })
 
 const defaultCamera = (): PhysCamera => ({
-  bodyId: 'a6400',
+  bodyId: 'generic-apsc',
   sensorId: 'apsc',
   lensId: 'l56',
   focal: 56,
@@ -681,7 +683,20 @@ export const useScene = create<SceneState>()(
             const m = get().models[0]
             patchLight(id, (l) => ({ ...l, target: at === 'face' ? modelFacePoint(m) : modelChestPoint(m), aimLock: at === 'face' }))
           },
-          addFilter: (id, f) => patchLight(id, (l) => ({ ...l, filters: [...(l.filters ?? []), f].slice(0, 6) })),
+          // один фільтр кожного типу: новий CTO замінює старий CTO, а CTO + ND + дифузія комбінуються
+          addFilter: (id, f) =>
+            patchLight(id, (l) => {
+              const kind = getFilter(f.id).kind
+              const list = l.filters ?? []
+              const i = list.findIndex((x) => getFilter(x.id).kind === kind)
+              return { ...l, filters: i >= 0 ? list.map((x, k) => (k === i ? f : x)) : [...list, f].slice(0, 6) }
+            }),
+          toggleFilter: (id, f) => {
+            const l = get().lights.find((x) => x.id === id)
+            const i = l?.filters.findIndex((x) => x.id === f.id && (f.hex === undefined || x.hex === f.hex)) ?? -1
+            if (i >= 0) get().removeFilter(id, i)
+            else get().addFilter(id, f)
+          },
           removeFilter: (id, index) => patchLight(id, (l) => ({ ...l, filters: l.filters.filter((_, i) => i !== index) })),
           updateGobo: (id, p) => patchLight(id, (l) => ({ ...l, gobo: { ...l.gobo, ...p } })),
           addCustomGobo: (g) => set((s) => ({ customGobos: [...s.customGobos, g].slice(-12) })),

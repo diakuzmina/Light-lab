@@ -1,5 +1,5 @@
 import { useScene, CYC_COLORS, lightLabel, panelLabel, propLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
-import { APERTURES, ASPECTS, BODY_PRESETS, ISOS, LENSES, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter } from '../data/camera'
+import { ASPECTS, BODY_PRESETS, ISOS, LENSES, LENS_GROUPS, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter, getBody, lensApertures, lensMaxAperture, lensMountsFor } from '../data/camera'
 import { depthOfField, equivFocal, ev100, exposureScale, horizontalFov, luxForExposure, verticalFov } from '../lib/optics'
 import { LightInspector } from './LightInspector'
 import { POSES, REST, JOINT_NAMES, getPose, type Euler3, type JointId } from '../data/poses'
@@ -110,9 +110,19 @@ function CameraInspector() {
   const c = useScene((s) => s.camera)
   const up = useScene((s) => s.updateCamera)
   const model = useScene((s) => s.models[0])
-  const body = BODY_PRESETS.find((b) => b.id === c.bodyId) ?? BODY_PRESETS[0]
+  const body = getBody(c.bodyId)
   const lens = LENSES.find((l) => l.id === c.lensId) ?? LENSES[0]
-  const lensOptions = LENSES.filter((l) => body.lensIds.includes(l.id) || l.id === c.lensId)
+  const mounts = lensMountsFor(c.sensorId)
+  const apertures = lensApertures(lens, c.focal)
+  /** обʼєктив і фокусна → підігнати діафрагму в межі обʼєктива */
+  const fitAperture = (l: typeof lens, focal: number) => {
+    const a = lensApertures(l, focal)
+    return a.reduce((best, v) => (Math.abs(Math.log(v / c.aperture)) < Math.abs(Math.log(best / c.aperture)) ? v : best), a[0])
+  }
+  const pickLens = (l: typeof lens) => {
+    const focal = Math.min(l.max, Math.max(l.min, c.focal))
+    up({ lensId: l.id, focal, aperture: fitAperture(l, focal) })
+  }
   const dist = Math.hypot(c.position[0] - c.target[0], c.position[1] - c.target[1], c.position[2] - c.target[2])
   const dof = depthOfField(c.sensorId, c.focal, c.aperture, dist)
   const p = polar(c.position, c.target)
@@ -125,13 +135,14 @@ function CameraInspector() {
         <div className="rows">
           <Field label="Пресет камери">
             <Select
-              value={c.bodyId}
+              value={body.id}
               options={BODY_PRESETS.map((b) => ({ id: b.id, label: b.name }))}
               onChange={(id) => {
-                const b = BODY_PRESETS.find((x) => x.id === id)!
-                const l = LENSES.find((x) => x.id === b.lensIds[0])!
-                const keep = b.lensIds.includes(c.lensId)
-                up({ bodyId: id, sensorId: b.sensorId, ...(keep ? {} : { lensId: l.id, focal: l.min }) })
+                const b = getBody(id)
+                const keep = lensMountsFor(b.sensorId).includes(lens.mount)
+                const l = keep ? lens : LENSES.find((x) => x.id === b.lensId)!
+                const focal = Math.min(l.max, Math.max(l.min, c.focal))
+                up({ bodyId: id, sensorId: b.sensorId, ...(keep ? {} : { lensId: l.id, focal: l.min === l.max ? l.min : focal, aperture: fitAperture(l, focal) }) })
               }}
             />
           </Field>
@@ -139,17 +150,30 @@ function CameraInspector() {
             <Select value={c.sensorId} options={SENSORS.map((s) => ({ id: s.id, label: s.name }))} onChange={(sensorId) => up({ sensorId })} />
           </Field>
           <Field label="Обʼєктив">
-            <Select
-              value={c.lensId}
-              options={lensOptions.map((l) => ({ id: l.id, label: l.name }))}
-              onChange={(id) => {
-                const l = LENSES.find((x) => x.id === id)!
-                up({ lensId: id, focal: Math.min(l.max, Math.max(l.min, c.focal)), aperture: Math.max(l.maxAperture, c.aperture) })
-              }}
-            />
+            <select className="select" value={c.lensId} onChange={(e) => pickLens(LENSES.find((x) => x.id === e.target.value)!)}>
+              {LENS_GROUPS.filter((g) => mounts.includes(g.mount) || g.mount === lens.mount).map((g) => (
+                <optgroup key={g.mount} label={g.label}>
+                  {LENSES.filter((l) => l.mount === g.mount).map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </Field>
           {lens.max > lens.min && (
-            <Slider label="Фокусна (зум)" value={c.focal} min={lens.min} max={lens.max} step={1} digits={0} unit="мм" accent onChange={(focal) => up({ focal })} />
+            <Slider
+              label="Фокусна (зум)"
+              value={c.focal}
+              min={lens.min}
+              max={lens.max}
+              step={1}
+              digits={0}
+              unit="мм"
+              accent
+              onChange={(focal) => up({ focal, ...(c.aperture < lensMaxAperture(lens, focal) - 1e-6 ? { aperture: lensMaxAperture(lens, focal) } : {}) })}
+            />
           )}
           <div className="readout">
             <div>
@@ -169,7 +193,7 @@ function CameraInspector() {
       <div className="section">
         <SectionHead fr="FR.02" title="Експозиція" />
         <div className="rows">
-          <StepSlider label="Діафрагма" values={APERTURES.filter((a) => a >= lens.maxAperture - 1e-6)} value={c.aperture} format={formatAperture} accent onChange={(aperture) => up({ aperture })} />
+          <StepSlider label="Діафрагма" values={apertures} value={c.aperture} format={formatAperture} accent onChange={(aperture) => up({ aperture })} />
           <StepSlider label="Витримка" values={SHUTTERS} value={c.shutter} format={formatShutter} onChange={(shutter) => up({ shutter })} />
           <StepSlider label="ISO" values={ISOS} value={c.iso} format={(v) => String(v)} onChange={(iso) => up({ iso })} />
           <Slider label="Баланс білого" value={c.wbK} min={2500} max={10000} step={50} digits={0} unit="K" onChange={(wbK) => up({ wbK })} />

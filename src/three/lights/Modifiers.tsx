@@ -165,6 +165,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
               <Face color={faceColor.clone().multiplyScalar(0.6)} z={mod.depth - 0.005} opacity={0.85}>
                 <circleGeometry args={[mod.w / 2 - 0.01, 48]} />
               </Face>
+              {gridOn && <GridOverlay w={mod.w - 0.02} h={mod.w - 0.02} z={mod.depth - 0.001} round />}
               {Array.from({ length: ribs }).map((_, i) => {
                 const a = (i / ribs) * Math.PI * 2
                 return (

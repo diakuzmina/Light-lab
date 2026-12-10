@@ -924,4 +924,17 @@ Rigged, морфи | Rigged, morphs
 додано | added
 імпульс | flash
 постійне | continuous
+Клік — поставити фільтр, ще клік — зняти. Фільтр того ж типу замінюється; різні типи (CTO + ND + дифузія) комбінуються | Click to put a filter on, click again to take it off. A filter of the same type is replaced; different types (CTO + ND + diffusion) combine
+Без фільтрів. Різні типи комбінуються: CTO + ND + дифузія. Новий фільтр того ж типу замінює старий | No filters. Different types combine: CTO + ND + diffusion. A new filter of the same type replaces the old one
++ Поставити фільтр… | + Add filter…
+Стоїть · клік — зняти | On · click to remove
+Замінить | Will replace
+Кроп-камера APS-C | Crop camera APS-C
+Середній формат 54×40 (центральний затвор) | Medium format 54×40 (leaf shutter)
+Середній формат 44×33 | Medium format 44×33
+Середній формат 54×40 | Medium format 54×40
+Повний кадр 36×24 | Full frame 36×24
+Для кропу APS-C | For APS-C crop
+Повнокадрові | Full frame
+соти | grid
 `

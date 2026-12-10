@@ -6,7 +6,7 @@ import { useUI } from '../store/ui'
 import { useTools } from '../store/tools'
 import { drawDiagram } from '../lib/diagram'
 import { autoExposure } from '../lib/meter'
-import { APERTURES, ISOS, LENSES } from '../data/camera'
+import { ISOS, LENSES, lensApertures } from '../data/camera'
 import { rig } from '../three/editorObjects'
 import { Icon } from './controls'
 
@@ -41,7 +41,8 @@ export function applyPreset(id: string) {
     if (!scene) return
     const s = useScene.getState()
     const lens = LENSES.find((l) => l.id === s.camera.lensId)
-    const res = autoExposure(scene, s, APERTURES, ISOS, lens?.maxAperture ?? 1.4)
+    const ap = lensApertures(lens, s.camera.focal).filter((a) => a <= 22)
+    const res = autoExposure(scene, s, ap, ISOS, ap[0] ?? 1.4)
     if (res) s.updateCamera(res)
   }
   setTimeout(run, 350)

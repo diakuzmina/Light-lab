@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
 import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
-import { FILTERS, FILTER_GROUPS } from '../data/filters'
+import { FILTERS, FILTER_GROUPS, getFilter } from '../data/filters'
 import { GOBOS, goboCapable } from '../data/gobos'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
@@ -225,7 +225,7 @@ function useItems(tab: string): Item[] {
         return {
           id: m.id,
           name: m.name,
-          meta: m.w ? `${Math.round(m.w * 100)}${m.h !== m.w && m.h ? '×' + Math.round(m.h * 100) : ''} см · ${m.beam}° · −${Math.log2(1 / m.transmission).toFixed(1)} ст.` : m.name,
+          meta: (m.w ? `${Math.round(m.w * 100)}${m.h !== m.w && m.h ? '×' + Math.round(m.h * 100) : ''} см · ${m.beam}° · −${Math.log2(1 / m.transmission).toFixed(1)} ст.` : m.name) + (m.grids?.length ? ' · соти' : ''),
           icon: MOD_ICON[m.kind] ?? ICONS.generic,
           action: sel && ok ? () => st.setModifier(sel.id, m.id) : undefined,
           note: !sel ? 'Вибери прилад у сцені' : !ok ? `Не підходить до «${getFixture(sel.fixtureId).short}»` : sel.modifierId === m.id ? 'Встановлено' : undefined,
@@ -238,15 +238,16 @@ function useItems(tab: string): Item[] {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
       return FILTER_GROUPS.flatMap((g) =>
         FILTERS.filter((f) => g.kinds.includes(f.kind)).map((f) => {
-          const count = sel?.filters.filter((x) => x.id === f.id).length ?? 0
+          const on = !!sel?.filters.some((x) => x.id === f.id)
+          const sameKind = sel?.filters.find((x) => x.id !== f.id && getFilter(x.id).kind === f.kind)
           return {
             id: f.id,
             name: f.name,
             meta: f.kind === 'gel' ? f.hex.toUpperCase() : f.mired ? `${f.mired > 0 ? '+' : ''}${f.mired} MK · −${f.loss} ст.` : `−${f.loss} ст.`,
             icon: swatchIcon(f.hex),
-            action: sel ? () => st.addFilter(sel.id, { id: f.id }) : undefined,
-            note: !sel ? 'Вибери прилад у сцені' : count ? `У рамці ×${count}` : undefined,
-            active: count > 0,
+            action: sel ? () => st.toggleFilter(sel.id, { id: f.id }) : undefined,
+            note: !sel ? 'Вибери прилад у сцені' : on ? 'Стоїть · клік — зняти' : sameKind ? `Замінить «${getFilter(sameKind.id).name}»` : undefined,
+            active: on,
             group: g.label,
           }
         }),
@@ -428,7 +429,7 @@ export function Library() {
         {tab === 'modifiers' || tab === 'stands' || tab === 'gobo'
           ? 'Клік — встановити на вибраний прилад.'
           : tab === 'filters'
-            ? 'Клік — додати фільтр у рамку вибраного приладу. Фільтри комбінуються.'
+            ? 'Клік — поставити фільтр, ще клік — зняти. Фільтр того ж типу замінюється; різні типи (CTO + ND + дифузія) комбінуються.'
             : 'Перетягни картку у вʼюпорт або клікни, щоб додати.'}
       </div>
     </aside>
