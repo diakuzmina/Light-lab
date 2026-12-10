@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import * as THREE from 'three'
 
 /**
@@ -29,7 +30,18 @@ export const overlayRoots = new Set<THREE.Object3D>()
 /** Спільні посилання на камери для рендер-конвеєра й інструментів. */
 export const rig = {
   physCamera: null as THREE.PerspectiveCamera | null,
+  /** стан R3F (камера вʼюпорта, контроли) — для фокусування та drag&drop */
+  r3f: null as import('@react-three/fiber').RootState | null,
 }
 
 /** Чи зараз курсор/перетягування на гізмо — щоб клік по гізмо не знімав виділення. */
 export const gizmoState = { hot: false }
+
+/** Стан редактора, що не йде в історію та localStorage. */
+export const useEditor = create<{ draggingId: string | null; setDragging: (id: string | null) => void }>((set) => ({
+  draggingId: null,
+  setDragging: (draggingId) => set({ draggingId }),
+}))
+
+/** У Live тіні рахуються лише для кількох найсильніших приладів (решта — без тіней, з підказкою). */
+export const MAX_SHADOW_LIGHTS = 4

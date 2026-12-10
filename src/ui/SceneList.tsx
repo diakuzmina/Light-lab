@@ -1,10 +1,29 @@
-import { useScene, type Selection } from '../store/scene'
+import { useScene, isLightActive, lightLabel, type Selection } from '../store/scene'
+import { GROUPS } from '../data/fixtures'
+import { MAX_SHADOW_LIGHTS } from '../three/editorObjects'
 import { Icon, SectionHead } from './controls'
+
+type Row = {
+  key: string
+  sel: Selection
+  name: string
+  tag: string
+  visible?: boolean
+  locked?: boolean
+  dim?: boolean
+  toggle?: () => void
+  lock?: () => void
+  solo?: () => void
+  soloOn?: boolean
+}
 
 export function SceneList() {
   const s = useScene()
   const isSel = (x: Selection) => JSON.stringify(x) === JSON.stringify(s.selection)
-  const rows: { key: string; sel: Selection; name: string; visible?: boolean; toggle?: () => void; tag: string }[] = [
+  const usedGroups = GROUPS.filter((g) => s.lights.some((l) => l.group === g))
+  const shadowCasters = s.lights.filter((l) => l.castShadow && isLightActive(l, s)).length
+
+  const rows: Row[] = [
     { key: 'studio', sel: { type: 'studio' }, name: `Студія · цикло ${s.studio.cycShape}`, tag: 'BG' },
     {
       key: 'camera',
@@ -12,7 +31,9 @@ export function SceneList() {
       name: `Камера · ${Math.round(s.camera.focal)} мм`,
       tag: 'CAM',
       visible: s.camera.visible,
+      locked: s.camera.locked,
       toggle: () => s.updateCamera({ visible: !s.camera.visible }),
+      lock: () => s.updateCamera({ locked: !s.camera.locked }),
     },
     ...s.models.map((m) => ({
       key: m.id,
@@ -20,41 +41,72 @@ export function SceneList() {
       name: m.name,
       tag: 'MOD',
       visible: m.visible,
+      locked: m.locked,
       toggle: () => s.updateModel(m.id, { visible: !m.visible }),
+      lock: () => s.updateModel(m.id, { locked: !m.locked }),
     })),
     ...s.lights.map((l) => ({
       key: l.id,
       sel: { type: 'light', id: l.id } as Selection,
-      name: l.name,
-      tag: 'LGT',
+      name: lightLabel(l),
+      tag: `${l.group}${l.channel}`,
       visible: l.visible,
+      locked: l.locked,
+      dim: !isLightActive(l, s),
       toggle: () => s.updateLight(l.id, { visible: !l.visible }),
+      lock: () => s.updateLight(l.id, { locked: !l.locked }),
+      solo: () => s.setSolo(s.soloId === l.id ? null : l.id),
+      soloOn: s.soloId === l.id,
     })),
   ]
+
   return (
     <div className="scene-list">
       <div className="section-head">
-        <SectionHead fr="SC" title={`Сцена · ${rows.length}`} />
+        <SectionHead
+          fr="SC"
+          title={`Сцена · ${rows.length}`}
+          right={
+            usedGroups.length > 0 && (
+              <div className="groups" title="Групи як на пульті: клік — вимкнути/увімкнути групу">
+                {usedGroups.map((g) => (
+                  <button key={g} className={'grp' + (s.groupsOff.includes(g) ? ' off' : '')} onClick={() => s.toggleGroup(g)}>
+                    {g}
+                  </button>
+                ))}
+              </div>
+            )
+          }
+        />
       </div>
+      {shadowCasters > MAX_SHADOW_LIGHTS && <div className="note scene-hint">Тіні в Live — для {MAX_SHADOW_LIGHTS} найсильніших приладів, решта без тіней.</div>}
+      {s.soloId && (
+        <button className="note scene-hint solo-hint" onClick={() => s.setSolo(null)}>
+          Соло увімкнено — клік, щоб вимкнути
+        </button>
+      )}
       <div className="scene-items">
         {rows.map((r) => (
-          <div key={r.key} className={'scene-item' + (isSel(r.sel) ? ' active' : '')} onClick={() => s.select(r.sel)} role="button">
+          <div key={r.key} className={'scene-item' + (isSel(r.sel) ? ' active' : '') + (r.dim ? ' dim' : '')} onClick={() => s.select(r.sel)} role="button">
             <span className="idx">{r.tag}</span>
             <span className="nm">{r.name}</span>
-            {r.toggle ? (
-              <button
-                className="eye"
-                title={r.visible ? 'Сховати' : 'Показати'}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  r.toggle!()
-                }}
-              >
-                {r.visible ? Icon.eye : Icon.eyeOff}
-              </button>
-            ) : (
-              <span />
-            )}
+            <span className="tools">
+              {r.solo && (
+                <button className={'eye' + (r.soloOn ? ' on' : '')} title="Соло" onClick={(e) => (e.stopPropagation(), r.solo!())}>
+                  {Icon.solo}
+                </button>
+              )}
+              {r.lock && (
+                <button className={'eye' + (r.locked ? ' on' : '')} title={r.locked ? 'Розблокувати' : 'Заблокувати'} onClick={(e) => (e.stopPropagation(), r.lock!())}>
+                  {r.locked ? Icon.lock : Icon.unlock}
+                </button>
+              )}
+              {r.toggle && (
+                <button className="eye" title={r.visible ? 'Сховати' : 'Показати'} onClick={(e) => (e.stopPropagation(), r.toggle!())}>
+                  {r.visible ? Icon.eye : Icon.eyeOff}
+                </button>
+              )}
+            </span>
           </div>
         ))}
       </div>

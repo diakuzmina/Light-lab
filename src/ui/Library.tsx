@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
+import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
 
 type Item = {
   id: string
@@ -9,6 +10,9 @@ type Item = {
   drag?: string
   action?: () => void
   stage?: number
+  note?: string
+  active?: boolean
+  group?: string
 }
 
 const svg = (d: ReactNode) => <svg viewBox="0 0 40 40">{d}</svg>
@@ -62,6 +66,66 @@ const ICONS = {
   cycU: svg(<path d="M5 6v14a12 12 0 0 0 12 12h6a12 12 0 0 0 12-12V6" />),
   floor: svg(<path d="M4 30l10-12h22L26 30z" />),
   generic: svg(<rect x="10" y="10" width="20" height="20" />),
+  stand: svg(<path d="M20 6v22M20 28l-9 8M20 28l9 8M20 28v8M14 6h12" />),
+  octa: svg(<path d="M15 6h10l7 7v10l-7 7H15l-7-7V13z" />),
+  strip: svg(<rect x="15" y="4" width="10" height="32" />),
+  dish: svg(<><path d="M5 14c3 10 27 10 30 0" /><circle cx="20" cy="17" r="3" /></>),
+  umbrella: svg(<><path d="M4 22a16 12 0 0 1 32 0" /><path d="M20 10v26" /></>),
+  reflector: svg(<path d="M12 14l-6-6v24l6-6M12 14h4v12h-4" />),
+  snoot: svg(<rect x="8" y="16" width="26" height="8" />),
+  doors: svg(<><rect x="14" y="14" width="12" height="12" /><path d="M14 14L8 8M26 14l6-6M14 26l-6 6M26 26l6 6" /></>),
+  optical: svg(<><rect x="6" y="14" width="12" height="12" /><path d="M18 17h14v6H18" /></>),
+  lantern: svg(<><circle cx="20" cy="22" r="12" /><path d="M20 4v6M9 18h22M9 26h22" /></>),
+  bulb: svg(<><circle cx="20" cy="22" r="7" /><path d="M20 4v11" /></>),
+  speed: svg(<><rect x="15" y="16" width="10" height="16" /><rect x="13" y="8" width="14" height="8" /></>),
+  hmi: svg(<><rect x="8" y="12" width="20" height="16" /><circle cx="28" cy="20" r="6" /></>),
+}
+
+const FIXTURE_ICON: Partial<Record<Fixture['head'], ReactNode>> = {
+  mono: ICONS.mono,
+  pack: ICONS.mono,
+  battery: ICONS.mono,
+  speedlight: ICONS.speed,
+  ringflash: ICONS.ring,
+  ringlamp: ICONS.ring,
+  cob: ICONS.mono,
+  panel: ICONS.panel,
+  tube: ICONS.tube,
+  neon: ICONS.tube,
+  fresnel: ICONS.fresnel,
+  hmi: ICONS.hmi,
+  bulb: ICONS.bulb,
+}
+
+const MOD_ICON: Partial<Record<ModKind, ReactNode>> = {
+  softbox: ICONS.softbox,
+  octa: ICONS.octa,
+  strip: ICONS.strip,
+  beauty: ICONS.dish,
+  umbrella: ICONS.umbrella,
+  para: ICONS.umbrella,
+  reflector: ICONS.reflector,
+  snoot: ICONS.snoot,
+  barndoors: ICONS.doors,
+  fresnel: ICONS.fresnel,
+  optical: ICONS.optical,
+  lantern: ICONS.lantern,
+  tubediff: ICONS.tube,
+  paneldiff: ICONS.panel,
+  bare: ICONS.generic,
+}
+
+function fixtureMeta(f: Fixture) {
+  const cct = Array.isArray(f.cct) ? `${f.cct[0]}–${f.cct[1]}K` : `${f.cct}K`
+  return [f.energy ? `${f.energy} Дж` : `${f.watts} Вт`, f.rgb ? 'RGB' : cct, f.mount === 'bowens' ? 'Bowens' : ''].filter(Boolean).join(' · ')
+}
+
+function modGroup(k: ModKind) {
+  if (k === 'softbox' || k === 'octa' || k === 'strip') return 'Софтбокси'
+  if (k === 'beauty') return 'Тарілки'
+  if (k === 'umbrella' || k === 'para') return 'Парасолі й параболи'
+  if (k === 'reflector' || k === 'snoot' || k === 'barndoors' || k === 'fresnel' || k === 'optical') return 'Жорстке світло'
+  return 'Інше'
 }
 
 function useItems(tab: string): Item[] {
@@ -69,17 +133,15 @@ function useItems(tab: string): Item[] {
   const setFloor = (f: FloorType) => () => st.updateStudio({ floor: f })
   switch (tab) {
     case 'light':
-      return [
-        { id: 'softbox', name: 'COB 300 + софтбокс 90×90', meta: 'LED · 5600K · Bowens', icon: ICONS.softbox, drag: 'softbox', action: () => st.addLight() },
-        { id: 'mono', name: 'Моноблок 200–1200 Дж', meta: 'Імпульс', icon: ICONS.mono, stage: 2 },
-        { id: 'pack', name: 'Генератор + голова', meta: 'Імпульс', icon: ICONS.mono, stage: 2 },
-        { id: 'speed', name: 'Спалах-спідлайт', meta: 'Імпульс', icon: ICONS.mono, stage: 2 },
-        { id: 'cob', name: 'LED COB 60 / 300 / 600 Вт', meta: 'Постійне', icon: ICONS.mono, stage: 2 },
-        { id: 'panel', name: 'LED-панель бі-колор', meta: 'Постійне', icon: ICONS.panel, stage: 2 },
-        { id: 'tube', name: 'RGB-трубка 60 / 120 см', meta: 'Постійне · RGB', icon: ICONS.tube, stage: 2 },
-        { id: 'fresnel', name: 'Френель 3200K / LED', meta: 'Постійне', icon: ICONS.fresnel, stage: 2 },
-        { id: 'ring', name: 'Кільцева лампа / спалах', meta: 'Постійне / імпульс', icon: ICONS.ring, stage: 2 },
-      ]
+      return FIXTURES.map((f) => ({
+        id: f.id,
+        name: f.name,
+        meta: fixtureMeta(f),
+        icon: FIXTURE_ICON[f.head] ?? ICONS.mono,
+        drag: 'fixture:' + f.id,
+        action: () => st.addLight(f.id),
+        group: f.category === 'impulse' ? 'Імпульсні' : 'Постійні',
+      }))
     case 'model':
       return [
         { id: 'mf', name: 'Манекен жіночий', meta: '1.70 м · нейтральний сірий', icon: ICONS.female, drag: 'mannequin-f', action: () => st.addModel('female') },
@@ -108,16 +170,44 @@ function useItems(tab: string): Item[] {
         { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійці', icon: ICONS.generic, stage: 3 },
         { id: 'vflat', name: 'V-flat білий / чорний', meta: '1.2 × 2.4 м', icon: ICONS.generic, stage: 3 },
       ]
-    case 'modifiers':
-      return [{ id: 'm', name: 'Софтбокси, тарілки, парасолі, рефлектори, тубуси, шторки, оптичний спот', meta: 'Етап 2', icon: ICONS.softbox, stage: 2 }]
+    case 'modifiers': {
+      const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
+      const order = ['Софтбокси', 'Тарілки', 'Парасолі й параболи', 'Жорстке світло', 'Інше']
+      const list = MODIFIERS.filter((m) => m.kind !== 'bare' || sel)
+        .slice()
+        .sort((a, b) => order.indexOf(modGroup(a.kind)) - order.indexOf(modGroup(b.kind)))
+      return list.map((m) => {
+        const ok = sel ? isCompatible(sel.fixtureId, m.id) : true
+        return {
+          id: m.id,
+          name: m.name,
+          meta: m.w ? `${Math.round(m.w * 100)}${m.h !== m.w && m.h ? '×' + Math.round(m.h * 100) : ''} см · ${m.beam}° · −${Math.log2(1 / m.transmission).toFixed(1)} ст.` : m.name,
+          icon: MOD_ICON[m.kind] ?? ICONS.generic,
+          action: sel && ok ? () => st.setModifier(sel.id, m.id) : undefined,
+          note: !sel ? 'Вибери прилад у сцені' : !ok ? `Не підходить до «${getFixture(sel.fixtureId).short}»` : sel.modifierId === m.id ? 'Встановлено' : undefined,
+          active: sel?.modifierId === m.id,
+          group: modGroup(m.kind),
+        }
+      })
+    }
     case 'filters':
       return [{ id: 'f', name: 'CTO / CTB / ND / гелі / дифузія', meta: 'Етап 3', icon: ICONS.generic, stage: 3 }]
     case 'gobo':
       return [{ id: 'g', name: 'Вікно, жалюзі, листя, вода, свій PNG', meta: 'Етап 3', icon: ICONS.generic, stage: 3 }]
     case 'flags':
       return [{ id: 'fl', name: 'Прапори, відбивачі 5-в-1, V-flat, скрім', meta: 'Етап 3', icon: ICONS.generic, stage: 3 }]
-    case 'stands':
-      return [{ id: 'st', name: 'Стійки, С-стенд, журавель, стельова система', meta: 'Етап 2', icon: ICONS.generic, stage: 2 }]
+    case 'stands': {
+      const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
+      return STANDS.map((sd) => ({
+        id: sd.id,
+        name: sd.name,
+        meta: `${sd.min.toFixed(2)}–${sd.max.toFixed(1)} м${sd.arm ? ` · важіль до ${sd.arm.max} м` : ''}`,
+        icon: ICONS.stand,
+        action: sel ? () => st.updateLightStand(sel.id, { type: sd.id }) : undefined,
+        note: !sel ? 'Вибери прилад у сцені' : sel.stand.type === sd.id ? 'Встановлено' : undefined,
+        active: sel?.stand.type === sd.id,
+      }))
+    }
     case 'props':
       return [{ id: 'pr', name: 'Стілець, куб, табурет, сходи, стіл', meta: 'Етап 4', icon: ICONS.generic, stage: 4 }]
     default:
@@ -160,10 +250,11 @@ export function Library() {
       </div>
       <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
       <div className="lib-list">
-        {items.map((it) => (
+        {items.map((it, i) => (
+          <Fragment key={it.id}>
+          {it.group && it.group !== items[i - 1]?.group && <div className="lib-group label">{it.group}</div>}
           <button
-            key={it.id}
-            className={'card' + (it.stage ? ' disabled' : '')}
+            className={'card' + (it.stage || (!it.action && !it.drag) ? ' disabled' : '') + (it.active ? ' active' : '')}
             draggable={!!it.drag}
             onDragStart={(e) => {
               if (it.drag) e.dataTransfer.setData('application/x-light-studio', it.drag)
@@ -175,11 +266,13 @@ export function Library() {
             <span>
               <div className="card-name">{it.name}</div>
               <div className="card-meta">{it.stage ? `Етап ${it.stage}` : it.meta}</div>
+              {it.note && <div className="card-note">{it.note}</div>}
             </span>
           </button>
+          </Fragment>
         ))}
       </div>
-      <div className="lib-foot">Перетягни картку у вʼюпорт або клікни, щоб додати.</div>
+      <div className="lib-foot">{tab === 'modifiers' || tab === 'stands' ? 'Клік — встановити на вибраний прилад.' : 'Перетягни картку у вʼюпорт або клікни, щоб додати.'}</div>
     </aside>
   )
 }

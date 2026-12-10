@@ -8,6 +8,8 @@ import { Gallery } from './ui/Gallery'
 import { Viewport } from './three/Viewport'
 import { useScene } from './store/scene'
 import { takeLiveShot } from './ui/capture'
+import { history } from './store/history'
+import { focusSelected } from './three/focus'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
@@ -25,7 +27,28 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
       const st = useScene.getState()
-      if (e.code === 'Space' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.code === 'KeyZ') {
+        e.preventDefault()
+        if (e.shiftKey) history.getState().redo()
+        else history.getState().undo()
+        return
+      }
+      if (mod && e.code === 'KeyY') {
+        e.preventDefault()
+        history.getState().redo()
+        return
+      }
+      if (mod && e.code === 'KeyD') {
+        e.preventDefault()
+        st.duplicateSelected()
+        return
+      }
+      if (mod) return
+      if (e.code === 'KeyG') st.setGizmoMode('translate')
+      else if (e.code === 'KeyR') st.setGizmoMode('rotate')
+      else if (e.code === 'KeyF') focusSelected()
+      else if (e.code === 'Space' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
         e.preventDefault()
         shot()
       } else if (e.code === 'KeyT') st.setView('top')

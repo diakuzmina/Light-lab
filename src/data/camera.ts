@@ -43,13 +43,15 @@ export interface BodyPreset {
   name: string
   sensorId: string
   lensIds: string[]
+  /** Витримка синхронізації спалаху, с */
+  sync: number
 }
 
 export const BODY_PRESETS: BodyPreset[] = [
-  { id: 'generic-ff', name: 'Повний кадр (універсальна)', sensorId: 'ff', lensIds: ['l24', 'l35', 'l50', 'l85', 'l105', 'l135', 'z2470', 'z70200'] },
-  { id: 'a6400', name: 'Sony a6400 (APS-C)', sensorId: 'apsc', lensIds: ['l9', 'l25', 'l56', 'l24', 'l35', 'l50', 'l85', 'z70200'] },
-  { id: 'generic-m43', name: 'Micro 4/3', sensorId: 'm43', lensIds: ['l24', 'l35', 'l50', 'l85', 'z2470'] },
-  { id: 'generic-mf', name: 'Середній формат', sensorId: 'mf', lensIds: ['l50', 'l85', 'l105', 'l135', 'z70200'] },
+  { id: 'generic-ff', name: 'Повний кадр (універсальна)', sensorId: 'ff', lensIds: ['l24', 'l35', 'l50', 'l85', 'l105', 'l135', 'z2470', 'z70200'], sync: 1 / 250 },
+  { id: 'a6400', name: 'Sony a6400 (APS-C)', sensorId: 'apsc', lensIds: ['l9', 'l25', 'l56', 'l24', 'l35', 'l50', 'l85', 'z70200'], sync: 1 / 160 },
+  { id: 'generic-m43', name: 'Micro 4/3', sensorId: 'm43', lensIds: ['l24', 'l35', 'l50', 'l85', 'z2470'], sync: 1 / 250 },
+  { id: 'generic-mf', name: 'Середній формат', sensorId: 'mf', lensIds: ['l50', 'l85', 'l105', 'l135', 'z70200'], sync: 1 / 125 },
 ]
 
 export const ASPECTS = [
@@ -92,4 +94,8 @@ export function formatShutter(t: number): string {
 
 export function formatAperture(n: number): string {
   return `f/${n % 1 === 0 ? n.toFixed(0) : n.toFixed(1)}`
+}
+
+export function syncSpeedFor(bodyId: string) {
+  return BODY_PRESETS.find((b) => b.id === bodyId)?.sync ?? 1 / 250
 }

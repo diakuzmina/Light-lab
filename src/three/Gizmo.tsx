@@ -1,31 +1,59 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
-import { useScene, type Vec3 } from '../store/scene'
-import { gizmoState, overlayRoots } from './editorObjects'
+import { useShallow } from 'zustand/react/shallow'
+import { useScene, type SceneState, type Vec3 } from '../store/scene'
+import { gizmoState, overlayRoots, useEditor } from './editorObjects'
+
+type Pose = { position: Vec3; target?: Vec3; rotationY?: number; locked: boolean; key: string }
+const NONE = {} as Record<string, never>
+
+function selectedPose(s: SceneState): Pose | null {
+  const sel = s.selection
+  if (!sel) return null
+  if (sel.type === 'light') {
+    const l = s.lights.find((x) => x.id === sel.id)
+    return l ? { position: l.position, target: l.target, locked: l.locked, key: l.id } : null
+  }
+  if (sel.type === 'model') {
+    const m = s.models.find((x) => x.id === sel.id)
+    return m ? { position: m.position, rotationY: m.rotationY, locked: m.locked, key: m.id } : null
+  }
+  if (sel.type === 'camera') return { position: s.camera.position, target: s.camera.target, locked: s.camera.locked, key: 'camera' }
+  return null
+}
 
 /**
- * Гізмо переміщення для вибраного обʼєкта. Працює через проксі-обʼєкт:
- * тягнемо проксі — пишемо нову позицію в стан (прилад і камера лишаються наведеними на ціль).
+ * Гізмо для вибраного обʼєкта через проксі-обʼєкт.
+ * G — переміщення, R — обертання (прилад/камера повертаються, ціль іде за ними; модель — навколо вертикалі).
+ * Alt під час переміщення — рух по колу навколо цілі на сталій відстані.
  */
-export function Gizmo({ snap }: { snap: boolean }) {
+export function Gizmo() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null
   const selection = useScene((s) => s.selection)
   const view = useScene((s) => s.view)
-  const position = useScene((s): Vec3 | null => {
-    const sel = s.selection
-    if (!sel) return null
-    if (sel.type === 'light') return s.lights.find((l) => l.id === sel.id)?.position ?? null
-    if (sel.type === 'model') return s.models.find((m) => m.id === sel.id)?.position ?? null
-    if (sel.type === 'camera') return s.camera.position
-    return null
-  })
+  const mode = useScene((s) => s.gizmoMode)
+  const snap = useScene((s) => s.snap)
+  const pose = useScene(useShallow((s: SceneState) => selectedPose(s) ?? NONE))
+  const hasPose = pose !== NONE && 'key' in pose
 
   const proxy = useMemo(() => new THREE.Object3D(), [])
   const tc = useMemo(() => new TransformControls(camera, gl.domElement), [camera, gl])
+  const alt = useRef(false)
+  const start = useRef<{ dist: number; flat: number; target?: Vec3 } | null>(null)
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => (alt.current = e.altKey)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', down)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', down)
+    }
+  }, [])
 
   useEffect(() => {
     tc.setSize(0.85)
@@ -43,9 +71,19 @@ export function Gizmo({ snap }: { snap: boolean }) {
     const down = () => {
       window.clearTimeout(timer)
       gizmoState.hot = true
+      const s = useScene.getState()
+      const p = selectedPose(s)
+      if (p) {
+        const t = p.target
+        start.current = t
+          ? { dist: Math.hypot(p.position[0] - t[0], p.position[1] - t[1], p.position[2] - t[2]), flat: Math.hypot(p.position[0] - t[0], p.position[2] - t[2]), target: t }
+          : { dist: 0, flat: 0 }
+        useEditor.getState().setDragging(p.key)
+      }
     }
     const up = () => {
       timer = window.setTimeout(() => (gizmoState.hot = false), 50)
+      useEditor.getState().setDragging(null)
     }
     tc.addEventListener('mouseDown', down)
     tc.addEventListener('mouseUp', up)
@@ -57,6 +95,7 @@ export function Gizmo({ snap }: { snap: boolean }) {
 
   useEffect(() => {
     tc.setTranslationSnap(snap ? 0.1 : null)
+    tc.setRotationSnap(snap ? THREE.MathUtils.degToRad(15) : null)
   }, [tc, snap])
 
   useEffect(() => {
@@ -69,32 +108,70 @@ export function Gizmo({ snap }: { snap: boolean }) {
 
   useEffect(() => {
     const onChange = () => {
-      const sel = useScene.getState().selection
+      const st = useScene.getState()
+      const sel = st.selection
       if (!sel) return
       const p = proxy.position
-      const st = useScene.getState()
-      if (sel.type === 'light') st.updateLight(sel.id, { position: [p.x, Math.max(0.4, p.y), p.z] })
-      if (sel.type === 'camera') st.updateCamera({ position: [p.x, Math.max(0.3, p.y), p.z] })
-      if (sel.type === 'model') st.updateModel(sel.id, { position: [p.x, 0, p.z] })
+      const t = start.current?.target
+      if (tc.mode === 'translate') {
+        let next: Vec3 = [p.x, p.y, p.z]
+        if (alt.current && t && start.current && sel.type !== 'model') {
+          // по колу навколо цілі: зберігаємо горизонтальну відстань
+          const dx = p.x - t[0]
+          const dz = p.z - t[2]
+          const len = Math.hypot(dx, dz) || 1
+          next = [t[0] + (dx / len) * start.current.flat, p.y, t[2] + (dz / len) * start.current.flat]
+          proxy.position.set(...next)
+        }
+        if (sel.type === 'light') st.updateLight(sel.id, { position: [next[0], Math.max(0.05, next[1]), next[2]] })
+        if (sel.type === 'camera') st.updateCamera({ position: [next[0], Math.max(0.2, next[1]), next[2]] })
+        if (sel.type === 'model') st.updateModel(sel.id, { position: [next[0], 0, next[2]] })
+      } else {
+        if (sel.type === 'model') {
+          const e = new THREE.Euler().setFromQuaternion(proxy.quaternion, 'YXZ')
+          st.updateModel(sel.id, { rotationY: Math.round(THREE.MathUtils.radToDeg(e.y)) })
+          return
+        }
+        const dist = start.current?.dist || 2
+        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(proxy.quaternion)
+        const target: Vec3 = [p.x + fwd.x * dist, p.y + fwd.y * dist, p.z + fwd.z * dist]
+        if (sel.type === 'light') st.updateLight(sel.id, { target, aimLock: false })
+        if (sel.type === 'camera') st.updateCamera({ target })
+      }
     }
     tc.addEventListener('objectChange', onChange)
     return () => tc.removeEventListener('objectChange', onChange)
   }, [tc, proxy])
 
   useEffect(() => {
-    const active = position && view !== 'camera'
-    if (!active) {
+    const p = hasPose ? (pose as Pose) : null
+    const active = p && !p.locked && view !== 'camera'
+    if (!active || !p) {
       tc.detach()
       tc.getHelper().visible = false
       return
     }
-    if (!tc.dragging) proxy.position.set(...position)
+    if (!tc.dragging) {
+      proxy.position.set(...p.position)
+      if (p.target) proxy.lookAt(new THREE.Vector3(...p.target))
+      else proxy.rotation.set(0, THREE.MathUtils.degToRad(p.rotationY ?? 0), 0)
+    }
     proxy.updateMatrixWorld()
     if (tc.object !== proxy) tc.attach(proxy)
     tc.getHelper().visible = true
-    // модель ходить лише по підлозі
-    tc.showY = selection?.type !== 'model'
-  }, [position, view, selection, tc, proxy])
+    tc.setMode(mode)
+    tc.setSpace(mode === 'rotate' ? 'local' : 'world')
+    const isModel = selection?.type === 'model'
+    if (mode === 'translate') {
+      tc.showX = true
+      tc.showZ = true
+      tc.showY = !isModel
+    } else {
+      tc.showY = true
+      tc.showX = !isModel
+      tc.showZ = false
+    }
+  }, [pose, hasPose, view, selection, tc, proxy, mode])
 
   return <primitive object={proxy} />
 }

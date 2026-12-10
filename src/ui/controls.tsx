@@ -230,6 +230,30 @@ export const Icon = {
       <path d="M5 5l14 14M19 5L5 19" />
     </svg>
   ),
+  copy: (
+    <svg viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" />
+      <path d="M16 8V4H4v12h4" />
+    </svg>
+  ),
+  lock: (
+    <svg viewBox="0 0 24 24">
+      <rect x="5" y="11" width="14" height="9" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  ),
+  unlock: (
+    <svg viewBox="0 0 24 24">
+      <rect x="5" y="11" width="14" height="9" />
+      <path d="M8 11V8a4 4 0 0 1 7.5-2" />
+    </svg>
+  ),
+  solo: (
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+    </svg>
+  ),
   trash: (
     <svg viewBox="0 0 24 24">
       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />

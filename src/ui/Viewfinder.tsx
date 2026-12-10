@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { frameBus, type FrameData } from '../three/frameBus'
 import { useScene } from '../store/scene'
@@ -133,17 +133,23 @@ export function ViewfinderPanel() {
   const expanded = useScene((s) => s.viewfinderExpanded)
   const setExpanded = useScene((s) => s.setViewfinderExpanded)
   const select = useScene((s) => s.select)
+  const [collapsed, setCollapsed] = useState(false)
   return (
     <div className="vf">
       <div className="vf-head">
         <button className="label" onClick={() => select({ type: 'camera' })} title="Налаштування камери">
           <span className="fr">VF</span> — ЧЕРЕЗ ВИДОШУКАЧ
         </button>
-        <button className="btn icon ghost" style={{ width: 26, height: 26 }} onClick={() => setExpanded(true)} title="Розгорнути">
-          {Icon.expand}
-        </button>
+        <div className="header-group">
+          <button className="btn icon ghost" style={{ width: 26, height: 26 }} onClick={() => setCollapsed(!collapsed)} title={collapsed ? 'Показати мінікадр' : 'Згорнути мінікадр'}>
+            <span className="mono" style={{ fontSize: 14 }}>{collapsed ? '+' : '−'}</span>
+          </button>
+          <button className="btn icon ghost" style={{ width: 26, height: 26 }} onClick={() => setExpanded(true)} title="Розгорнути">
+            {Icon.expand}
+          </button>
+        </div>
       </div>
-      {!expanded && <FrameView />}
+      {!expanded && !collapsed && <FrameView />}
       <Meta />
       {expanded &&
         createPortal(

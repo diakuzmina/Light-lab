@@ -1,52 +1,68 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, type DragEvent } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei'
-import { useScene, type Selection } from '../store/scene'
+import { useScene, isLightActive, type Selection } from '../store/scene'
 import { aspectValue, verticalFov } from '../lib/optics'
 import { Studio, CYC_Z_BACK } from './Studio'
 import { Mannequin } from './Mannequin'
-import { Softbox } from './Softbox'
+import { Fixture } from './lights/Fixture'
+import { computeEmission } from '../lib/lightPhysics'
 import { PhysicalCamera } from './PhysicalCamera'
 import { RenderPipeline } from './RenderPipeline'
 import { Gizmo } from './Gizmo'
-import { gizmoState, rig } from './editorObjects'
+import { MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 
 /** Частка вʼюпорта, яку займає рамка кадру у виді з камери. */
 export const FRAME_FILL = 0.9
 
-let r3fState: RootState | null = null
 
 function StateBridge() {
   const state = useThree()
   useEffect(() => {
-    r3fState = state
+    rig.r3f = state
     if (import.meta.env.DEV) (window as unknown as { __r3f: RootState | null }).__r3f = state
   }, [state])
   return null
 }
 
-function useSelectHandler(sel: Selection) {
+function useSelectHandler(sel: Selection, locked?: boolean) {
   const select = useScene((s) => s.select)
   return (e: ThreeEvent<MouseEvent>) => {
+    if (locked) return // заблоковане не перехоплює кліки
     e.stopPropagation()
     if (gizmoState.hot) return
     select(sel)
   }
 }
 
-function LightNode({ id }: { id: string }) {
+function LightNode({ id, shadowAllowed }: { id: string; shadowAllowed: boolean }) {
   const light = useScene((s) => s.lights.find((l) => l.id === id)!)
   const selected = useScene((s) => s.selection?.type === 'light' && s.selection.id === id)
-  const onSelect = useSelectHandler({ type: 'light', id })
+  const dragging = useEditor((s) => s.draggingId === id)
+  const onSelect = useSelectHandler({ type: 'light', id }, light?.locked)
   if (!light) return null
-  return <Softbox light={light} selected={selected} onSelect={onSelect} />
+  return <Fixture light={light} selected={selected} shadowAllowed={shadowAllowed} dragging={dragging} onSelect={onSelect} />
+}
+
+/** Хто отримує тіні: вибраний прилад першим, далі — найсильніші. */
+function useShadowBudget() {
+  return useScene((s) => {
+    const sel = s.selection?.type === 'light' ? s.selection.id : null
+    const ranked = s.lights
+      .filter((l) => l.castShadow && isLightActive(l, s))
+      .map((l) => ({ id: l.id, f: l.id === sel ? Infinity : computeEmission(l, s.camera).flux }))
+      .sort((a, b) => b.f - a.f)
+      .slice(0, MAX_SHADOW_LIGHTS)
+      .map((x) => x.id)
+    return ranked.join('|')
+  })
 }
 
 function ModelNode({ id }: { id: string }) {
   const model = useScene((s) => s.models.find((m) => m.id === id)!)
   const selected = useScene((s) => s.selection?.type === 'model' && s.selection.id === id)
-  const onSelect = useSelectHandler({ type: 'model', id })
+  const onSelect = useSelectHandler({ type: 'model', id }, model?.locked)
   if (!model) return null
   return <Mannequin model={model} selected={selected} onSelect={onSelect} />
 }
@@ -60,6 +76,7 @@ function CameraNode() {
 function SceneContent() {
   const lightIds = useScene((s) => s.lights.map((l) => l.id).join('|'))
   const modelIds = useScene((s) => s.models.map((m) => m.id).join('|'))
+  const shadowIds = useShadowBudget().split('|')
   return (
     <>
       <Studio />
@@ -67,7 +84,7 @@ function SceneContent() {
         <ModelNode key={id} id={id} />
       ))}
       {lightIds.split('|').filter(Boolean).map((id) => (
-        <LightNode key={id} id={id} />
+        <LightNode key={id} id={id} shadowAllowed={shadowIds.includes(id)} />
       ))}
       <CameraNode />
     </>
@@ -137,7 +154,10 @@ function FrameMask() {
 
 export function Viewport() {
   const select = useScene((s) => s.select)
-  const [snap, setSnap] = useState(false)
+  const snap = useScene((s) => s.snap)
+  const setSnap = useScene((s) => s.setSnap)
+  const gizmoMode = useScene((s) => s.gizmoMode)
+  const setGizmoMode = useScene((s) => s.setGizmoMode)
   const view = useScene((s) => s.view)
   const setView = useScene((s) => s.setView)
   const wrap = useRef<HTMLDivElement>(null)
@@ -145,16 +165,17 @@ export function Viewport() {
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
     const kind = e.dataTransfer.getData('application/x-light-studio')
-    if (!kind || !r3fState || !wrap.current) return
+    const r3f = rig.r3f
+    if (!kind || !r3f || !wrap.current) return
     const rect = wrap.current.getBoundingClientRect()
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
     const ray = new THREE.Raycaster()
-    ray.setFromCamera(ndc, r3fState.camera)
+    ray.setFromCamera(ndc, r3f.camera)
     const hit = new THREE.Vector3()
     const ok = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)
     const p: [number, number, number] = ok ? [hit.x, 0, hit.z] : [1.5, 0, 1.5]
     const st = useScene.getState()
-    if (kind === 'softbox') st.addLight(p)
+    if (kind.startsWith('fixture:')) st.addLight(kind.slice(8), p)
     if (kind === 'mannequin-f') st.addModel('female', p)
     if (kind === 'mannequin-m') st.addModel('male', p)
   }
@@ -176,7 +197,7 @@ export function Viewport() {
         <StateBridge />
         <Cameras />
         <SceneContent />
-        <Gizmo snap={snap} />
+        <Gizmo />
         <RenderPipeline />
       </Canvas>
       <FrameMask />
@@ -194,8 +215,14 @@ export function Viewport() {
           </button>
         ))}
         <span className="vp-sep" />
-        <button className={'chip' + (snap ? ' active' : '')} onClick={() => setSnap(!snap)} title="Прилипання до сітки 10 см">
-          Сітка 10 см
+        <button className={'chip' + (gizmoMode === 'translate' ? ' active' : '')} onClick={() => setGizmoMode('translate')} title="Переміщення (G)">
+          Рух<span className="kbd">G</span>
+        </button>
+        <button className={'chip' + (gizmoMode === 'rotate' ? ' active' : '')} onClick={() => setGizmoMode('rotate')} title="Обертання (R)">
+          Поворот<span className="kbd">R</span>
+        </button>
+        <button className={'chip' + (snap ? ' active' : '')} onClick={() => setSnap(!snap)} title="Прилипання: сітка 10 см, кут 15°">
+          10 см · 15°
         </button>
       </div>
       <ViewHint />
@@ -210,7 +237,7 @@ function ViewHint() {
     view === 'camera'
       ? 'Вид через обʼєктив. Параметри камери — в інспекторі.'
       : hasSel
-        ? 'Тягни стрілки гізмо, щоб пересунути. Прилад лишається наведеним на ціль.'
+        ? 'Гізмо: G — рух, R — поворот. Alt + перетягування — по колу навколо моделі. F — фокус на обʼєкті.'
         : 'Клік по обʼєкту — вибрати. ЛКМ — обертати, ПКМ — зсунути, колесо — наблизити.'
   return <div className="vp-hint mono">{text}</div>
 }

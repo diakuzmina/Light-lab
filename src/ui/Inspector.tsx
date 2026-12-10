@@ -1,9 +1,8 @@
-import { useScene, CYC_COLORS, modelChestPoint, modelFacePoint, type LightItem, type ModelItem, type Vec3 } from '../store/scene'
+import { useScene, CYC_COLORS, lightLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
 import { APERTURES, ASPECTS, BODY_PRESETS, ISOS, LENSES, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter } from '../data/camera'
 import { depthOfField, equivFocal, ev100, exposureScale, horizontalFov, luxForExposure, verticalFov } from '../lib/optics'
-import { softboxIlluminance, softboxLossStops, softboxLuminance } from '../lib/lightPhysics'
-import { SOFTBOX_DEPTH } from '../three/Softbox'
-import { Field, Icon, SectionHead, Segmented, Select, Slider, StepSlider, Swatches, Toggle } from './controls'
+import { LightInspector } from './LightInspector'
+import { Field, Icon, SectionHead, Segmented, Select, Slider, StepSlider, Swatches } from './controls'
 
 const WALL_COLORS = [
   { hex: '#3a3a3a', name: 'Темно-сірий' },
@@ -272,120 +271,13 @@ function ModelInspector({ m }: { m: ModelItem }) {
   )
 }
 
-function LightInspector({ l }: { l: LightItem }) {
-  const up = useScene((s) => s.updateLight)
-  const model = useScene((s) => s.models[0])
-  const set = (p: Partial<LightItem>) => up(l.id, p)
-  const p = polar(l.position, l.target)
-  const dx = l.target[0] - l.position[0]
-  const dy = l.target[1] - l.position[1]
-  const dz = l.target[2] - l.position[2]
-  const len = Math.hypot(dx, dy, dz)
-  const faceDist = Math.max(0.05, len - SOFTBOX_DEPTH)
-  const tilt = (Math.atan2(-dy, Math.hypot(dx, dz)) * 180) / Math.PI
-  const lux = l.enabled ? softboxIlluminance(l, faceDist) : 0
-
-  return (
-    <>
-      <div className="section">
-        <SectionHead fr="FR.01" title="Прилад" right={<Toggle label="" checked={l.enabled} onChange={(enabled) => set({ enabled })} />} />
-        <div className="rows">
-          <Field label="Тип">
-            <Select
-              value={String(l.watts) as '60' | '300' | '600'}
-              onChange={(v) => set({ watts: Number(v), name: l.name.replace(/COB \d+/, `COB ${v}`) })}
-              options={[
-                { id: '60', label: 'LED COB 60 Вт' },
-                { id: '300', label: 'LED COB 300 Вт' },
-                { id: '600', label: 'LED COB 600 Вт' },
-              ]}
-            />
-          </Field>
-          <Slider label="Потужність" value={l.power} min={1} max={100} step={1} digits={0} unit="%" accent onChange={(power) => set({ power })} />
-          <Slider label="Колірна температура" value={l.cct} min={2700} max={10000} step={50} digits={0} unit="K" onChange={(cct) => set({ cct })} />
-          <Toggle label="Відкидає тінь" checked={l.castShadow} onChange={(castShadow) => set({ castShadow })} />
-        </div>
-      </div>
-      <div className="section">
-        <SectionHead fr="FR.02" title="Софтбокс" />
-        <div className="rows">
-          <Field label="Розмір">
-            <Segmented
-              small
-              full
-              value={`${l.boxW}x${l.boxH}`}
-              onChange={(v) => {
-                const [w, h] = v.split('x').map(Number)
-                set({ boxW: w, boxH: h })
-              }}
-              options={[
-                { id: '0.6x0.6', label: '60' },
-                { id: '0.9x0.9', label: '90' },
-                { id: '1.2x1.2', label: '120' },
-                { id: '0.6x0.9', label: '60×90' },
-                { id: '0.9x1.2', label: '90×120' },
-              ]}
-            />
-          </Field>
-          <div className="readout">
-            <div>
-              <div className="label">Втрати</div>
-              <div className="v">−{softboxLossStops().toFixed(1)} ст.</div>
-            </div>
-            <div>
-              <div className="label">Яскравість</div>
-              <div className="v">{Math.round(softboxLuminance(l)).toLocaleString('uk')} кд/м²</div>
-            </div>
-          </div>
-          <p className="note">Усі насадки з реальними розмірами, сотами й кутом розсіювання — Етап 2.</p>
-        </div>
-      </div>
-      <div className="section">
-        <SectionHead fr="FR.03" title="Позиція" />
-        <div className="rows">
-          <Slider label="Відстань (по підлозі)" value={p.dist} min={0.3} max={8} step={0.05} unit="м" accent onChange={(d) => set({ position: fromPolar(l.target, d, p.az, l.position[1]) })} />
-          <Slider label="Кут навколо моделі" value={p.az > 180 ? p.az - 360 : p.az} min={-180} max={180} step={1} digits={0} unit="°" onChange={(a) => set({ position: fromPolar(l.target, p.dist, a, l.position[1]) })} />
-          <Slider label="Висота" value={l.position[1]} min={0.4} max={3.6} step={0.01} unit="м" onChange={(y) => set({ position: [l.position[0], y, l.position[2]] })} />
-          <button className="btn" onClick={() => set({ target: modelFacePoint(model) })}>
-            Навести на обличчя моделі
-          </button>
-          <div className="readout">
-            <div>
-              <div className="label">До цілі</div>
-              <div className="v">{faceDist.toFixed(2)} м</div>
-            </div>
-            <div>
-              <div className="label">Нахил</div>
-              <div className="v">{tilt.toFixed(0)}°</div>
-            </div>
-            <div>
-              <div className="label">Освітленість</div>
-              <div className="v">{Math.round(lux)} лк</div>
-            </div>
-            <div>
-              <div className="label">Інцидентно</div>
-              <div className="v">{lux > 0 ? incidentAperture(lux) : '—'}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
-  )
-}
-
-/** Діафрагма за інцидентним виміром при поточних ISO і витримці. */
-function incidentAperture(lux: number) {
-  const c = useScene.getState().camera
-  const N = Math.sqrt((lux * c.shutter * c.iso) / 250)
-  return `f/${N.toFixed(1)}`
-}
-
 export function Inspector() {
   const sel = useScene((s) => s.selection)
   const light = useScene((s) => (sel?.type === 'light' ? s.lights.find((l) => l.id === sel.id) : undefined))
   const model = useScene((s) => (sel?.type === 'model' ? s.models.find((m) => m.id === sel.id) : undefined))
   const removeSelected = useScene((s) => s.removeSelected)
-  const title = !sel || sel.type === 'studio' ? 'Студія' : sel.type === 'camera' ? 'Камера' : sel.type === 'model' ? model?.name : light?.name
+  const duplicate = useScene((s) => s.duplicateSelected)
+  const title = !sel || sel.type === 'studio' ? 'Студія' : sel.type === 'camera' ? 'Камера' : sel.type === 'model' ? model?.name : light && lightLabel(light)
 
   return (
     <div className="inspector-scroll">
@@ -399,9 +291,14 @@ export function Inspector() {
           </h2>
         </div>
         {(sel?.type === 'light' || sel?.type === 'model') && (
-          <button className="btn icon ghost" onClick={removeSelected} title="Видалити (Delete)">
-            {Icon.trash}
-          </button>
+          <div className="header-group">
+            <button className="btn icon ghost" onClick={duplicate} title="Дублювати (Ctrl+D)">
+              {Icon.copy}
+            </button>
+            <button className="btn icon ghost" onClick={removeSelected} title="Видалити (Delete)">
+              {Icon.trash}
+            </button>
+          </div>
         )}
       </div>
       {(!sel || sel.type === 'studio') && <StudioInspector />}
