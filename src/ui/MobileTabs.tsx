@@ -46,7 +46,7 @@ const TABS: { id: MobileTab; label: string; icon: React.ReactNode }[] = [
   },
   {
     id: 'gallery',
-    label: 'Плівка',
+    label: 'Кадри',
     icon: (
       <svg viewBox="0 0 24 24">
         <rect x="3" y="7" width="7" height="10" />

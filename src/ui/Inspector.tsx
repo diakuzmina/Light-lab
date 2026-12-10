@@ -283,8 +283,8 @@ function ShotSection() {
           value={mode}
           onChange={setMode}
           options={[
-            { id: 'live', label: 'Live (миттєво)' },
-            { id: 'shot', label: 'Shot (path tracing)' },
+            { id: 'live', label: 'Швидко' },
+            { id: 'shot', label: 'Фото (реалістично)' },
           ]}
         />
         {mode === 'shot' && (
@@ -320,7 +320,7 @@ function ShotSection() {
             </Field>
             <Slider label="Відбиття (відскоки променя)" value={ss.bounces} min={2} max={12} step={1} digits={0} onChange={(bounces) => up({ bounces })} />
             <p className="note">
-              {ss.samples} семплів · {ss.longSide} px. Шум зникає з кожним семплом; «Досить, зберегти» — забрати кадр раніше. Великі розміри рахуються довше.
+              Що вища якість і більший розмір, то довше рахується кадр. На ноутбуці краще 1080–1600. Під час рендеру можна натиснути «Зберегти зараз».
             </p>
           </>
         )}

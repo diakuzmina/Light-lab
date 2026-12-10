@@ -17,7 +17,7 @@ async function copyShot(shot: Shot) {
 }
 
 function kindTag(s: Shot) {
-  return s.kind === 'shot' ? `SHOT · ${s.samples ?? '—'} SPP` : 'LIVE'
+  return s.label === 'Сцена' ? 'СЦЕНА' : s.kind === 'shot' ? 'ФОТО' : 'ШВИДКИЙ'
 }
 
 export function Gallery() {
@@ -45,7 +45,7 @@ export function Gallery() {
     <section className="gallery">
       <div className="gallery-head">
         <div className="label">
-          <span className="fr">FR.∞</span> — ПЛІВКА
+          <span className="fr">FR.∞</span> — КАДРИ
         </div>
         <div className="mono" style={{ fontSize: 22, letterSpacing: '0.04em' }}>
           {String(gallery.length).padStart(2, '0')}

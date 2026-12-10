@@ -71,6 +71,6 @@ export const useUI = create<UIState>()((set) => ({
   say: (t) => {
     window.clearTimeout(toastTimer)
     set({ toast: t })
-    toastTimer = window.setTimeout(() => set({ toast: null }), 2000)
+    toastTimer = window.setTimeout(() => set({ toast: null }), Math.max(2000, t.length * 55))
   },
 }))

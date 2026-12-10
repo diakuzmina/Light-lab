@@ -7,7 +7,7 @@ import { ViewfinderPanel } from './ui/Viewfinder'
 import { Gallery } from './ui/Gallery'
 import { Viewport } from './three/Viewport'
 import { useScene } from './store/scene'
-import { takeShot } from './ui/capture'
+import { takeShot, saveSceneShot } from './ui/capture'
 import { ShotOverlay } from './ui/ShotOverlay'
 import { ExportDialog } from './ui/ExportDialog'
 import { PresetsDialog } from './ui/Presets'
@@ -169,6 +169,17 @@ export default function App() {
       }
       if (/^Digit[1-9]$/.test(e.code)) {
         hk.selectLightByIndex(Number(e.code.slice(5)) - 1)
+        return
+      }
+      if (e.code === 'KeyK') {
+        e.preventDefault()
+        void saveSceneShot()
+        return
+      }
+      if (e.code === 'KeyW') {
+        const t = useTools.getState()
+        t.setWorkLight(t.workLight === 0 ? 0.45 : t.workLight < 0.8 ? 0.9 : 0)
+        ui.say(t.workLight === 0 ? 'Робоче світло: 1' : t.workLight < 0.8 ? 'Робоче світло: 2' : 'Робоче світло вимкнено')
         return
       }
       if (e.code === 'KeyS') {

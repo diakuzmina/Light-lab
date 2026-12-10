@@ -66,13 +66,13 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
           <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
         </button>
       </div>
-      <div title={mode === 'shot' ? 'Кадр рахується path tracing: реальні відбиття, мʼякі тіні, ГРІП (5–60 с)' : 'Кадр — миттєвий растровий рендер'}>
+      <div title={mode === 'shot' ? 'Фото: реалістичний кадр з мʼякими тінями й відбиттями, рахується від кількох секунд до хвилин' : 'Швидко: кадр миттєво, як у видошукачі'}>
         <Segmented
           value={mode}
           onChange={setMode}
           options={[
-            { id: 'live', label: 'Live' },
-            { id: 'shot', label: 'Shot' },
+            { id: 'live', label: 'Швидко' },
+            { id: 'shot', label: 'Фото' },
           ]}
         />
       </div>

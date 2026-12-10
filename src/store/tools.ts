@@ -16,6 +16,9 @@ interface ToolsState {
   /** перетягування змінює висоту (те саме, що утримувати Shift) */
   heightDrag: boolean
   setHeightDrag: (v: boolean) => void
+  /** робоче світло у вʼюпорті: 0 — вимк., 0.5, 1 */
+  workLight: number
+  setWorkLight: (v: number) => void
   lang: Lang
   setAssist: (a: AssistMode) => void
   setGrid: (g: GridMode) => void
@@ -32,6 +35,8 @@ export const useTools = create<ToolsState>()(
       orbitDrag: false,
       heightDrag: false,
       lang: 'uk',
+      workLight: 0.45,
+      setWorkLight: (workLight) => set({ workLight }),
       setAssist: (assist) => set({ assist }),
       setGrid: (grid) => set({ grid }),
       setMeter: (meter) => set({ meter }),
@@ -39,6 +44,6 @@ export const useTools = create<ToolsState>()(
       setHeightDrag: (heightDrag) => set({ heightDrag, orbitDrag: false }),
       setLang: (lang) => set({ lang }),
     }),
-    { name: 'dina-light-studio/tools', partialize: (s) => ({ assist: s.assist, grid: s.grid, lang: s.lang }) },
+    { name: 'dina-light-studio/tools', partialize: (s) => ({ assist: s.assist, grid: s.grid, lang: s.lang, workLight: s.workLight }) },
   ),
 )

@@ -58,17 +58,18 @@ export function ShotOverlay() {
       <div className="shot-card">
         <div className="shot-head">
           <div className="label">
-            <span className="fr">SH</span> — PATH TRACING · {w}×{h}
+            <span className="fr">ФОТО</span> — {w}×{h}
           </div>
           <div className="mono shot-count">
-            {Math.floor(samples)} <span>/ {target} семплів</span>
+            {Math.round(pct * 100)}
+            <span>%</span>
           </div>
         </div>
         <div className="shot-frame" style={{ aspectRatio: `${w} / ${h}` }}>
           <canvas ref={canvas} style={{ opacity: hasPreview ? 1 : 0 }} />
           {!hasPreview && (
             <div className="shot-wait mono">
-              {status === 'error' ? `Помилка: ${error}` : status === 'building' ? 'Будую сцену для трасування…' : samples > 0 ? `Перший семпл · ${Math.round(samples * 100)}%` : 'Готую шейдери відеокарти…'}
+              {status === 'error' ? `Помилка: ${error}` : status === 'building' ? 'Готую сцену…' : samples > 0 ? `Проявляю кадр · ${Math.round(samples * 100)}%` : 'Готую відеокарту… (перший раз — до хвилини)'}
             </div>
           )}
         </div>
@@ -80,13 +81,13 @@ export function ShotOverlay() {
             {fmtTime(elapsed)}
             {eta > 0 && ` · ще ≈ ${fmtTime(eta)}`}
           </span>
-          <span className="note">Відбиття, мʼякі тіні від площі джерел, світло крізь дифузію, глибина різкості.</span>
+          <span className="note">Кадр стає чистішим з кожною секундою. Можна забрати раніше — «Зберегти зараз».</span>
           <div className="header-group">
             <button className="btn ghost" onClick={cancelShot}>
               Скасувати
             </button>
             <button className="btn primary" disabled={samples < 1} onClick={stopShot}>
-              Досить, зберегти
+              Зберегти зараз
             </button>
           </div>
         </div>

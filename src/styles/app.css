@@ -217,12 +217,15 @@ input, select { font: inherit; color: inherit; }
 .vp-toolbar {
   position: absolute;
   left: 12px;
+  right: 12px;
   top: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
-  pointer-events: auto;
+  pointer-events: none;
 }
+.vp-toolbar > * { pointer-events: auto; }
 .chip {
   height: 28px;
   padding: 0 10px;
@@ -242,6 +245,7 @@ input, select { font: inherit; color: inherit; }
 }
 .chip:hover { color: var(--text); border-color: var(--line-strong); }
 .chip.active { color: var(--text); border-color: var(--accent); }
+.vp-toolbar .chip { white-space: nowrap; }
 .kbd { font-size: 9px; color: var(--text-3); border: 1px solid var(--line); padding: 1px 4px; border-radius: 2px; }
 .vp-sep { width: 8px; }
 .vp-hint {

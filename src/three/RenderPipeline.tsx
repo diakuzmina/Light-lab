@@ -10,6 +10,13 @@ import { shotFrame } from './shot/engine'
 import { useTools } from '../store/tools'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
 import { FRAME_FILL, hideEditorObjects, overlayRoots, rig } from './editorObjects'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+
+/** Знімок вʼюпорта (сцена з приладами) — забираємо пікселі в тому ж кадрі, до гізмо. */
+let sceneShotResolve: ((url: string) => void) | null = null
+export function requestSceneShot(): Promise<string> {
+  return new Promise((res) => (sceneShotResolve = res))
+}
 
 const VF_WIDTH = 480
 const VF_WIDTH_EXPANDED = 960
@@ -55,6 +62,16 @@ export function RenderPipeline() {
   const mainRT = useMemo(() => createHdrTarget(1, 1), [])
   const vf = useRef<{ hdr: THREE.WebGLRenderTarget; ldr: THREE.WebGLRenderTarget } | null>(null)
   const frame = useRef(0)
+  /** «робоче світло» — рівне розсіяне освітлення студії, лише для вигляду зверху/орбіти */
+  const workEnv = useMemo(() => {
+    const pm = new THREE.PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    const tex = pm.fromScene(room, 0.04).texture
+    room.dispose()
+    pm.dispose()
+    return tex
+  }, [gl])
+  useEffect(() => () => workEnv.dispose(), [workEnv])
 
   useEffect(() => {
     mainRT.setSize(Math.floor(size.width * dpr), Math.floor(size.height * dpr))
@@ -110,12 +127,30 @@ export function RenderPipeline() {
       }
     })
     const restoreEditor = st.view === 'camera' ? hideEditorObjects(scene) : null
+    // Робоче світло: у виді для розстановки (не з камери) прилади й стійки видно навіть у темній схемі.
+    // На кадр, видошукач і експонометр не впливає.
+    const work = st.view !== 'camera' ? useTools.getState().workLight : 0
+    const prevEnv = scene.environment
+    const prevEnvI = scene.environmentIntensity
+    if (work > 0) {
+      scene.environment = workEnv
+      scene.environmentIntensity = (work * 0.5) / Math.max(exposure, 1e-9)
+    }
     gl.setRenderTarget(mainRT)
     gl.clear()
     gl.render(scene, camera)
+    if (work > 0) {
+      scene.environment = prevEnv
+      scene.environmentIntensity = prevEnvI
+    }
     restoreEditor?.()
     restoreOverlay.forEach((o) => (o.visible = true))
     develop.render(gl, mainRT.texture, null, exposure, wb, haze(camera, mainRT), mainPrism, mainAssist)
+    if (sceneShotResolve) {
+      const done = sceneShotResolve
+      sceneShotResolve = null
+      done(gl.domElement.toDataURL('image/png'))
+    }
 
     // 3. Гізмо — поверх, без експозиції
     if (overlayRoots.size && st.view !== 'camera') {

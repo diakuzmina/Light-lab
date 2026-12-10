@@ -14,6 +14,7 @@ import { computeEmission } from '../lib/lightPhysics'
 import { PhysicalCamera } from './PhysicalCamera'
 import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
+import { saveSceneShot } from '../ui/capture'
 import { DirectDrag } from './DirectDrag'
 import { Gizmo, JointGizmo } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
@@ -197,6 +198,8 @@ export function Viewport() {
   const wrap = useRef<HTMLDivElement>(null)
   const meter = useTools((s) => s.meter)
   const setMeter = useTools((s) => s.setMeter)
+  const workLight = useTools((s) => s.workLight)
+  const setWorkLight = useTools((s) => s.setWorkLight)
   const orbitDrag = useTools((s) => s.orbitDrag)
   const setOrbitDrag = useTools((s) => s.setOrbitDrag)
   const heightDrag = useTools((s) => s.heightDrag)
@@ -303,6 +306,17 @@ export function Viewport() {
         <span className="vp-sep" />
         <button className={'chip' + (meter ? ' active' : '')} onClick={() => setMeter(!meter)} title="Експонометр: клік по поверхні — показ у f-stop (M)">
           Експонометр<span className="kbd">M</span>
+        </button>
+        <span className="vp-sep" />
+        <button
+          className={'chip' + (workLight > 0 ? ' active' : '')}
+          onClick={() => setWorkLight(workLight === 0 ? 0.45 : workLight < 0.8 ? 0.9 : 0)}
+          title="Робоче світло студії: прилади й стійки видно навіть у темній схемі. На кадр і видошукач не впливає (W)"
+        >
+          Робоче світло<span className="kbd">{workLight === 0 ? 'вимк' : workLight < 0.8 ? '1' : '2'}</span>
+        </button>
+        <button className="chip" onClick={() => saveSceneShot()} title="Зберегти картинку сцени з приладами, як її зараз видно у вʼюпорті (K)">
+          Знімок сцени<span className="kbd">K</span>
         </button>
       </div>
       <MeterLayer wrap={wrap} />

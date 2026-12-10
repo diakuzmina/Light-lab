@@ -940,4 +940,33 @@ Rigged, морфи | Rigged, morphs
 Готую шейдери відеокарти… | Preparing GPU shaders…
 Перший семпл | First sample
 Відеокарта не впоралась із цим кадром. Онови сторінку й постав менший розмір кадру в налаштуваннях Shot | The graphics card could not handle this frame. Reload the page and pick a smaller frame size in the Shot settings
+Кадр стає чистішим з кожною секундою. Можна забрати раніше — «Зберегти зараз» | The frame gets cleaner every second. You can take it early with «Save now»
+Готую відеокарту… (перший раз — до хвилини) | Preparing the graphics card… (up to a minute the first time)
+Проявляю кадр | Developing the frame
+Готую сцену… | Preparing the scene…
+Зберегти зараз | Save now
+КАДРИ | FRAMES
+Кадри | Frames
+ФОТО | PHOTO
+ШВИДКИЙ | QUICK
+СЦЕНА | SCENE
+Швидко | Quick
+Фото (реалістично) | Photo (realistic)
+Фото: реалістичний кадр з мʼякими тінями й відбиттями, рахується від кількох секунд до хвилин | Photo: a realistic frame with soft shadows and reflections; takes seconds to minutes
+Швидко: кадр миттєво, як у видошукачі | Quick: an instant frame, as in the viewfinder
+Що вища якість і більший розмір, то довше рахується кадр. На ноутбуці краще 1080–1600. Під час рендеру можна натиснути «Зберегти зараз» | Higher quality and size take longer. On a laptop 1080–1600 is best. You can press «Save now» while it renders
+Кнопка або Space — і кадр зʼявляється в «Кадрах» внизу. Перемикач «Швидко / Фото» біля неї: «Фото» рахує реалістично, з мʼякими тінями й відбиттями. K — знімок самої сцени з приладами | Press the button or Space and the frame appears in «Frames» below. The «Quick / Photo» switch next to it: «Photo» renders realistically, with soft shadows and reflections. K saves a picture of the scene itself with the gear
+Кнопка вгорі — і кадр зʼявляється в «Кадрах» | The button at the top puts the frame into «Frames»
+Робоче світло студії: прилади й стійки видно навіть у темній схемі. На кадр і видошукач не впливає (W) | Studio work light: gear and stands stay visible even in a dark setup. Does not affect the frame or viewfinder (W)
+Зберегти картинку сцени з приладами, як її зараз видно у вʼюпорті (K) | Save a picture of the scene with the gear as the viewport shows it now (K)
+Робоче світло у вʼюпорті | Work light in the viewport
+Знімок сцени з приладами | Scene picture with the gear
+Знімок сцени збережено у файл і в кадри | Scene picture saved to a file and to frames
+Робоче світло вимкнено | Work light off
+Робоче світло | Work light
+Знімок сцени | Scene picture
+Фотореалізм на цій відеокарті дав чорний кадр — збережено швидкий кадр | Photo mode gave a black frame on this graphics card, so a quick frame was saved
+Кадр майже чорний: світла замало для цієї експозиції. Відкрий діафрагму, підніми ISO або потужність | The frame is almost black: not enough light for this exposure. Open the aperture, raise ISO or power
+Точні каустики — у режимі «Фото» | Exact caustics are in «Photo» mode
+вимк | off
 `

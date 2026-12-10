@@ -2,6 +2,36 @@ import { requestCapture, type FrameData } from '../three/frameBus'
 import { startShot, useShot } from '../three/shot/engine'
 import { useScene, uid, snapshotSetup } from '../store/scene'
 import { formatAperture, formatShutter, LENSES } from '../data/camera'
+import { useUI } from '../store/ui'
+import { requestSceneShot } from '../three/RenderPipeline'
+import { downloadBlob, fileStem } from '../lib/export'
+
+/** Знімок сцени з приладами (як у вʼюпорті): PNG-файл + копія в стрічці кадрів. */
+export async function saveSceneShot() {
+  const st = useScene.getState()
+  if (st.view === 'camera') st.setView('orbit')
+  const url = await requestSceneShot()
+  const blob = await (await fetch(url)).blob()
+  downloadBlob(blob, `${fileStem((st.setupName || 'setup') + '-scene')}.png`)
+  const img = new Image()
+  img.src = url
+  await img.decode()
+  useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta: 'Знімок сцени', label: 'Сцена', kind: 'live', width: img.width, height: img.height, setup: snapshotSetup() })
+  useUI.getState().say('Знімок сцени збережено у файл і в кадри')
+}
+
+/** Середня яскравість кадру 0…255 (вибірково, щоб швидко). */
+function meanLevel(f: FrameData) {
+  const p = f.pixels
+  const step = Math.max(4, Math.floor(p.length / 4 / 20000) * 4)
+  let s = 0
+  let n = 0
+  for (let i = 0; i < p.length; i += step) {
+    s += p[i] + p[i + 1] + p[i + 2]
+    n += 3
+  }
+  return n ? s / n : 0
+}
 
 /** Короткий синтезований звук затвора (WebAudio) — без аудіофайлів. */
 function shutterSound() {
@@ -62,6 +92,18 @@ export async function takeShot(onFlash: () => void) {
       const frame = await startShot()
       if (!frame) return
       const samples = Math.floor(useShot.getState().samples)
+      // Деякі відеокарти (зокрема на Mac) віддають з path tracer порожній буфер. Якщо фото чорне,
+      // а звичайний кадр — ні, зберігаємо звичайний і кажемо про це.
+      if (meanLevel(frame) < 1) {
+        const live = await requestCapture(2048)
+        if (meanLevel(live) >= 1) {
+          const url = frameToCanvas(live).toDataURL('image/jpeg', 0.92)
+          useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta, kind: 'live', width: live.width, height: live.height, setup })
+          useUI.getState().say('Фотореалізм на цій відеокарті дав чорний кадр — збережено швидкий кадр')
+          return
+        }
+        useUI.getState().say('Кадр майже чорний: світла замало для цієї експозиції. Відкрий діафрагму, підніми ISO або потужність')
+      }
       const url = frameToCanvas(frame).toDataURL('image/jpeg', 0.94)
       useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta, kind: 'shot', samples, width: frame.width, height: frame.height, setup })
     } else {
