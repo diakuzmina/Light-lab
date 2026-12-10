@@ -68,7 +68,7 @@ export function ShotOverlay() {
           <canvas ref={canvas} style={{ opacity: hasPreview ? 1 : 0 }} />
           {!hasPreview && (
             <div className="shot-wait mono">
-              {status === 'error' ? `Помилка: ${error}` : status === 'building' ? 'Будую сцену для трасування…' : 'Перші семпли…'}
+              {status === 'error' ? `Помилка: ${error}` : status === 'building' ? 'Будую сцену для трасування…' : samples > 0 ? `Перший семпл · ${Math.round(samples * 100)}%` : 'Готую шейдери відеокарти…'}
             </div>
           )}
         </div>

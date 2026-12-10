@@ -242,7 +242,13 @@ interface Session {
   develop: ReturnType<typeof createDevelopPass>
   dispose: () => void
   lastPreview: number
+  /** GPU-фенс останньої порції — нову шлемо лише коли відеокарта закінчила попередню */
+  fence: WebGLSync | null
+  sentAt: number
+  /** скільки плиток за раз (адаптивно) */
+  batch: number
 }
+
 
 let session: Session | null = null
 let building = false
@@ -311,7 +317,9 @@ async function build(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
     pt.transmissiveBounces = 6
     pt.filterGlossyFactor = 0.4
     pt.multipleImportanceSampling = true
-    pt.tiles.set(2, 2)
+    // дрібні плитки: кожна порція роботи для GPU коротка, і драйвер не скидає відеокарту по тайм-ауту
+    const tiles = Math.max(2, Math.ceil(Math.sqrt((width * height) / 250000)))
+    pt.tiles.set(tiles, tiles)
     ;(pt as unknown as { _pathTracer: { setSize: (w: number, h: number) => void } })._pathTracer.setSize(width, height)
 
     const prep = prepareScene(scene)
@@ -329,7 +337,12 @@ async function build(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
       ldr,
       develop: dev,
       lastPreview: 0,
+      fence: null,
+      sentAt: 0,
+      batch: 1,
       dispose() {
+        const ctx = gl.getContext() as WebGL2RenderingContext
+        if (this.fence) ctx.deleteSync(this.fence)
         pt.dispose()
         ldr.dispose()
         dev.dispose()
@@ -347,13 +360,33 @@ async function build(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
   }
 }
 
+let watched: HTMLCanvasElement | null = null
+function watchContext(gl: THREE.WebGLRenderer) {
+  if (watched === gl.domElement) return
+  watched = gl.domElement
+  watched.addEventListener('webglcontextlost', () => {
+    if (useShot.getState().status === 'idle') return
+    session = null
+    useShot.setState({ status: 'error', error: 'Відеокарта не впоралась із цим кадром. Онови сторінку й постав менший розмір кадру в налаштуваннях Shot.' })
+    const done = resolveDone
+    resolveDone = null
+    window.setTimeout(() => {
+      useShot.setState({ status: 'idle' })
+      done?.(null)
+    }, 6000)
+  })
+}
+
 /** Викликається з рендер-циклу. true — кадр зайнятий path tracing, звичайний рендер пропускаємо. */
 export function shotFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene): boolean {
   const s = useShot.getState()
   if (s.status === 'idle') return false
   if (s.status === 'error') return true
   if (s.status === 'building') {
-    if (!building && !session) void build(gl, scene)
+    if (!building && !session) {
+      watchContext(gl)
+      void build(gl, scene)
+    }
     return true
   }
   if (!session) return true
@@ -362,14 +395,25 @@ export function shotFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene): boolean 
     return true
   }
   const pt = session.pt
-  const t0 = performance.now()
-  // кілька семплів за кадр, але не більше ~40 мс, щоб інтерфейс відгукувався
-  do {
-    pt.renderSample()
-  } while (performance.now() - t0 < 25 && pt.samples < s.target)
+  const ctx = gl.getContext() as WebGL2RenderingContext
+  // Не накопичувати чергу на GPU: поки відеокарта не дорахувала попередню порцію — чекаємо.
+  // (Час на CPU тут нічого не каже: виклики повертаються миттєво, а робота стоїть у черзі драйвера.)
+  if (session.fence) {
+    const r = ctx.clientWaitSync(session.fence, 0, 0)
+    if (r === ctx.TIMEOUT_EXPIRED) return true
+    ctx.deleteSync(session.fence)
+    session.fence = null
+    const took = performance.now() - session.sentAt
+    if (took < 12) session.batch = Math.min(16, session.batch * 2)
+    else if (took > 45) session.batch = Math.max(1, Math.floor(session.batch / 2))
+  }
+  for (let i = 0; i < session.batch && pt.samples < s.target; i++) pt.renderSample()
   gl.setRenderTarget(null)
+  session.fence = ctx.fenceSync(ctx.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  ctx.flush()
+  session.sentAt = performance.now()
   const samples = pt.samples
-  if (Math.floor(samples) !== Math.floor(s.samples)) useShot.setState({ samples })
+  if (Math.floor(samples * 10) !== Math.floor(s.samples * 10)) useShot.setState({ samples })
   const now = performance.now()
   const done = samples >= s.target || stopRequested
   if (previewListeners.size && (now - session.lastPreview > 700 || done) && samples >= 1) {

@@ -937,4 +937,7 @@ Rigged, морфи | Rigged, morphs
 Для кропу APS-C | For APS-C crop
 Повнокадрові | Full frame
 соти | grid
+Готую шейдери відеокарти… | Preparing GPU shaders…
+Перший семпл | First sample
+Відеокарта не впоралась із цим кадром. Онови сторінку й постав менший розмір кадру в налаштуваннях Shot | The graphics card could not handle this frame. Reload the page and pick a smaller frame size in the Shot settings
 `
