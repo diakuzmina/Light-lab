@@ -955,7 +955,6 @@ Rigged, морфи | Rigged, morphs
 Фото: реалістичний кадр з мʼякими тінями й відбиттями, рахується від кількох секунд до хвилин | Photo: a realistic frame with soft shadows and reflections; takes seconds to minutes
 Швидко: кадр миттєво, як у видошукачі | Quick: an instant frame, as in the viewfinder
 Кадр рахується як справжнє фото, тому це займає час: «Стандарт» на 1600 — зазвичай 1–2 хвилини. Шум прибирається автоматично. Для швидкої перевірки — «Чернетка» або 1080. Під час рендеру можна натиснути «Зберегти зараз» | The frame is computed like a real photo, so it takes time: «Standard» at 1600 usually takes 1–2 minutes. Noise is removed automatically. For a quick check use «Draft» or 1080. You can press «Save now» while it renders
-Кнопка або Space — і кадр зʼявляється в «Кадрах» внизу. Перемикач «Швидко / Фото» біля неї: «Фото» рахує реалістично, з мʼякими тінями й відбиттями. K — знімок самої сцени з приладами | Press the button or Space and the frame appears in «Frames» below. The «Quick / Photo» switch next to it: «Photo» renders realistically, with soft shadows and reflections. K saves a picture of the scene itself with the gear
 Кнопка вгорі — і кадр зʼявляється в «Кадрах» | The button at the top puts the frame into «Frames»
 Робоче світло студії: прилади й стійки видно навіть у темній схемі. На кадр і видошукач не впливає (W) | Studio work light: gear and stands stay visible even in a dark setup. Does not affect the frame or viewfinder (W)
 Зберегти картинку сцени з приладами, як її зараз видно у вʼюпорті (K) | Save a picture of the scene with the gear as the viewport shows it now (K)
@@ -967,7 +966,7 @@ Rigged, морфи | Rigged, morphs
 Знімок сцени | Scene picture
 Фотореалізм на цій відеокарті дав чорний кадр — збережено швидкий кадр | Photo mode gave a black frame on this graphics card, so a quick frame was saved
 Кадр майже чорний: світла замало для цієї експозиції. Відкрий діафрагму, підніми ISO або потужність | The frame is almost black: not enough light for this exposure. Open the aperture, raise ISO or power
-Точні каустики — у режимі «Фото» | Exact caustics are in «Photo» mode
+Точні каустики — у «Точному кадрі» | Exact caustics are in the «Exact frame»
 вимк | off
 Реалістичні люди | Realistic people
 Файл моделі не знайдено | Model file not found
@@ -993,4 +992,16 @@ Rigged, морфи | Rigged, morphs
 1.82 м · пози | 1.82 m · poses
 1.83 м · пози | 1.83 m · poses
 1.81 м · пози | 1.81 m · poses
+Точний кадр | Exact frame
+ТОЧНИЙ КАДР | EXACT FRAME
+ТОЧНИЙ | EXACT
+КАДР | FRAME
+Рахую кадр · | Computing the frame ·
+Зробити кадр (миттєво) | Take a frame (instant)
+Зробити кадр — миттєво, як у видошукачі (Space / P) | Take a frame — instantly, as in the viewfinder (Space / P)
+Точний кадр: рахується як справжнє фото — відбите світло, мʼякі тіні, відблиски. Займає від півхвилини (Shift+Space) | Exact frame: computed like a real photo — bounced light, soft shadows, highlights. Takes from half a minute (Shift+Space)
+Рахується як справжнє фото: відбите світло, мʼякі тіні | Computed like a real photo: bounced light, soft shadows
+«Зробити кадр» (Space) зберігає те, що у видошукачі, миттєво. «Точний кадр» (Shift+Space) рахує як справжнє фото: відбите світло від стін і відбивачів, мʼякі тіні, відблиски. | «Take a frame» (Space) saves what is in the viewfinder instantly. «Exact frame» (Shift+Space) computes it like a real photo: light bounced from walls and reflectors, soft shadows, highlights.
+Кнопка або Space — і кадр з видошукача миттєво зʼявляється в «Кадрах» внизу. «Точний кадр» поруч рахує як справжнє фото: відбите світло, мʼякі тіні, відблиски. K — знімок самої сцени з приладами. Тур можна повторити кнопкою «?» вгорі. | The button or Space instantly puts the viewfinder frame into «Frames» below. «Exact frame» next to it computes a real photo: bounced light, soft shadows, highlights. K saves a picture of the set with the gear. You can replay the tour with the «?» button at the top.
+Точні каустики — у «Точному кадрі». | Exact caustics are in the «Exact frame».
 `

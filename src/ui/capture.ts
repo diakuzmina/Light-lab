@@ -101,13 +101,14 @@ export function cameraMeta() {
  * «Зробити кадр»: у режимі Live — растровий рендер з фізичної камери,
  * у режимі Shot — path tracing з прогресом (див. three/shot/engine).
  */
-export async function takeShot(onFlash: () => void) {
+/** Кадр: звичайний — миттєво з видошукача; точний — рахується як справжнє фото (відбите світло, мʼякі тіні). */
+export async function takeShot(onFlash: () => void, exact = false) {
   if (busy) return
   busy = true
   shutterSound()
   onFlash()
   try {
-    const mode = useScene.getState().renderMode
+    const mode = exact ? 'shot' : 'live'
     const meta = cameraMeta()
     const setup = snapshotSetup()
     if (mode === 'shot') {

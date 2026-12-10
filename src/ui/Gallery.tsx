@@ -17,7 +17,7 @@ async function copyShot(shot: Shot) {
 }
 
 function kindTag(s: Shot) {
-  return s.label === 'Сцена' ? 'СЦЕНА' : s.label === 'Схема' ? 'СХЕМА' : s.kind === 'shot' ? 'ФОТО' : 'ШВИДКИЙ'
+  return s.label === 'Сцена' ? 'СЦЕНА' : s.label === 'Схема' ? 'СХЕМА' : s.kind === 'shot' ? 'ТОЧНИЙ' : 'КАДР'
 }
 
 export function Gallery() {

@@ -8,11 +8,3 @@ export const PEOPLE = [
   { id: 'male-12', name: 'Чоловік · джинсова куртка', meta: '1.81 м · пози', female: false, height: 1.81 },
 ]
 
-/** Файли моделей можуть бути не опубліковані — перевіряємо один раз, чи вони є на сайті. */
-let available: Promise<boolean> | null = null
-export function peopleAvailable(): Promise<boolean> {
-  available ??= fetch(import.meta.env.BASE_URL + 'models/people/' + PEOPLE[0].id + '.glb', { method: 'HEAD' })
-    .then((r) => r.ok && !(r.headers.get('content-type') ?? '').includes('text/html'))
-    .catch(() => false)
-  return available
-}

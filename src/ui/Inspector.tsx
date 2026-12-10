@@ -270,24 +270,13 @@ function CameraInspector() {
 
 function ShotSection() {
   const ss = useScene((s) => s.shotSettings)
-  const mode = useScene((s) => s.renderMode)
   const up = useScene((s) => s.updateShotSettings)
-  const setMode = useScene((s) => s.setRenderMode)
   return (
     <div className="section">
-      <SectionHead fr="FR.05" title="Знімок · Shot" />
+      <SectionHead fr="FR.05" title="Точний кадр" />
       <div className="rows">
-        <Segmented
-          full
-          small
-          value={mode}
-          onChange={setMode}
-          options={[
-            { id: 'live', label: 'Швидко' },
-            { id: 'shot', label: 'Фото (реалістично)' },
-          ]}
-        />
-        {mode === 'shot' && (
+        <p className="note">«Зробити кадр» (Space) зберігає те, що у видошукачі, миттєво. «Точний кадр» (Shift+Space) рахує як справжнє фото: відбите світло від стін і відбивачів, мʼякі тіні, відблиски.</p>
+        {(
           <>
             <Field label="Якість">
               <Segmented

@@ -58,7 +58,7 @@ export function ShotOverlay() {
       <div className="shot-card">
         <div className="shot-head">
           <div className="label">
-            <span className="fr">ФОТО</span> — {w}×{h}
+            <span className="fr">ТОЧНИЙ КАДР</span> — {w}×{h}
           </div>
           <div className="mono shot-count">
             {Math.round(pct * 100)}
@@ -69,7 +69,7 @@ export function ShotOverlay() {
           <canvas ref={canvas} style={{ opacity: hasPreview ? 1 : 0 }} />
           {!hasPreview && (
             <div className="shot-wait mono">
-              {status === 'error' ? `Помилка: ${error}` : status === 'building' ? 'Готую сцену…' : samples > 0 ? `Проявляю кадр · ${Math.round(samples * 100)}%` : 'Готую відеокарту… (перший раз — до хвилини)'}
+              {status === 'error' ? `Помилка: ${error}` : status === 'building' ? 'Готую сцену…' : samples > 0 ? `Рахую кадр · ${Math.round(samples * 100)}%` : 'Готую відеокарту… (перший раз — до хвилини)'}
             </div>
           )}
         </div>

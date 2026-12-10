@@ -76,7 +76,7 @@ export default function App() {
   const mobileTab = useUI((s) => s.mobileTab)
   const [presentation, setPresentation] = useState(false)
 
-  const shot = useCallback(() => takeShot(() => setFlash((f) => f + 1)), [])
+  const shot = useCallback((exact = false) => takeShot(() => setFlash((f) => f + 1), exact), [])
 
   const lang = useTools((s) => s.lang)
   useEffect(() => applyLang(lang), [lang])
@@ -203,7 +203,7 @@ export default function App() {
       else if (e.code === 'KeyM') useTools.getState().setMeter(!useTools.getState().meter)
       else if (e.code === 'Space' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
         e.preventDefault()
-        shot()
+        shot(e.shiftKey)
       } else if (e.code === 'KeyT') st.setView('top')
       else if (e.code === 'KeyC') st.setView('camera')
       else if (e.code === 'KeyO') st.setView('orbit')

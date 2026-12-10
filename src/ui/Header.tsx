@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { useScene } from '../store/scene'
-import { Icon, Segmented } from './controls'
+import { Icon } from './controls'
 import { useHistory } from '../store/history'
 import { useUI } from '../store/ui'
 import { useTools } from '../store/tools'
 import { shareCurrentSetup } from '../lib/share'
 
-export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSave: () => void; onExport: () => void }) {
-  const mode = useScene((s) => s.renderMode)
-  const setMode = useScene((s) => s.setRenderMode)
+export function Header({ onShot, onSave, onExport }: { onShot: (exact?: boolean) => void; onSave: () => void; onExport: () => void }) {
   const name = useScene((s) => s.setupName)
   const setName = useScene((s) => s.setSetupName)
   const h = useHistory()
@@ -56,6 +54,9 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         <button className="btn ghost" onClick={onExport} title="Кадр PNG/JPG, схема світла, lighting sheet">
           Експорт
         </button>
+        <button className="btn ghost m-only" onClick={() => onShot(true)} title="Рахується як справжнє фото: відбите світло, мʼякі тіні">
+          Точний кадр
+        </button>
         <button className="btn ghost m-only" onClick={() => useUI.getState().setTourOpen(true)} title="Короткий тур по інтерфейсу">
           Як користуватись
         </button>
@@ -66,20 +67,13 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
           <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
         </button>
       </div>
-      <div title={mode === 'shot' ? 'Фото: реалістичний кадр з мʼякими тінями й відбиттями, рахується від кількох секунд до хвилин' : 'Швидко: кадр миттєво, як у видошукачі'}>
-        <Segmented
-          value={mode}
-          onChange={setMode}
-          options={[
-            { id: 'live', label: 'Швидко' },
-            { id: 'shot', label: 'Фото' },
-          ]}
-        />
-      </div>
       <button className="btn ghost lang d-only" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')} title="Мова інтерфейсу / Interface language">
         <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
       </button>
-      <button className="btn primary" data-tour="shot" onClick={onShot} title="Зробити кадр (Space / P)">
+      <button className="btn exact d-only" onClick={() => onShot(true)} title="Точний кадр: рахується як справжнє фото — відбите світло, мʼякі тіні, відблиски. Займає від півхвилини (Shift+Space)">
+        Точний кадр
+      </button>
+      <button className="btn primary" data-tour="shot" onClick={() => onShot()} title="Зробити кадр — миттєво, як у видошукачі (Space / P)">
         {Icon.shutter}
         <span className="lbl">Зробити кадр</span>
       </button>
