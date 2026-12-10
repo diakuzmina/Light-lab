@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useScene } from '../store/scene'
 import { useUI } from '../store/ui'
 import { Icon } from './controls'
+import { getLang } from '../i18n/translate'
 import { deleteSetup, exportJson, listSetups, pickJsonFile, saveCurrent, type SavedSetup } from '../lib/setups'
 
 export async function importSetupFile() {
@@ -85,7 +86,7 @@ export function SetupsDialog() {
                 <span className="setup-info">
                   <span className="setup-title">{s.name}</span>
                   <span className="mono dim">
-                    {new Date(s.savedAt).toLocaleString('uk-UA', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} · {(s.doc.lights ?? []).length} прил.
+                    {new Date(s.savedAt).toLocaleString(getLang() === 'en' ? 'en-GB' : 'uk-UA', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} · {(s.doc.lights ?? []).length} прил.
                   </span>
                 </span>
               </button>

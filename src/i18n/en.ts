@@ -1,0 +1,801 @@
+// UA → EN phrase dictionary. One pair per line: "українською | English".
+// Matching is case-insensitive on whole words; ALL-CAPS and Capitalised
+// source text keeps its case in the output. Longer phrases win over shorter
+// ones, so full sentences sit next to the single words they are made of.
+export default `
+Світло вирішує, тебе | Light decides whether you get
+помітять | noticed
+чи прогортають | or scrolled past
+СИМУЛЯТОР СТУДІЙНОГО СВІТЛА | STUDIO LIGHTING SIMULATOR
+СИМУЛЯЦІЯ СТУДІЙНОГО СВІТЛА | STUDIO LIGHTING SIMULATION
+Збери схему з реальних приладів, насадок, прапорів і відбивачів, подивись кадр через видошукач і зніми його у фотореалістичному режимі — ще до того, як заходити в студію | Build a setup from real heads, modifiers, flags and reflectors, look at the frame through the viewfinder and shoot it in photoreal mode — before you ever walk into the studio
+Новий сетап | New setup
+Відкрити пресет | Open preset
+Продовжити | Continue
+Швидкий старт | Quick start
+Прилади й насадки | Heads and modifiers
+Видошукач і експонометр | Viewfinder and light meter
+Схема й lighting sheet | Diagram and lighting sheet
+
+Збережено | Saved
+у сетапах | to setups
+Денне світло | Daylight
+Лампа розжарювання | Tungsten
+Повний кадр | Full frame
+універсальна | universal
+Середній формат | Medium format
+Спалах | Flash
+Тінь | Shade
+Флуоресцент | Fluorescent
+Хмарно | Cloudy
+
+Індиго | Indigo
+Бірюза | Teal
+Вогняний | Fire
+Гарячий рожевий | Hot pink
+Глибокий бурштин | Deep amber
+Глибокий зелений | Deep green
+Глибокий синій | Deep blue
+Глибокий червоний | Deep red
+Дифузія | Diffusion
+Жовтий | Yellow
+Зелений | Green
+Золотий | Gold
+Кольорові гелі | Colour gels
+Корекційні | Correction
+Лаванда | Lavender
+Лайм | Lime
+Лимонний | Lemon
+Лосось | Salmon
+Мʼята | Mint
+Маджента | Magenta
+Мох | Moss
+Небесний | Sky blue
+Нейтральні | Neutral
+Опал | Opal
+Персик | Peach
+Помаранчевий | Orange
+Пурпур | Purple
+Рожевий | Pink
+Сепія | Sepia
+Синій | Blue
+Скарлет | Scarlet
+Солома | Straw
+Сталевий синій | Steel blue
+Теплий рожевий | Warm pink
+Троянда | Rose
+Ультрафіолет | Ultraviolet
+Флуоресцентний | Fluorescent
+Фіолетовий | Violet
+Холодний білий | Cool white
+Ціан | Cyan
+Шоколад | Chocolate
+Бурштин | Amber
+
+Вт | W
+Дж | J
+мм | mm
+см | cm
+м | m
+м² | m²
+лк | lx
+клк | klx
+кд | cd
+лм | lm
+с | s
+к | k
+Мп | MP
+л | l
+ступ | stops
+ст | st
+прил | heads
+
+LED-панель бі-колор | Bi-colour LED panel
+RGB-трубка | RGB tube
+Tube-дифузор | Tube diffuser
+АКБ | Battery
+Без насадки | Bare
+Генератор | Power pack
+голова | head
+Глибока параболічна парасоля | Deep parabolic umbrella
+Глибокий октобокс | Deep octabox
+Дифузор панелі | Panel diffuser
+Журавель з противагою | Boom with counterweight
+Китайський ліхтар | Paper lantern
+Клемп | Clamp
+Кільц. лампа | Ring lamp
+Кільц. спалах | Ring flash
+Кільцева лампа | Ring lamp
+Кільцевий спалах | Ring flash
+Лампочка | Bulb
+лампочка | bulb
+Лінза Френеля | Fresnel lens
+Моно | Mono
+Моноблок | Monolight
+Неон | Neon
+Низька стійка «жаба» | Low "frog" stand
+Октобокс | Octabox
+Оптичний спот | Optical spot
+Опт. спот | Opt. spot
+лінза | lens
+Параболічний рефлектор | Parabolic reflector
+Парабола | Parabolic
+Парасоля на відбиття | Bounce umbrella
+Парасоля на просвіт | Shoot-through umbrella
+Парасоля | Umbrella
+біла | white
+золота | gold
+срібна | silver
+Портативний моноблок | Battery monolight
+Портретна тарілка | Beauty dish
+Тарілка | Beauty dish
+Практичне світло | Practical
+неонова смуга | neon strip
+Підвіс на кабелі | Cable drop
+Рефлектор | Reflector
+рефл | refl
+вузький | narrow
+стандартний | standard
+широкий | wide
+С-стенд з важелем | C-stand with arm
+Світлова стійка | Light stand
+Соти для трубки | Tube grid
+Софтбокс | Softbox
+СБ | SB
+Софтбокси й октобокси | Softboxes and octas
+Софтбокси | Softboxes
+Спалах-спідлайт | Speedlight
+Спідлайт | Speedlight
+Стельова система з пантографом | Ceiling rail with pantograph
+Стрипбокс | Stripbox
+Трубка | Tube
+Тубус з сотами | Snoot with grid
+Тубус конічний | Conical snoot
+Френель | Fresnel
+вольфрам | tungsten
+Шторки | Barn doors
+стулки | leaves
+на рефлекторі | on reflector
+Тарілки | Beauty dishes
+Парасолі й параболи | Umbrellas and parabolics
+Жорстке світло | Hard light
+Інше | Other
+
+Абстрактні смуги | Abstract stripes
+Арабеск | Arabesque
+Вікно | Window
+шибки | panes
+шибок | panes
+Жалюзі | Blinds
+Зірки | Stars
+Кола / бокех | Circles / bokeh
+Листя й гілки | Leaves and branches
+Пальмове листя | Palm leaves
+Решітка | Lattice
+Скло з краплями | Rain on glass
+Хвилі води | Water ripples
+
+V-flat білий | White V-flat
+V-flat чорний | Black V-flat
+Відбивач | Reflector
+Відбивачі | Reflectors
+Дот | Dot
+Катер | Cutter
+Клешня» під обличчям | Clamshell" under the face
+Настільний відбивач | Tabletop reflector
+Негативна заливка | Negative fill
+Палець | Finger
+Панель-відбивач | Reflector panel
+Прапор | Flag
+Прапори | Flags
+Пінопласт | Polyboard
+Рама дифузії | Diffusion frame
+Скрім | Scrim
+скрім | scrim
+Срібний | Silver
+Чорне полотно | Black solid
+Шовк | Silk
+Білий | White
+Чорний | Black
+
+Fashion-крок | Fashion stride
+до камери | to camera
+Голова | Head
+Контрапост | Contrapposto
+Корпус | Torso
+Ліва кисть | Left hand
+Ліва стопа | Left foot
+Ліве коліно | Left knee
+Ліве плече | Left shoulder
+Ліве стегно | Left hip
+Лівий лікоть | Left elbow
+На високому табуреті | On a high stool
+Обидві руки на поясі | Both hands on hips
+Погляд через плече | Look over shoulder
+Права кисть | Right hand
+Права стопа | Right foot
+Праве коліно | Right knee
+Праве плече | Right shoulder
+Праве стегно | Right hip
+Правий лікоть | Right elbow
+Профіль | Profile
+Рука на поясі | Hand on hip
+Рука під підборіддям | Hand under chin
+Руки біля обличчя | Hands by face
+Руки за головою | Hands behind head
+Сидячи на кубі | Sitting on a cube
+Сидячи на підлозі | Sitting on the floor
+Сидячи на стільці, нога на ногу | Sitting on a chair, legs crossed
+Стоячи, нейтрально | Standing, neutral
+Схрещені руки | Arms crossed
+Таз | Pelvis
+Шия | Neck
+Сидячи | Seated
+Стоячи | Standing
+
+Барний табурет | Bar stool
+Ваза | Vase
+Гнучкий лист | Flexible sheet
+Дзеркало кругле | Round mirror
+Дзеркало пласке | Flat mirror
+Дзеркало | Mirror
+Каустичні бліки | Caustic glints
+Квіти у вазі | Flowers in a vase
+Куб | Cube
+куб | cube
+Пляшка | Bottle
+скло | glass
+Предметка | Still life
+Сидіння | Seat
+Склянка з водою | Glass of water
+Стіл | Table
+Стілець | Chair
+стілець | chair
+Сходи | Steps
+сходинки | steps
+Табурет | Stool
+табурет | stool
+Реквізит | Props
+Дзеркала й ефекти | Mirrors and effects
+
+СІТКА | GRID
+СХЕМА СВІТЛА | LIGHTING DIAGRAM
+ВИД ЗВЕРХУ | TOP VIEW
+ДО ОБЛИЧЧЯ МОДЕЛІ | TO MODEL'S FACE
+ВИСОТА ПРИЛАДУ | HEAD HEIGHT
+ВИМКНЕНО | OFF
+вимкнено | off
+КАМЕРА | CAMERA
+ЦИКЛОРАМА | CYCLORAMA
+внутр. диф | inner diff
+зовн. диф | outer diff
+гобо | gobo
+до моделі | to model
+сота | grid
+Не вдалося завантажити зображення | Could not load the image
+Не вдалося закодувати зображення | Could not encode the image
+Оригінал | Original
+Імпортований сетап | Imported setup
+Невідомий формат сетапу | Unknown setup format
+Порожній або пошкоджений файл | Empty or damaged file
+У файлі немає сцени | The file has no scene
+Файл не є JSON | The file is not JSON
+ОБЛАДНАННЯ | EQUIPMENT
+ПРАПОРИ, ВІДБИВАЧІ, ДИФУЗІЯ | FLAGS, REFLECTORS, DIFFUSION
+РАСТР | RASTER
+БАЛАНС БІЛОГО | WHITE BALANCE
+ВИСОТА | HEIGHT
+ВИСОТА КАМЕРИ | CAMERA HEIGHT
+ГРУПА | GROUP
+ДИСТ | DIST
+ДО МОДЕЛІ | TO MODEL
+ЕКСПОЗИЦІЯ | EXPOSURE
+КОЛІР / ФІЛЬТРИ | COLOUR / FILTERS
+КОРПУС | BODY
+НАСАДКА | MODIFIER
+ОБʼЄКТИВ | LENS
+ПОТУЖНІСТЬ | POWER
+ПРИЛАД | HEAD
+Приладів немає | No heads
+СХЕМА | DIAGRAM
+ФОКУСНА | FOCAL
+ФОРМАТ | FORMAT
+Манекен | Mannequin
+Манекен Ж | Mannequin F
+Манекен Ч | Mannequin M
+Хромакей | Chroma key
+
+Вид через обʼєктив. Параметри камери — в інспекторі | View through the lens. Camera settings are in the inspector
+Гізмо: G — рух, R — поворот. Alt + перетягування — по колу навколо моделі. F — фокус на обʼєкті | Gizmo: G — move, R — rotate. Alt + drag — orbit around the model. F — focus on object
+Клік по обʼєкту — вибрати. ЛКМ — обертати, ПКМ — зсунути, колесо — наблизити | Click an object to select. LMB — orbit, RMB — pan, wheel — zoom
+Експонометр: клік по поверхні — показ у f-stop | Light meter: click a surface to read the f-stop
+Експонометр | Light meter
+З камери | Camera
+Зверху | Top
+Обертання | Rotate
+Орбіта | Orbit
+Переміщення | Move
+Прилипання: сітка 10 см, кут 15° | Snapping: 10 cm grid, 15° angle
+Рух | Move
+Файл моделі не знайдено в сховищі браузера | Model file not found in browser storage
+Немає камери кадру | No frame camera
+
+пересвіт | over
+недосвіт | under
+в тіні | in shadow
+шкіра | skin
+False color: зони експозиції в ступенях від середнього сірого | False color: exposure zones in stops from middle grey
+зони експозиції в ступенях від середнього сірого | exposure zones in stops from middle grey
+Зебра: пересвіти ≥ 95 | Zebra: highlights ≥ 95
+Сітка композиції: третини → золотий перетин → вимкнено | Composition grid: thirds → golden ratio → off
+Інцидентний вимір біля обличчя (купол до камери), з поточними витримкою та ISO | Incident reading at the face (dome to camera) with current shutter and ISO
+ЕКСПОНОМЕТР | LIGHT METER
+клікни по моделі чи будь-якій поверхні | click the model or any surface
+вийти | exit
+Зебра | Zebra
+Ключ : заливка | Key : fill
+Ключ | Key
+Навколишнє і відбите | Ambient and bounce
+Обличчя | Face
+При | At
+Співвідношення (ключ + заливка) : заливка | Ratio (key + fill) : fill
+Сітка | Grid
+Точно в експозицію | Spot on
+Третини | Thirds
+кліп | clip
+
+PDF збережено | PDF saved
+Файл збережено | File saved
+Скопійовано в буфер обміну | Copied to clipboard
+Кадр скопійовано в буфер обміну | Frame copied to clipboard
+Браузер не дозволив копіювати зображення | The browser did not allow copying the image
+Копіювати в буфер обміну | Copy to clipboard
+Інший формат кадру обрізається по центру (cover). Для чистих 4K/6K знімай у Shot з довшою стороною 4000–6000 px | Other aspect ratios are centre-cropped (cover). For clean 4K/6K shoot in Shot mode with the long side at 4000–6000 px
+Аркуш: кадр, схема, таблиця обладнання й налаштування камери. PNG для месенджерів, PDF для друку | Sheet: frame, diagram, equipment table and camera settings. PNG for messengers, PDF for print
+Вид зверху: прилади з насадками в масштабі, потужність, відстань до обличчя моделі й висота, камера з кутом огляду | Top view: heads with modifiers to scale, power, distance to the model's face and height, camera with field of view
+Вотермарка | Watermark
+Галерея порожня. Зроби кадр (Space), щоб експортувати його | The gallery is empty. Take a frame (Space) to export it
+Готую превʼю | Preparing preview
+ЕКСПОРТ | EXPORT
+Кадр, схема, lighting sheet | Frame, diagram, lighting sheet
+Копіювати | Copy
+На момент кадру | As at the frame
+Не вдалося експортувати | Export failed
+Поточна сцена | Current scene
+Розмір | Size
+Схема | Diagram
+Формат | Format
+без кадру | no frame
+Підпис кадру | Frame caption
+Обрати для порівняння | Pick for comparison
+Познач два кадри кружечком у куті | Mark two frames with the circle in the corner
+Поміняти місцями | Swap
+Порівняти з попереднім кадром | Compare with previous frame
+ДО | BEFORE
+До / після | Before / after
+ПІСЛЯ | AFTER
+ПЛІВКА | FILMSTRIP
+ПОРІВНЯННЯ | COMPARE
+Поруч | Side by side
+Порівняти | Compare
+Тут зʼявляться кадри. Натисни «Зробити кадр» або Space | Your frames will appear here. Press "Take frame" or Space
+кадрів | frames
+Завантажити свій PNG (прозоре й біле — світло, чорне — тінь) | Upload your own PNG (transparent and white — light, black — shadow)
+Кадр | Frame
+
+Назва сетапу | Setup name
+Готові схеми світла з поясненнями | Ready-made lighting setups with explanations
+Зберегти копію сетапу в списку (поточна сцена й так зберігається автоматично) | Save a copy of the setup to the list (the current scene is saved automatically anyway)
+Збережені сетапи, імпорт і експорт JSON | Saved setups, JSON import and export
+Зробити кадр | Take frame
+Кадр PNG/JPG, схема світла, lighting sheet | Frame PNG/JPG, lighting diagram, lighting sheet
+Мова інтерфейсу / Interface language | Interface language / Мова інтерфейсу
+Повторити | Redo
+Скасувати (Ctrl+Z) | Undo (Ctrl+Z)
+Скасувати | Cancel
+Експорт | Export
+Пресети | Presets
+Сетапи | Setups
+Кадр рахується path tracing: реальні відбиття, мʼякі тіні, ГРІП | The frame is path traced: real reflections, soft shadows, depth of field
+Кадр — миттєвий растровий рендер | The frame is an instant raster render
+
+темна студія | dark studio
+робоче світло | work light
+«вікно вдень» | "window by day"
+Колір стін і стелі тонує відбите світло | Wall and ceiling colour tints the bounced light
+Haze робить видимими промені спотів, гобо й тіні в повітрі та трохи «піднімає» тіні в кадрі. Найкраще видно з контровим світлом проти камери | Haze makes spot beams, gobos and shadows visible in the air and slightly lifts the shadows. Best seen with back light against the camera
+L-подібна | L-shaped
+U-подібна | U-shaped
+миттєво | instant
+Шум зникає з кожним семплом; «Досить, зберегти» — забрати кадр раніше. Великі розміри рахуються довше | Noise fades with every sample; "Enough, save" takes the frame early. Larger sizes take longer
+ІНСПЕКТОР | INSPECTOR
+Або клік по кісточці на моделі — гізмо обертання суглоба | Or click a joint dot on the model for the joint rotation gizmo
+Атмосфера | Atmosphere
+Баланс білого | White balance
+Беж | Beige
+Без одягу | No clothing
+Бетон | Concrete
+бетон | concrete
+Ближня межа | Near limit
+Боді | Bodysuit
+Біла цикло | White cyc
+біла цикло | white cyc
+безшовна | seamless
+Безшовна | Seamless
+Білий гіпс | White plaster
+Веселка | Rainbow
+дисперсія | dispersion
+Вибрати суглоб | Pick a joint
+Видалити | Delete
+Вимк | Off
+Увімк | On
+Вираз | Expression
+морф-таргети | morph targets
+Висота | Height
+Висота камери | Camera height
+Висота сидіння | Seat height
+опускання тазу | pelvis drop
+Висота стелі | Ceiling height
+Висота цілі | Target height
+Висота центру | Centre height
+підставка | base
+Витримка | Shutter
+Відбиття | Reflections
+відскоки променя | ray bounces
+Відстань до моделі | Distance to model
+ГРІП | DOF
+Глибина | Depth
+Глянцевий чорний | Gloss black
+глянцевий чорний | gloss black
+Голова повертається до обʼєктива в межах руху шиї | The head turns toward the lens within the neck's range
+Голова і погляд | Head and gaze
+Дальня межа | Far limit
+Дерево | Wood
+дерево | wood
+Дим / haze | Smoke / haze
+До моделі | To model
+Додай призму, щоб отримати веселкові відблиски й «примару» сцени по краю кадру | Add a prism to get rainbow flares and a "ghost" of the scene along the frame edge
+Дублювати | Duplicate
+Діафрагма | Aperture
+Екв. FF | FF equiv.
+Експозиція фізична: сіра карта 18% під | Physical exposure: an 18% grey card under
+лк дає середній тон. Коефіцієнт k | lx gives middle grey. Constant k
+Експозиція | Exposure
+Жіночий | Female
+За позою | By pose
+Знімок · Shot | Shot
+Зріст | Height
+Кадр і позиція | Framing and position
+Камера і обʼєктив | Camera and lens
+Камера | Camera
+Колір стелі | Ceiling colour
+Колір стін | Wall colour
+Колір цикло | Cyc colour
+Колір світла | Light colour
+Колір / матеріал | Colour / material
+Колір | Colour
+Кут навколо моделі | Angle around model
+Кут огляду | Field of view
+Кут ребра | Edge angle
+Кути суглобів переносяться на скелет моделі | Joint angles are retargeted to the model's skeleton
+Макс | Max
+Матеріал | Material
+Матеріали | Materials
+Модель | Model
+Навести на очі | Aim at the eyes
+Навести на торс | Aim at the torso
+Навколишнє світло | Ambient light
+Назва | Name
+Нахил до плеча | Tilt to shoulder
+Нахил голови | Head tilt
+Нахил | Tilt
+вниз | down
+Нейтральний сірий | Neutral grey
+нейтральний сірий | neutral grey
+Норма при | Normal at
+Обʼєктив | Lens
+Одяг | Clothing
+Оригінальні | Original
+Перекриття кадру | Frame coverage
+Поворот голови | Head turn
+Поворот навколо осі | Spin around axis
+Поворот у площині | In-plane rotation
+Поворот | Turn
+Поза | Pose
+Пози застосовуються до скелета зі стандартними іменами кісток (Mixamo, MPFB). Інакше модель стоїть у своїй позі, працює погляд і поворот | Poses apply to skeletons with standard bone names (Mixamo, MPFB). Otherwise the model keeps its own pose; gaze and turn still work
+Поставити | Place
+Пресет камери | Camera preset
+Призма перед обʼєктивом | Prism in front of the lens
+Приміщення | Room
+Підлога | Floor
+Радіус коуша | Cove radius
+Роздільна здатність | Resolution
+довша сторона | long side
+Розмиття за глибиною різкості рахується у фотореальному режимі Shot | Depth-of-field blur is rendered in photoreal Shot mode
+Світла шкіра | Fair skin
+Сенсор | Sensor
+Сила відблиску | Flare strength
+Скинути суглоб | Reset joint
+Скляна призма біля краю обʼєктива: віддзеркалює частину сцени в кадр і розкладає світло в спектр. Видно у видошукачі, виді з камери й знімках | A glass prism at the edge of the lens reflects part of the scene into the frame and splits light into a spectrum. Visible in the viewfinder, camera view and shots
+Смаглява шкіра | Olive skin
+Співвідношення сторін | Aspect ratio
+Стандарт | Standard
+Студія | Studio
+Суглоби | Joints
+Сірий | Grey
+Темна шкіра | Dark skin
+Темно-синій | Navy
+Темно-сірий | Dark grey
+Тепла шкіра | Warm skin
+Теплий | Warm
+Топ | Top
+У камеру | To camera
+Фокусна | Focal length
+зум | zoom
+Фокус | Focus
+Фінал | Final
+Циклорама | Cyclorama
+Червоний | Red
+Чернетка | Draft
+Чоловічий | Male
+Ширина | Width
+Якість | Quality
+під модель | to model
+своя | custom
+семплів | samples
+
+відбивач | reflector
+негативна заливка | negative fill
+PNG із прозорістю: прозоре й біле — світло, чорне — тінь | PNG with transparency: transparent and white — light, black — shadow
+Rigged, морфи | Rigged, morphs
+Клік — застосувати до вибраної моделі | Click to apply to the selected model
+Клік — додати, або перетягни у сцену | Click to add, or drag into the scene
+Встановлено | Fitted
+Бібліотека | Library
+БІБЛІОТЕКА | LIBRARY
+Мої гобо | My gobos
+Пози | Poses
+Імпульсні | Strobes
+Постійні | Continuous
+Вибери прилад у сцені | Select a head in the scene
+Не підходить до | Doesn't fit
+У рамці | In frame holder
+Клік — поставить оптичний спот | Click to fit an optical spot
+Потрібен оптичний спот або френель | Needs an optical spot or fresnel
+Дошка | Planks
+Етап | Stage
+З бічними стінами | With side walls
+З відбиттям | Reflective
+Зʼявиться в Етапі | Coming in Stage
+Задня стіна + коуш | Back wall + cove
+Клік — встановити на вибраний прилад | Click to fit on the selected head
+Клік — додати фільтр у рамку вибраного приладу. Фільтри комбінуються | Click to add the filter to the selected head's frame. Filters stack
+Манекен жіночий | Female mannequin
+Манекен чоловічий | Male mannequin
+Матова | Matte
+На стійках, з викотом | On stands, with sweep
+Насадки | Modifiers
+Паперовий фон | Paper backdrop
+Перетягни картку у вʼюпорт або клікни, щоб додати | Drag a card into the viewport or click to add
+Пошук | Search
+Процедурне гобо | Procedural gobo
+Своя модель | Your own model
+Свій PNG | Your PNG
+Світло | Light
+Стійки | Stands
+Фон | Background
+Фільтри | Filters
+
+дифузія | diffusion
+дефокус | defocus
+різко | sharp
+фіксована | fixed
+зелений | green
+пурпур | magenta
+без дифузії | no diffusion
+до | to
+Без гобо | No gobo
+Соло: світить лише цей прилад | Solo: only this head lights
+Інцидентно | Incident
+Ірисова діафрагма | Iris
+Анімація | Animation
+Без | None
+Без ефекту | No effect
+Без фільтрів. Можна поставити кілька поспіль: CTO + ND + дифузія тощо | No filters. You can stack several: CTO + ND + diffusion, etc.
+Блискавка | Lightning
+Важіль авто | Auto arm
+Верх | Top
+Виліт журавля | Boom reach
+Витримка коротша за синхронізацію | Shutter faster than sync
+Внутр. дифузор | Inner baffle
+Вогонь | Fire
+Вплив витримки | Shutter effect
+Втрати | Loss
+Відкидає тінь | Casts shadow
+Відстань | Distance
+по підлозі | along floor
+Відтінок | Hue
+Гобо найкраще видно з haze (Студія → Атмосфера). Обертання й масштаб застосовуються до малюнка, ножі й ірис — до рамки | Gobos show best with haze (Studio → Atmosphere). Rotation and scale apply to the pattern, shutters and iris to the frame
+Гобо проєктується оптичною насадкою або френелем / спотом | A gobo is projected by an optical attachment or a fresnel / spot
+Гобо | Gobo
+Група | Group
+Дефлектор | Deflector
+Дифузійна шкарпетка | Diffusion sock
+До цілі | To target
+Довжина важеля | Arm length
+Додати фільтр | Add filter
+Діапазон висоти | Height range
+Ефект | Effect
+Зняти | Remove
+Зовн. дифузор | Outer diffuser
+Зум голови | Head zoom
+Канал | Channel
+Колона | Column
+Кольорове скло | Coloured glass
+Колірна температура | Colour temperature
+Кут важеля | Arm angle
+Кут променя | Beam angle
+Ліво | Left
+Право | Right
+Низ | Bottom
+Масштаб | Scale
+На обличчя | At face
+На торс | At torso
+Напрям | Direction
+Насадка | Modifier
+Насиченість | Saturation
+Ножі | Shutters
+верх | top
+низ | bottom
+ліво | left
+право | right
+Освітл. (екв | Illum. (equiv
+Освітленість | Illuminance
+Позиція | Position
+Поліція | Police
+Поставити оптичний спот 85 мм | Fit an 85 mm optical spot
+Постійне світло: експозиція залежить від витримки. Імпульсне — лише від діафрагми, ISO і потужності | Continuous light: exposure depends on the shutter. Strobe only on aperture, ISO and power
+Потужність | Power
+Потік | Flux
+Прилад | Head
+Пульс | Pulse
+Підсумкові втрати | Total loss
+Пілотне світло | Modelling light
+Розмір джерела | Source size
+Свій гель | Custom gel
+Свій колір гелю | Custom gel colour
+Синхронізація | Sync
+Слідкувати за моделлю | Follow model
+Соло | Solo
+Соти для трубки в Live наближені (зменшують розсіювання світла по сцені) | Tube grids are approximated in Live (they reduce spill around the scene)
+Соти | Grid
+Стійка | Stand
+Тип | Type
+Тривалість | Duration
+Фокус проєкції | Projection focus
+Фокус ↔ дефокус | Focus ↔ defocus
+різкість краю | edge sharpness
+Фільтри й гелі | Filters and gels
+відкрита | open
+Юбка-прапор | Skirt flag
+Юбка | Skirt
+розмито | soft
+фокус | focus
+шторка затвора зрізає спалах, у кадрі темна смуга | the shutter curtain cuts the flash, a dark band in the frame
+так | yes
+
+Відбивач стає новим джерелом. Біле дає мʼяке світло, срібло й золото — спрямований блік у напрямку відбиття | The reflector becomes a new source. White gives soft light, silver and gold a directed kick along the reflection
+Негативна заливка: чорна площина поруч із моделлю «забирає» відбите світло, тіньовий бік стає глибшим | Negative fill: a black plane next to the model "takes away" bounced light, deepening the shadow side
+Прапор блокує світло і відкидає реальну тінь. Тіні від прапора дають прилади з тіньовою картою; мʼяку частину світла софтбоксів прапор послаблює, якщо закриває їх від моделі | A flag blocks light and casts a real shadow. Flag shadows come from heads with a shadow map; the flag also dims softbox light when it hides them from the model
+Рама дифузії, освітлена ззаду, стає новим мʼяким джерелом. Його розмір — освітлена пляма тканини | A diffusion frame lit from behind becomes a new soft source. Its size is the lit patch of fabric
+Нормаль — бісектриса між напрямом на найсильніший прилад і на модель | Normal is the bisector between the directions to the strongest head and to the model
+Від приладу | From head
+Відбити на модель | Bounce onto model
+Відносно ключа | Relative to key
+Лицем до моделі | Face the model
+На лицьовий бік не падає світло. Розверни відбивач до приладу або натисни «Відбити на модель» | No light hits the front side. Turn the reflector toward a head or press "Bounce onto model"
+На модель | At model
+Падає ззаду | Hits from behind
+Падає на панель | Hits the panel
+Панель | Panel
+Поверхня | Surface
+рискання | yaw
+Позиція і поворот | Position and rotation
+Пропускання | Transmission
+Рама і тканина | Frame and fabric
+Скрім працює, коли прилад світить у нього ззаду (з боку, протилежного стрілці) | A scrim works when a head shines into it from behind (opposite the arrow)
+Тканина | Fabric
+
+Наведи на схему, щоб прочитати, як вона працює | Hover a setup to read how it works
+ПРЕСЕТИ СВІТЛА | LIGHTING PRESETS
+Пресет | Preset
+Прилади, прапори й відбивачі замінюються, модель і камера лишаються. Експозиція підбирається за експонометром. Ctrl+Z — повернути | Heads, flags and reflectors are replaced; model and camera stay. Exposure is set by the light meter. Ctrl+Z to undo
+Схеми одним кліком | One-click setups
+
+Відбите світло | Bounced light
+Вигин | Bend
+увігнуте | concave
+опукле | convex
+Відбиття за законом | Reflection by
+Пласке дзеркало дає чітку пляму своєї форми, деформована плівка — сітку каустик. Точні каустики — у режимі Shot | A flat mirror gives a crisp patch of its own shape, a warped film a web of caustics. Exact caustics are in Shot mode
+етап | stage
+Зелене скло | Green glass
+Зімʼятість | Crumple
+Нерухома | Still
+Падає на поверхню | Hits the surface
+Плівка рухається | Film moves
+Прозоре | Clear
+Пучок | Beam
+Розсіювання | Scatter
+Рідке дзеркало | Liquid mirror
+Синє | Blue
+Склянка збирає світло найсильнішого приладу в каустичну пляму позаду себе | The glass focuses the strongest head into a caustic patch behind it
+Темне дерево | Dark wood
+Хвиля | Wave
+Частота хвилі | Wave frequency
+Яскравість відбиття | Reflection brightness
+Для сидячих поз модель ставиться над предметом | For seated poses the model is placed on the object
+
+Групи як на пульті: клік — вимкнути/увімкнути групу | Groups like on a console: click to turn a group off/on
+Заблокувати | Lock
+Розблокувати | Unlock
+Показати | Show
+Сховати | Hide
+Соло увімкнено — клік, щоб вимкнути | Solo on — click to turn off
+цикло | cyc
+Сцена | Scene
+Тіні в Live — для | Live shadows for the
+найсильніших приладів, решта без тіней | strongest heads, the rest without shadows
+
+Сетап імпортовано. Моделі .glb треба завантажити заново | Setup imported. .glb models need to be loaded again
+Закрити | Close
+Файл сцени .json — для іншого компʼютера чи асистента | Scene file .json — for another computer or an assistant
+Імпорт JSON | Import JSON
+Експорт JSON | Export JSON
+Без назви | Untitled
+Відкрити | Open
+Відкрито | Opened
+Зберегти | Save
+Збережені схеми | Saved setups
+Не вдалося прочитати файл | Could not read the file
+Поточна сцена і так зберігається автоматично. Тут — окремі копії, до яких можна повернутись | The current scene is saved automatically anyway. Here are separate copies you can come back to
+СЕТАПИ | SETUPS
+Сетап | Setup
+Ще немає збережених сетапів | No saved setups yet
+імпортовано | imported
+
+Будую сцену для трасування | Building the scene for tracing
+Відбиття, мʼякі тіні від площі джерел, світло крізь дифузію, глибина різкості | Reflections, soft area shadows, light through diffusion, depth of field
+Досить, зберегти | Enough, save
+Перші семпли | First samples
+Помилка | Error
+ще | left
+Пляма на стіні за 2 м | Spot on a wall at 2 m
+
+Згорнути | Collapse
+Згорнути мінікадр | Collapse mini frame
+Показати мінікадр | Show mini frame
+Налаштування камери | Camera settings
+Розгорнути | Expand
+ЧЕРЕЗ ВИДОШУКАЧ | THROUGH THE VIEWFINDER
+Свій колір | Custom colour
+Заповнення | Fill
+Волосся | Hair
+Фон зліва | Background left
+Фон справа | Background right
+Контур лівий | Rim left
+Контур правий | Rim right
+Стрип лівий | Strip left
+Стрип правий | Strip right
+Верхнє | Top
+Нижнє | Bottom
+Сонце | Sun
+з | with
+й | and
+і | and
+та | and
+чи | or
+у | in
+в | in
+на | on
+`

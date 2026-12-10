@@ -18,6 +18,7 @@ import { focusSelected } from './three/focus'
 import { useUI } from './store/ui'
 import { useTools } from './store/tools'
 import { saveCurrent } from './lib/setups'
+import { applyLang } from './i18n/translate'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
@@ -30,6 +31,9 @@ export default function App() {
   const [presentation, setPresentation] = useState(false)
 
   const shot = useCallback(() => takeShot(() => setFlash((f) => f + 1)), [])
+
+  const lang = useTools((s) => s.lang)
+  useEffect(() => applyLang(lang), [lang])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

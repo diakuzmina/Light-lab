@@ -1,3 +1,4 @@
+import { getLang } from '../i18n/translate'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { temporal } from 'zundo'
@@ -482,7 +483,7 @@ const initial = () => {
   key.name = 'Ключ'
   key.modifierId = 'sb-90'
   return {
-    setupName: 'Новий сетап',
+    setupName: getLang() === 'en' ? 'New setup' : 'Новий сетап',
     studio: defaultStudio(),
     models: [defaultModel()],
     camera: defaultCamera(),
@@ -796,7 +797,7 @@ export const useScene = create<SceneState>()(
               models = s.models.map((m) => (m.id === model.id ? { ...m, rotationY: Math.round(camYaw + r.modelTurn!) } : m))
             }
             set({
-              setupName: pr.name.uk,
+              setupName: pr.name[getLang()],
               models,
               lights: r.lights.map((l) => clampToStand(l, s.studio.roomHeight)),
               panels: r.panels,

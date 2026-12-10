@@ -6,6 +6,7 @@ import { getFixture } from '../data/fixtures'
 import { getPanel, SURFACES } from '../data/panels'
 import { BODY_PRESETS } from '../data/camera'
 import { drawDiagram, MONO, SERIF, SANS, cameraLines, colorText, lightName, lightDistance, modifierText, powerText } from './diagram'
+import { getLang } from '../i18n/translate'
 import { loadImage, makeCanvas, BRAND } from './export'
 
 const C = {
@@ -63,7 +64,7 @@ export async function renderSheet(setup: SetupSnapshot, shot: Shot | null) {
   ctx.textBaseline = 'top'
   ctx.fillText(setup.setupName || 'Без назви', M, M + u * 3)
   text(BRAND.toUpperCase(), W - M, M, u * 1.5, { c: C.text3, align: 'right', ls: u * 0.4 })
-  text(date.toLocaleDateString('uk-UA', { day: '2-digit', month: 'long', year: 'numeric' }), W - M, M + u * 3.4, u * 1.5, { c: C.text2, align: 'right' })
+  text(date.toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'uk-UA', { day: '2-digit', month: 'long', year: 'numeric' }), W - M, M + u * 3.4, u * 1.5, { c: C.text2, align: 'right' })
   if (shot) {
     const tag = shot.kind === 'shot' ? `PATH TRACING · ${shot.samples ?? '—'} SPP` : 'LIVE (РАСТР)'
     text(`${shot.label ? shot.label.toUpperCase() + ' · ' : ''}${tag}${shot.width ? ` · ${shot.width}×${shot.height}` : ''}`, W - M, M + u * 6.2, u * 1.35, { c: C.text3, align: 'right' })
