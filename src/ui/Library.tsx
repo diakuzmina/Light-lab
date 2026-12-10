@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
 import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
 import { FILTERS, FILTER_GROUPS, getFilter } from '../data/filters'
@@ -8,6 +8,7 @@ import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
 import { PROPS, getProp } from '../data/props'
 import { saveAsset } from '../three/glb'
+import { PEOPLE, peopleAvailable } from '../data/people'
 import { useKit, activeKit } from '../store/kit'
 import { useUI } from '../store/ui'
 
@@ -159,6 +160,14 @@ function modGroup(k: ModKind) {
 
 function useItems(tab: string): Item[] {
   const st = useScene()
+  const [havePeople, setHavePeople] = useState(false)
+  useEffect(() => {
+    let live = true
+    peopleAvailable().then((ok) => live && setHavePeople(ok))
+    return () => {
+      live = false
+    }
+  }, [])
   const setFloor = (f: FloorType) => () => st.updateStudio({ floor: f })
   switch (tab) {
     case 'light':
@@ -175,6 +184,15 @@ function useItems(tab: string): Item[] {
       return [
         { id: 'mf', name: 'Манекен жіночий', meta: '1.70 м · нейтральний сірий', icon: ICONS.female, drag: 'mannequin-f', action: () => st.addModel('female') },
         { id: 'mm', name: 'Манекен чоловічий', meta: '1.82 м · нейтральний сірий', icon: ICONS.male, drag: 'mannequin-m', action: () => st.addModel('male') },
+        ...(havePeople ? PEOPLE : []).map((p) => ({
+          id: 'rp-' + p.id,
+          name: p.name,
+          meta: p.meta,
+          icon: p.female ? ICONS.female : ICONS.male,
+          drag: 'person:' + p.id,
+          action: () => st.addGlbModel('builtin:' + p.id, p.name, undefined, p.height),
+          group: 'Реалістичні люди',
+        })),
         { id: 'glb', name: 'Своя модель .glb / .gltf', meta: 'Rigged, морфи, Draco/KTX2', icon: ICONS.generic, action: () => document.getElementById('glb-input')?.click() },
         ...POSES.map((p) => ({
           id: 'pose-' + p.id,

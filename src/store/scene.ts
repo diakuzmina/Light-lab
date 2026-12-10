@@ -278,7 +278,7 @@ export interface SceneState {
   updateCamera: (p: Partial<PhysCamera>) => void
   addModel: (variant: ModelItem['variant'], position?: Vec3) => void
   updateModel: (id: string, p: Partial<ModelItem>) => void
-  addGlbModel: (assetId: string, name: string, position?: Vec3) => void
+  addGlbModel: (assetId: string, name: string, position?: Vec3, height?: number) => void
   setPose: (id: string, poseId: string) => void
   updateJoint: (id: string, joint: JointId, e: Euler3) => void
   addProp: (type: PropType, position?: Vec3) => void
@@ -605,8 +605,8 @@ export const useScene = create<SceneState>()(
           setSetupName: (setupName) => set({ setupName }),
           updateStudio: (p) => set((s) => ({ studio: { ...s.studio, ...p } })),
           updateCamera: (p) => set((s) => ({ camera: { ...s.camera, ...p } })),
-          addGlbModel: (assetId, name, position = [0.8, 0, 0]) => {
-            const m: ModelItem = { ...defaultModel(), id: 'model-' + uid(), kind: 'glb', assetId, name, position, glbMaterial: 'original', morphs: {} }
+          addGlbModel: (assetId, name, position = [0.8, 0, 0], height) => {
+            const m: ModelItem = { ...defaultModel(), id: 'model-' + uid(), kind: 'glb', assetId, name, position, glbMaterial: 'original', morphs: {}, ...(height ? { height } : {}) }
             set((s) => ({ models: [...s.models, m], selection: { type: 'model', id: m.id } }))
           },
           setPose: (id, poseId) => {

@@ -63,8 +63,12 @@ const cache = new Map<string, Promise<GLTF>>()
 function loadGltf(id: string, gl: THREE.WebGLRenderer) {
   let p = cache.get(id)
   if (!p) {
-    p = loadAsset(id).then(async (blob) => {
-      if (!blob) throw new Error('Файл моделі не знайдено в сховищі браузера')
+    // вбудовані моделі людей лежать на сайті: builtin:<імʼя> → models/people/<імʼя>.glb
+    const src = id.startsWith('builtin:')
+      ? fetch(import.meta.env.BASE_URL + 'models/people/' + id.slice(8) + '.glb').then((r) => (r.ok ? r.blob() : null))
+      : loadAsset(id)
+    p = src.then(async (blob) => {
+      if (!blob) throw new Error('Файл моделі не знайдено')
       const url = URL.createObjectURL(blob)
       try {
         return await (await getLoader(gl)).loadAsync(url)
@@ -90,7 +94,7 @@ export function useGlbMorphs(assetId?: string) {
 /* ───────── Відповідність кісток ───────── */
 
 const BONE_PATTERNS: [JointId, RegExp][] = [
-  ['pelvis', /^(mixamorig\d*[:_]?)?(hips|pelvis|root_?hips?)$/i],
+  ['pelvis', /^(mixamorig\d*[:_]?)?(hips?|pelvis|root_?hips?)$/i],
   ['spine', /^(mixamorig\d*[:_]?)?(spine0?2|spine_?02|chest|upperchest|spine1)$/i],
   ['neck', /^(mixamorig\d*[:_]?)?neck(0?1)?$/i],
   ['head', /^(mixamorig\d*[:_]?)?head$/i],
@@ -100,10 +104,10 @@ const BONE_PATTERNS: [JointId, RegExp][] = [
   ['elbowR', /^(mixamorig\d*[:_]?)?(right_?(forearm|lowerarm)|(fore|lower)arm[._]?r|r_?forearm)$/i],
   ['wristL', /^(mixamorig\d*[:_]?)?(left_?hand|hand[._]?l|l_?hand)$/i],
   ['wristR', /^(mixamorig\d*[:_]?)?(right_?hand|hand[._]?r|r_?hand)$/i],
-  ['hipL', /^(mixamorig\d*[:_]?)?(left_?(upleg|thigh|upperleg)|thigh[._]?l|l_?thigh)$/i],
-  ['hipR', /^(mixamorig\d*[:_]?)?(right_?(upleg|thigh|upperleg)|thigh[._]?r|r_?thigh)$/i],
-  ['kneeL', /^(mixamorig\d*[:_]?)?(left_?(leg|shin|calf|lowerleg)|(shin|calf)[._]?l|l_?calf)$/i],
-  ['kneeR', /^(mixamorig\d*[:_]?)?(right_?(leg|shin|calf|lowerleg)|(shin|calf)[._]?r|r_?calf)$/i],
+  ['hipL', /^(mixamorig\d*[:_]?)?(left_?(upleg|thigh|upperleg)|(thigh|upperleg)[._]?l|l_?thigh)$/i],
+  ['hipR', /^(mixamorig\d*[:_]?)?(right_?(upleg|thigh|upperleg)|(thigh|upperleg)[._]?r|r_?thigh)$/i],
+  ['kneeL', /^(mixamorig\d*[:_]?)?(left_?(leg|shin|calf|lowerleg)|(shin|calf|lowerleg)[._]?l|l_?calf)$/i],
+  ['kneeR', /^(mixamorig\d*[:_]?)?(right_?(leg|shin|calf|lowerleg)|(shin|calf|lowerleg)[._]?r|r_?calf)$/i],
   ['ankleL', /^(mixamorig\d*[:_]?)?(left_?foot|foot[._]?l|l_?foot)$/i],
   ['ankleR', /^(mixamorig\d*[:_]?)?(right_?foot|foot[._]?r|r_?foot)$/i],
 ]

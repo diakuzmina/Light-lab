@@ -14,6 +14,7 @@ import { computeEmission } from '../lib/lightPhysics'
 import { PhysicalCamera } from './PhysicalCamera'
 import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
+import { PEOPLE } from '../data/people'
 import { saveSceneShot } from '../ui/capture'
 import { DirectDrag } from './DirectDrag'
 import { Gizmo, JointGizmo } from './Gizmo'
@@ -228,6 +229,10 @@ export function Viewport() {
     if (kind === 'mannequin-f') st.addModel('female', p)
     if (kind === 'mannequin-m') st.addModel('male', p)
     if (kind.startsWith('panel:')) st.addPanel(kind.slice(6), p)
+    if (kind.startsWith('person:')) {
+      const person = PEOPLE.find((x) => x.id === kind.slice(7))
+      if (person) st.addGlbModel('builtin:' + person.id, person.name, p, person.height)
+    }
     if (kind.startsWith('prop:')) st.addProp(kind.slice(5) as PropType, p)
     if (kind.startsWith('pose:')) {
       const m = st.selection && (st.selection.type === 'model' || st.selection.type === 'joint') ? st.selection.id : st.models[0]?.id

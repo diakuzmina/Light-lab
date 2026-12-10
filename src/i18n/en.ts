@@ -969,4 +969,12 @@ Rigged, морфи | Rigged, morphs
 Кадр майже чорний: світла замало для цієї експозиції. Відкрий діафрагму, підніми ISO або потужність | The frame is almost black: not enough light for this exposure. Open the aperture, raise ISO or power
 Точні каустики — у режимі «Фото» | Exact caustics are in «Photo» mode
 вимк | off
+Реалістичні люди | Realistic people
+Жінка · жакет | Woman · jacket
+Жінка · блуза | Woman · blouse
+Чоловік · жилет | Man · waistcoat
+1.70 м · 3D-скан · пози | 1.70 m · 3D scan · poses
+1.72 м · 3D-скан · пози | 1.72 m · 3D scan · poses
+1.86 м · 3D-скан · пози | 1.86 m · 3D scan · poses
+Файл моделі не знайдено | Model file not found
 `
