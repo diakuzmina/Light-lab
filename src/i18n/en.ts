@@ -1033,4 +1033,42 @@ HMI 4 кВт | HMI 4 kW
 Практичне світло: лампа Едісона | Practical: Edison bulb
 Практичне світло: свічка | Practical: candle
 Кільцева лампа 30 см | Ring light 30 cm
+Приміщення: готові | Rooms: presets
+Кімната | Room
+— власне налаштування — | — custom —
+Оберіть кімнату — студію, лофт з вікнами чи квартиру. Далі все можна підлаштувати нижче. | Pick a room — a studio, a loft with windows or an apartment. Then fine-tune everything below.
+Є циклорама | With cyclorama
+Без циклорами | No cyclorama
+Вікна й денне світло | Windows and daylight
+Ліва стіна | Left wall
+Права стіна | Right wall
+Задня стіна | Back wall
+Передня стіна | Front wall
+Прибрати вікно | Remove window
+Положення вздовж стіни | Position along the wall
+Підвіконня | Sill
+Додати вікно | Add window
+Яскравість неба | Sky brightness
+Колір денного світла | Daylight colour
+Вікно світить як велика м'яка панель. ~1000 кд/м² — похмуро, ~3000 — світлий день, 10 000+ — сонячне небо. 5500–6500 K — день, 8000+ K — тінь, синє небо. | A window glows like a big soft panel. ~1000 cd/m² — overcast, ~3000 — bright day, 10,000+ — sunny sky. 5500–6500 K — daylight, 8000+ K — open shade, blue sky.
+Циклорама може затуляти вікна — для лофту чи квартири вимкніть її вище. | The cyclorama can block the windows — switch it off above for a loft or apartment.
+Кімнати | Rooms
+Циклорама, підлога, фон | Cyclorama, floor, backdrop
+Студія з циклорамою | Studio with cyclorama
+Мала студія | Small studio
+Великий павільйон | Large sound stage
+Чорний павільйон | Black stage
+Білий лофт з вікнами | White loft with windows
+Бетонний лофт | Concrete loft
+Кімната в квартирі | Apartment room
+Темна кімната, вузьке вікно | Dark room, narrow window
+Зала з високими вікнами | Hall with tall windows
+біла цикло | white cyc
+без цикло, чорні стіни | no cyc, black walls
+три вікна, денне світло | three windows, daylight
+великі вікна, бетон | large windows, concrete
+вікно збоку | side window
+сіро-сині стіни | grey-blue walls
+вікна в задній стіні | windows in the back wall
+Кімната без цикло | Room without cyc
 `

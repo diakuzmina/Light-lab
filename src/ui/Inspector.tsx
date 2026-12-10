@@ -1,4 +1,5 @@
-import { useScene, CYC_COLORS, lightLabel, panelLabel, propLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
+import { ROOMS } from '../data/rooms'
+import { useScene, CYC_COLORS, type StudioWindow, lightLabel, panelLabel, propLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
 import { ASPECTS, BODY_PRESETS, ISOS, LENSES, LENS_GROUPS, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter, getBody, lensApertures, lensMaxAperture, lensMountsFor } from '../data/camera'
 import { depthOfField, equivFocal, ev100, exposureScale, horizontalFov, luxForExposure, verticalFov } from '../lib/optics'
 import { LightInspector } from './LightInspector'
@@ -30,11 +31,40 @@ function fromPolar(target: Vec3, dist: number, azDeg: number, y: number): Vec3 {
 function StudioInspector() {
   const st = useScene((s) => s.studio)
   const up = useScene((s) => s.updateStudio)
+  const applyRoom = useScene((s) => s.applyRoom)
+  const cycOn = st.cyc !== false
+  const wins = st.windows ?? []
+  const span = (w: StudioWindow) => Math.max(0.2, (w.wall === 'left' || w.wall === 'right' ? st.roomDepth : st.roomWidth) - w.width - 0.2)
+  const setWin = (i: number, p: Partial<StudioWindow>) => up({ windows: wins.map((w, j) => (j === i ? { ...w, ...p } : w)), roomId: undefined })
   return (
     <>
       <div className="section">
+        <SectionHead fr="FR.00" title="Приміщення: готові" />
+        <div className="rows">
+          <Field label="Кімната">
+            <Select
+              value={st.roomId ?? ''}
+              onChange={(v) => v && applyRoom(v)}
+              options={[{ id: '', label: '— власне налаштування —' }, ...ROOMS.map((r) => ({ id: r.id, label: r.name }))]}
+            />
+          </Field>
+          <p className="note">{ROOMS.find((r) => r.id === st.roomId)?.meta ?? 'Оберіть кімнату — студію, лофт з вікнами чи квартиру. Далі все можна підлаштувати нижче.'}</p>
+        </div>
+      </div>
+      <div className="section">
         <SectionHead fr="FR.01" title="Циклорама" />
         <div className="rows">
+          <Segmented
+            full
+            value={cycOn ? 'on' : 'off'}
+            onChange={(v) => up(v === 'on' ? { cyc: true, roomWidth: Math.max(st.roomWidth, st.cycWidth + 1), roomDepth: Math.max(st.roomDepth, st.cycDepth + 2), roomHeight: Math.max(st.roomHeight, st.cycHeight + 0.3) } : { cyc: false })}
+            options={[
+              { id: 'on', label: 'Є циклорама' },
+              { id: 'off', label: 'Без циклорами' },
+            ]}
+          />
+          {cycOn && (
+            <>
           <Segmented
             full
             value={st.cycShape}
@@ -55,6 +85,8 @@ function StudioInspector() {
           <Field label="Колір">
             <Swatches value={st.cycColor} options={CYC_COLORS} onChange={(hex) => up({ cycColor: hex })} />
           </Field>
+            </>
+          )}
           <Field label="Підлога">
             <Select
               value={st.floor}
@@ -73,10 +105,10 @@ function StudioInspector() {
         <SectionHead fr="FR.02" title="Приміщення" />
         <div className="rows">
           <div className="row2">
-            <Slider label="Ширина" value={st.roomWidth} min={8} max={30} step={0.5} digits={1} unit="м" onChange={(v) => up({ roomWidth: Math.max(v, st.cycWidth + 1) })} />
-            <Slider label="Глибина" value={st.roomDepth} min={8} max={30} step={0.5} digits={1} unit="м" onChange={(v) => up({ roomDepth: Math.max(v, st.cycDepth + 2) })} />
+            <Slider label="Ширина" value={st.roomWidth} min={cycOn ? 8 : 3} max={30} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomWidth: cycOn ? Math.max(v, st.cycWidth + 1) : v, roomId: undefined })} />
+            <Slider label="Глибина" value={st.roomDepth} min={cycOn ? 8 : 3} max={30} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomDepth: cycOn ? Math.max(v, st.cycDepth + 2) : v, roomId: undefined })} />
           </div>
-          <Slider label="Висота стелі" value={st.roomHeight} min={3} max={10} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomHeight: Math.max(v, st.cycHeight + 0.3) })} />
+          <Slider label="Висота стелі" value={st.roomHeight} min={cycOn ? 3 : 2.3} max={10} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomHeight: cycOn ? Math.max(v, st.cycHeight + 0.3) : v, roomId: undefined })} />
           <Field label="Колір стін">
             <Swatches value={st.wallColor} options={WALL_COLORS} onChange={(hex) => up({ wallColor: hex })} />
           </Field>
@@ -96,7 +128,61 @@ function StudioInspector() {
         </div>
       </div>
       <div className="section">
-        <SectionHead fr="FR.03" title="Атмосфера" />
+        <SectionHead fr="FR.03" title="Вікна й денне світло" />
+        <div className="rows">
+          {wins.map((w, i) => (
+            <div key={i} className="rows" style={{ borderTop: i ? '1px solid var(--line)' : undefined, paddingTop: i ? 8 : 0 }}>
+              <Field label={`Вікно ${i + 1}`}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <Select
+                    value={w.wall}
+                    onChange={(v) => setWin(i, { wall: v })}
+                    options={[
+                      { id: 'left', label: 'Ліва стіна' },
+                      { id: 'right', label: 'Права стіна' },
+                      { id: 'back', label: 'Задня стіна' },
+                      { id: 'front', label: 'Передня стіна' },
+                    ]}
+                  />
+                  <button className="btn ghost" title="Прибрати вікно" onClick={() => up({ windows: wins.filter((_, j) => j !== i), roomId: undefined })}>
+                    ×
+                  </button>
+                </div>
+              </Field>
+              <Slider label="Положення вздовж стіни" value={w.pos} min={-span(w) / 2} max={span(w) / 2} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { pos: v })} />
+              <div className="row2">
+                <Slider label="Ширина" value={w.width} min={0.4} max={4} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { width: v })} />
+                <Slider label="Висота" value={w.height} min={0.4} max={Math.max(0.5, st.roomHeight - w.sill - 0.05)} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { height: v })} />
+              </div>
+              <Slider label="Підвіконня" value={w.sill} min={0} max={Math.max(0.1, st.roomHeight - w.height - 0.05)} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { sill: v })} />
+            </div>
+          ))}
+          <button
+            className="btn ghost"
+            onClick={() => up({ cyc: wins.length ? st.cyc : false, windows: [...wins, { wall: 'left', pos: 0, width: 1.4, height: Math.min(2, st.roomHeight - 1), sill: 0.8 }], daylight: st.daylight ?? 2500, daylightK: st.daylightK ?? 6000, roomId: undefined })}
+          >
+            + Додати вікно
+          </button>
+          {wins.length > 0 && (
+            <>
+              <Slider
+                label="Яскравість неба"
+                value={Math.log10(st.daylight ?? 2500)}
+                min={2}
+                max={4.3}
+                step={0.01}
+                format={() => `${Math.round(st.daylight ?? 2500)} кд/м²`}
+                onChange={(v) => up({ daylight: Math.round(Math.pow(10, v)) })}
+              />
+              <Slider label="Колір денного світла" value={st.daylightK ?? 6000} min={3500} max={10000} step={100} digits={0} unit="K" onChange={(v) => up({ daylightK: v })} />
+              <p className="note">Вікно світить як велика м'яка панель. ~1000 кд/м² — похмуро, ~3000 — світлий день, 10 000+ — сонячне небо. 5500–6500 K — день, 8000+ K — тінь, синє небо.</p>
+            </>
+          )}
+          {wins.length > 0 && cycOn && <p className="note">Циклорама може затуляти вікна — для лофту чи квартири вимкніть її вище.</p>}
+        </div>
+      </div>
+      <div className="section">
+        <SectionHead fr="FR.04" title="Атмосфера" />
         <div className="rows">
           <Slider label="Дим / haze" value={st.haze * 100} min={0} max={100} step={1} digits={0} unit="%" accent onChange={(v) => up({ haze: v / 100 })} />
           <p className="note">Haze робить видимими промені спотів, гобо й тіні в повітрі та трохи «піднімає» тіні в кадрі. Найкраще видно з контровим світлом проти камери.</p>

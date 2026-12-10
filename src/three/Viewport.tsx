@@ -5,7 +5,8 @@ import { OrbitControls, OrthographicCamera, PerformanceMonitor, PerspectiveCamer
 import { useScene, isLightActive, type Selection } from '../store/scene'
 import type { PropType } from '../data/props'
 import { aspectValue, verticalFov } from '../lib/optics'
-import { Studio, CYC_Z_BACK } from './Studio'
+import { Studio } from './Studio'
+import { roomCenterZ } from '../lib/room'
 import { Mannequin } from './Mannequin'
 import { GlbModel } from './glb'
 import { Prop } from './Prop'
@@ -158,8 +159,9 @@ function Cameras() {
   const view = useScene((s) => s.view)
   const roomW = useScene((s) => s.studio.roomWidth)
   const roomD = useScene((s) => s.studio.roomDepth)
+  const cycOn = useScene((s) => s.studio.cyc !== false)
   const size = useThree((s) => s.size)
-  const zc = CYC_Z_BACK + roomD / 2 - 1
+  const zc = roomCenterZ({ roomDepth: roomD, cyc: cycOn })
   const topZoom = Math.min(size.width / roomW, size.height / roomD) * 0.92
   return (
     <>

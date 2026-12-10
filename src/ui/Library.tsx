@@ -1,3 +1,4 @@
+import { ROOMS, type RoomPreset } from '../data/rooms'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
 import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
@@ -26,6 +27,34 @@ type Item = {
 }
 
 const svg = (d: ReactNode) => <svg viewBox="0 0 40 40">{d}</svg>
+
+/** План кімнати: стіни, вікна (блакитні), циклорама. */
+function roomIcon(r: RoomPreset) {
+  const st = r.studio
+  const W = st.roomWidth ?? 14
+  const D = st.roomDepth ?? 12
+  const k = 28 / Math.max(W, D)
+  const w = W * k
+  const d = D * k
+  const x0 = 20 - w / 2
+  const y0 = 20 - d / 2
+  return (
+    <svg viewBox="0 0 40 40">
+      <rect x={x0} y={y0} width={w} height={d} style={{ fill: st.wallColor ?? '#3a3a3a', fillOpacity: 0.35, stroke: 'rgba(239,232,218,.55)' }} />
+      {st.cyc !== false && <path d={`M${20 - ((st.cycWidth ?? 8) * k) / 2} ${y0 + 2}h${(st.cycWidth ?? 8) * k}`} style={{ stroke: '#f2f1ee', strokeWidth: 2 }} />}
+      {(st.windows ?? []).map((wn, i) => {
+        const a = wn.pos * k
+        const L = wn.width * k
+        const [x1, y1, x2, y2] =
+          wn.wall === 'left' ? [x0, 20 + a - L / 2, x0, 20 + a + L / 2]
+          : wn.wall === 'right' ? [x0 + w, 20 + a - L / 2, x0 + w, 20 + a + L / 2]
+          : wn.wall === 'back' ? [20 + a - L / 2, y0, 20 + a + L / 2, y0]
+          : [20 + a - L / 2, y0 + d, 20 + a + L / 2, y0 + d]
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} style={{ stroke: '#9cc7ff', strokeWidth: 2.4 }} />
+      })}
+    </svg>
+  )
+}
 
 const ICONS = {
   softbox: svg(
@@ -217,6 +246,15 @@ function useItems(tab: string): Item[] {
       ]
     case 'background':
       return [
+        ...ROOMS.map((r) => ({
+          id: 'room-' + r.id,
+          name: r.name,
+          meta: r.meta,
+          icon: roomIcon(r),
+          action: () => st.applyRoom(r.id),
+          active: st.studio.roomId === r.id,
+          group: 'Кімнати',
+        })),
         { id: 'cycL', name: 'Циклорама L', meta: 'Задня стіна + коуш', icon: ICONS.cyc, action: () => st.updateStudio({ cycShape: 'L' }) },
         { id: 'cycU', name: 'Циклорама U', meta: 'З бічними стінами', icon: ICONS.cycU, action: () => st.updateStudio({ cycShape: 'U' }) },
         ...CYC_COLORS.map((c) => ({
@@ -237,7 +275,7 @@ function useItems(tab: string): Item[] {
         { id: 'vflatw', name: 'V-flat білий', meta: '1.2 × 2.4 м · відбивач', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-white')!), drag: 'panel:vflat-white', action: () => st.addPanel('vflat-white') },
         { id: 'vflatb', name: 'V-flat чорний', meta: '1.2 × 2.4 м · негативна заливка', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-black')!), drag: 'panel:vflat-black', action: () => st.addPanel('vflat-black') },
         { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійках, з викотом', icon: ICONS.cyc, drag: 'prop:paper', action: () => st.addProp('paper', [0, 0, -1.2]) },
-      ]
+      ].map((it) => ({ group: 'Циклорама, підлога, фон', ...it }))
     case 'modifiers': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
       const order = ['Софтбокси', 'Тарілки', 'Парасолі й параболи', 'Жорстке світло', 'Інше']

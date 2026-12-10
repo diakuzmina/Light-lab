@@ -8,7 +8,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { createDevelopPass, createLdrTarget } from '../develop'
 import { hideEditorObjects, rig } from '../editorObjects'
 import type { FrameData } from '../frameBus'
-import { CYC_Z_BACK } from '../Studio'
+import { roomCenterZ } from '../../lib/room'
 
 /**
  * Режим Shot: фотореалістичний кадр через path tracing (three-gpu-pathtracer, WebGL).
@@ -236,7 +236,7 @@ function prepareScene(scene: THREE.Scene) {
       if (haze <= 0.001) return
       const s = st.studio
       const box = new THREE.Mesh(new THREE.BoxGeometry(s.roomWidth - 0.1, s.roomHeight - 0.1, s.roomDepth - 0.1), new Fog({ color: '#ffffff', density: 0.2 * haze * haze, scatterAnisotropy: 0.55 }))
-      box.position.set(0, s.roomHeight / 2, roomCenterZ(s.roomDepth))
+      box.position.set(0, s.roomHeight / 2, roomCenterZ(s))
       box.updateMatrixWorld()
       scene.add(box)
       added.push(box)
@@ -252,7 +252,6 @@ function prepareScene(scene: THREE.Scene) {
   }
 }
 
-const roomCenterZ = (depth: number) => CYC_Z_BACK + depth / 2 - 1
 
 /* ───────── Сесія ───────── */
 

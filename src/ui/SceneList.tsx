@@ -1,3 +1,4 @@
+import { ROOMS } from '../data/rooms'
 import { useScene, isLightActive, lightLabel, panelLabel, propLabel, type Selection } from '../store/scene'
 import { getProp } from '../data/props'
 import { getPanel } from '../data/panels'
@@ -31,7 +32,7 @@ export function SceneList() {
   const shadowCasters = s.lights.filter((l) => l.castShadow && isLightActive(l, s)).length
 
   const rows: Row[] = [
-    { key: 'studio', sel: { type: 'studio' }, name: `Студія · цикло ${s.studio.cycShape}`, tag: 'BG' },
+    { key: 'studio', sel: { type: 'studio' }, name: ROOMS.find((r) => r.id === s.studio.roomId)?.name ?? (s.studio.cyc === false ? 'Кімната без цикло' : `Студія · цикло ${s.studio.cycShape}`), tag: 'BG' },
     {
       key: 'camera',
       sel: { type: 'camera' },

@@ -6,13 +6,17 @@ import { computeBounce } from '../lib/bounce'
 import { buildCycGeometry } from './cycGeometry'
 import { concreteTexture, woodTexture } from './textures'
 
-export const CYC_Z_BACK = -3
+import { CYC_Z_BACK, roomCenterZ } from '../lib/room'
+import { kelvinToLinearRGB } from '../lib/color'
+import type { StudioWindow } from '../store/scene'
+export { CYC_Z_BACK }
 
 function FloorSurface() {
   const floor = useScene((s) => s.studio.floor)
   const roomW = useScene((s) => s.studio.roomWidth)
   const roomD = useScene((s) => s.studio.roomDepth)
   const cycColor = useScene((s) => s.studio.cycColor)
+  const cycOn = useScene((s) => s.studio.cyc !== false)
 
   const concrete = useMemo(() => {
     const t = concreteTexture().clone()
@@ -27,7 +31,7 @@ function FloorSurface() {
     return t
   }, [roomW, roomD])
 
-  const zCenter = CYC_Z_BACK + roomD / 2 - 1
+  const zCenter = roomCenterZ({ roomDepth: roomD, cyc: cycOn })
   return (
     <mesh rotation-x={-Math.PI / 2} position={[0, 0, zCenter]} receiveShadow>
       <planeGeometry args={[roomW, roomD]} />
@@ -90,7 +94,7 @@ function Cyclorama() {
 
 function Room() {
   const st = useScene((s) => s.studio)
-  const zCenter = CYC_Z_BACK + st.roomDepth / 2 - 1
+  const zCenter = roomCenterZ(st)
   // Грані BoxGeometry: +x, −x, +y (стеля), −y (підлога — не малюємо, її дає FloorSurface), +z, −z
   const materials = useMemo(() => {
     const wall = new THREE.MeshStandardMaterial({ color: st.wallColor, roughness: 0.9, side: THREE.BackSide })
@@ -121,12 +125,76 @@ function Ambient() {
   return <hemisphereLight args={[sky, ground, lux]} />
 }
 
+/** Вікно: світна «шибка» з рамою на стіні + прямокутне джерело денного світла всередину кімнати. */
+function Window({ w, idx }: { w: StudioWindow; idx: number }) {
+  const st = useScene((s) => s.studio)
+  const L = st.daylight ?? 3000
+  const K = st.daylightK ?? 6000
+  const zc = roomCenterZ(st)
+  const hw = st.roomWidth / 2
+  const hd = st.roomDepth / 2
+  const y = w.sill + w.height / 2
+  // позиція на стіні й поворот, щоб площина дивилась у кімнату (+z локально → у кімнату)
+  const place: { p: [number, number, number]; ry: number } =
+    w.wall === 'left'
+      ? { p: [-hw + 0.01, y, zc + w.pos], ry: Math.PI / 2 }
+      : w.wall === 'right'
+        ? { p: [hw - 0.01, y, zc + w.pos], ry: -Math.PI / 2 }
+        : w.wall === 'back'
+          ? { p: [w.pos, y, zc - hd + 0.01], ry: 0 }
+          : { p: [w.pos, y, zc + hd - 0.01], ry: Math.PI }
+  const sky = useMemo(() => {
+    const [r, g, b] = kelvinToLinearRGB(K)
+    const m = Math.max(r, g, b)
+    return new THREE.Color(r / m, g / m, b / m)
+  }, [K])
+  const glass = useMemo(() => sky.clone().multiplyScalar(L), [sky, L])
+  const bar = 0.05
+  return (
+    <group position={place.p} rotation-y={place.ry}>
+      <mesh userData={{ window: idx }}>
+        <planeGeometry args={[w.width, w.height]} />
+        <meshBasicMaterial color={glass} toneMapped={false} />
+      </mesh>
+      {/* рама й імпости */}
+      {[
+        [0, w.height / 2, w.width + bar, bar],
+        [0, -w.height / 2, w.width + bar, bar],
+        [-w.width / 2, 0, bar, w.height],
+        [w.width / 2, 0, bar, w.height],
+        [0, 0, bar * 0.6, w.height],
+        [0, w.height * 0.18, w.width, bar * 0.6],
+      ].map(([x, yy, ww, hh], i) => (
+        <mesh key={i} position={[x, yy, 0.01]}>
+          <boxGeometry args={[ww, hh, 0.04]} />
+          <meshStandardMaterial color="#e9e6df" roughness={0.6} />
+        </mesh>
+      ))}
+      <rectAreaLight position={[0, 0, 0.02]} rotation-y={Math.PI} width={w.width} height={w.height} color={sky} intensity={L} userData={{ shotIntensity: L }} />
+    </group>
+  )
+}
+
+function Windows() {
+  const windows = useScene((s) => s.studio.windows)
+  if (!windows?.length) return null
+  return (
+    <>
+      {windows.map((w, i) => (
+        <Window key={i} w={w} idx={i} />
+      ))}
+    </>
+  )
+}
+
 export function Studio() {
+  const cycOn = useScene((s) => s.studio.cyc !== false)
   return (
     <group>
       <Room />
       <FloorSurface />
-      <Cyclorama />
+      {cycOn && <Cyclorama />}
+      <Windows />
       <Ambient />
     </group>
   )

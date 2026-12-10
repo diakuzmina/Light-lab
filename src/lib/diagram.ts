@@ -11,7 +11,18 @@ import { LENSES, formatAperture, formatShutter } from '../data/camera'
 import { getFilter } from '../data/filters'
 import { horizontalFov } from './optics'
 import { computeEmission, formatImpulse, lightColor } from './lightPhysics'
-import { CYC_Z_BACK } from '../three/Studio'
+import { CYC_Z_BACK, roomCenterZ } from './room'
+import type { Studio, StudioWindow } from '../store/scene'
+
+/** Кінці вікна на плані (t = 0 / 1). */
+function windowXZ(st: Studio, w: StudioWindow, t: number): [number, number] {
+  const zc = roomCenterZ(st)
+  const along = w.pos + (t - 0.5) * w.width
+  if (w.wall === 'left') return [-st.roomWidth / 2, zc + along]
+  if (w.wall === 'right') return [st.roomWidth / 2, zc + along]
+  if (w.wall === 'back') return [along, zc - st.roomDepth / 2]
+  return [along, zc + st.roomDepth / 2]
+}
 
 const C = {
   bg: '#05070b',
@@ -138,14 +149,18 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   props.filter((p) => p.visible).forEach((p) => add(p.position))
   if (camera.visible !== false) add(camera.position)
   if (!pts.length) pts.push([0, 0])
+  const cycOn = studio.cyc !== false
   const hw = studio.cycWidth / 2
-  pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
+  const zRoomBack = roomCenterZ(studio) - studio.roomDepth / 2
+  for (const w of studio.windows ?? []) pts.push(windowXZ(studio, w, 0), windowXZ(studio, w, 1))
+  if (cycOn) pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
+  // без циклорами стіни — частина світла (відбиття, вікна): план охоплює всю кімнату
+  else pts.push([-studio.roomWidth / 2 + 0.6, zRoomBack + 0.6], [studio.roomWidth / 2 - 0.6, zRoomBack + studio.roomDepth - 1.4])
   let minX = Math.min(...pts.map((p) => p[0])) - 0.6
   let maxX = Math.max(...pts.map((p) => p[0])) + 0.6
-  let minZ = Math.min(CYC_Z_BACK - 0.3, ...pts.map((p) => p[1])) - 0.6
+  let minZ = Math.min(cycOn ? CYC_Z_BACK - 0.3 : Infinity, ...pts.map((p) => p[1])) - 0.6
   let maxZ = Math.max(...pts.map((p) => p[1])) + 1.4
   // обмеження кімнатою
-  const zRoomBack = CYC_Z_BACK - 1
   minX = Math.max(minX, -studio.roomWidth / 2)
   maxX = Math.min(maxX, studio.roomWidth / 2)
   minZ = Math.max(minZ, zRoomBack)
@@ -179,38 +194,55 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   }
   ctx.globalAlpha = 1
 
-  // ── циклорама
-  const zb = CYC_Z_BACK
-  const zf = CYC_Z_BACK + studio.cycDepth
-  ctx.fillStyle = 'rgba(239,232,218,0.035)'
-  ctx.fillRect(X(-hw), Y(zb), hw * 2 * scale, studio.cycDepth * scale)
-  ctx.strokeStyle = C.text2
-  ctx.lineWidth = u * 0.45
-  ctx.beginPath()
-  if (studio.cycShape === 'U') {
-    ctx.moveTo(X(-hw), Y(zf))
-    ctx.lineTo(X(-hw), Y(zb))
-    ctx.lineTo(X(hw), Y(zb))
-    ctx.lineTo(X(hw), Y(zf))
-  } else {
-    ctx.moveTo(X(-hw), Y(zb))
-    ctx.lineTo(X(hw), Y(zb))
+  // ── стіни кімнати й вікна
+  if (!cycOn) {
+    ctx.strokeStyle = C.text2
+    ctx.lineWidth = u * 0.7
+    ctx.strokeRect(X(-studio.roomWidth / 2), Y(zRoomBack), studio.roomWidth * scale, studio.roomDepth * scale)
   }
-  ctx.stroke()
-  ctx.setLineDash([u * 0.8, u * 0.8])
-  ctx.lineWidth = u * 0.15
-  ctx.strokeStyle = C.text3
-  ctx.beginPath()
-  ctx.moveTo(X(-hw + (studio.cycShape === 'U' ? studio.cycRadius : 0)), Y(zb + studio.cycRadius))
-  ctx.lineTo(X(hw - (studio.cycShape === 'U' ? studio.cycRadius : 0)), Y(zb + studio.cycRadius))
-  ctx.stroke()
-  ctx.setLineDash([])
-  ctx.font = `${u * 1.5}px ${MONO}`
-  ctx.fillStyle = C.text3
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'bottom'
-  ctx.letterSpacing = `${u * 0.2}px`
-  ctx.fillText(`ЦИКЛОРАМА ${f1(studio.cycWidth)} × ${f1(studio.cycDepth)} × ${f1(studio.cycHeight)} М`, X(-hw) + u, Y(zb) - u * 0.6)
+  for (const w of studio.windows ?? []) {
+    const [a, b] = [windowXZ(studio, w, 0), windowXZ(studio, w, 1)]
+    ctx.strokeStyle = '#9cc7ff'
+    ctx.lineWidth = u * 1.1
+    ctx.beginPath()
+    ctx.moveTo(X(a[0]), Y(a[1]))
+    ctx.lineTo(X(b[0]), Y(b[1]))
+    ctx.stroke()
+  }
+  // ── циклорама
+  if (cycOn) {
+    const zb = CYC_Z_BACK
+    const zf = CYC_Z_BACK + studio.cycDepth
+    ctx.fillStyle = 'rgba(239,232,218,0.035)'
+    ctx.fillRect(X(-hw), Y(zb), hw * 2 * scale, studio.cycDepth * scale)
+    ctx.strokeStyle = C.text2
+    ctx.lineWidth = u * 0.45
+    ctx.beginPath()
+    if (studio.cycShape === 'U') {
+      ctx.moveTo(X(-hw), Y(zf))
+      ctx.lineTo(X(-hw), Y(zb))
+      ctx.lineTo(X(hw), Y(zb))
+      ctx.lineTo(X(hw), Y(zf))
+    } else {
+      ctx.moveTo(X(-hw), Y(zb))
+      ctx.lineTo(X(hw), Y(zb))
+    }
+    ctx.stroke()
+    ctx.setLineDash([u * 0.8, u * 0.8])
+    ctx.lineWidth = u * 0.15
+    ctx.strokeStyle = C.text3
+    ctx.beginPath()
+    ctx.moveTo(X(-hw + (studio.cycShape === 'U' ? studio.cycRadius : 0)), Y(zb + studio.cycRadius))
+    ctx.lineTo(X(hw - (studio.cycShape === 'U' ? studio.cycRadius : 0)), Y(zb + studio.cycRadius))
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.font = `${u * 1.5}px ${MONO}`
+    ctx.fillStyle = C.text3
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'bottom'
+    ctx.letterSpacing = `${u * 0.2}px`
+    ctx.fillText(`ЦИКЛОРАМА ${f1(studio.cycWidth)} × ${f1(studio.cycDepth)} × ${f1(studio.cycHeight)} М`, X(-hw) + u, Y(zb) - u * 0.6)
+  }
 
   const label = (lines: { t: string; c?: string; s?: number; font?: string }[], x: number, y: number, align: CanvasTextAlign) => {
     ctx.textAlign = align

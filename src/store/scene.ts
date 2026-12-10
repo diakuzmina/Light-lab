@@ -10,6 +10,8 @@ import { getPanel, type SurfaceId } from '../data/panels'
 import { poseJoints, getPose, type Euler3, type JointId } from '../data/poses'
 import { defaultMirror, getProp, type MirrorConf, type PropType } from '../data/props'
 import { getPreset } from '../data/presets'
+import { ROOMS } from '../data/rooms'
+import { roomCenterZ } from '../lib/room'
 
 export type Vec3 = [number, number, number]
 
@@ -40,6 +42,26 @@ export interface Studio {
   ambientLux: number
   /** щільність диму/haze 0…1 */
   haze: number
+  /** циклорама є (за замовчуванням так) */
+  cyc?: boolean
+  /** вікна з денним світлом */
+  windows?: StudioWindow[]
+  /** яскравість неба у вікні, кд/м² (хмарний день ~2000–5000) */
+  daylight?: number
+  /** колірна температура денного світла, K */
+  daylightK?: number
+  /** Останнє застосоване готове приміщення (для підсвічування в бібліотеці). */
+  roomId?: string
+}
+
+export interface StudioWindow {
+  wall: 'left' | 'right' | 'back' | 'front'
+  /** центр уздовж стіни, м */
+  pos: number
+  width: number
+  height: number
+  /** висота підвіконня, м */
+  sill: number
 }
 
 export interface ModelItem {
@@ -275,6 +297,8 @@ export interface SceneState {
   updateShot: (id: string, p: Partial<Shot>) => void
   setSetupName: (name: string) => void
   updateStudio: (p: Partial<Studio>) => void
+  /** Застосувати готове приміщення; камеру й прилади, що опинились за стінами, підсуває всередину. */
+  applyRoom: (id: string) => void
   updateCamera: (p: Partial<PhysCamera>) => void
   addModel: (variant: ModelItem['variant'], position?: Vec3) => void
   updateModel: (id: string, p: Partial<ModelItem>) => void
@@ -604,6 +628,24 @@ export const useScene = create<SceneState>()(
           updateShot: (id, p) => set((s) => ({ gallery: s.gallery.map((g) => (g.id === id ? { ...g, ...p } : g)) })),
           setSetupName: (setupName) => set({ setupName }),
           updateStudio: (p) => set((s) => ({ studio: { ...s.studio, ...p } })),
+          applyRoom: (id) =>
+            set((s) => {
+              const room = ROOMS.find((r) => r.id === id)
+              if (!room) return {}
+              const studio: Studio = { ...defaultStudio(), haze: s.studio.haze, ...room.studio, roomId: id }
+              const zc = roomCenterZ(studio)
+              const m = 0.35
+              const fit = (p: Vec3): Vec3 => [
+                Math.min(studio.roomWidth / 2 - m, Math.max(-studio.roomWidth / 2 + m, p[0])),
+                Math.min(studio.roomHeight - 0.2, p[1]),
+                Math.min(zc + studio.roomDepth / 2 - m, Math.max(zc - studio.roomDepth / 2 + m, p[2])),
+              ]
+              return {
+                studio,
+                camera: { ...s.camera, position: fit(s.camera.position) },
+                lights: s.lights.map((l) => ({ ...l, position: fit(l.position) })),
+              }
+            }),
           updateCamera: (p) => set((s) => ({ camera: { ...s.camera, ...p } })),
           addGlbModel: (assetId, name, position = [0.8, 0, 0], height) => {
             const m: ModelItem = { ...defaultModel(), id: 'model-' + uid(), kind: 'glb', assetId, name, position, glbMaterial: 'original', morphs: {}, ...(height ? { height } : {}) }
