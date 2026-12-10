@@ -6,7 +6,7 @@ import { M } from './materials'
  * Корпуси приладів. Локальна система: +Z — напрям світла, байонет/фронт у z ≈ 0, корпус позаду.
  * faceColor — HDR-колір світної частини (фізична яскравість, помножена на колір).
  */
-type P = { type: HeadType; faceColor: THREE.Color; length?: number; showBulb: boolean }
+type P = { type: HeadType; faceColor: THREE.Color; length?: number; showBulb: boolean; size?: [number, number] }
 
 function Emissive({ color, children, ...rest }: { color: THREE.Color; children: React.ReactNode } & Record<string, unknown>) {
   return (
@@ -62,7 +62,7 @@ function FlashTube({ color, show }: { color: THREE.Color; show: boolean }) {
   )
 }
 
-export function Head({ type, faceColor, length = 1, showBulb }: P) {
+export function Head({ type, faceColor, length = 1, showBulb, size = [0.3, 0.3] }: P) {
   switch (type) {
     case 'mono':
     case 'battery':
@@ -173,21 +173,25 @@ export function Head({ type, faceColor, length = 1, showBulb }: P) {
         </group>
       )
     }
-    case 'panel':
+    case 'panel': {
+      const [pw, ph] = size
+      const fw = pw + 0.03
+      const fh = ph + 0.03
       return (
         <group>
           <mesh position={[0, 0, -0.025]} material={M.plastic} castShadow>
-            <boxGeometry args={[0.33, 0.33, 0.04]} />
+            <boxGeometry args={[fw, fh, pw < 0.2 ? 0.02 : 0.04]} />
           </mesh>
           <Emissive color={faceColor} position={[0, 0, -0.004]}>
-            <planeGeometry args={[0.3, 0.3]} />
+            <planeGeometry args={[pw, ph]} />
           </Emissive>
           <mesh position={[0, 0, -0.048]} rotation-y={Math.PI} material={M.screenBlue}>
-            <planeGeometry args={[0.06, 0.03]} />
+            <planeGeometry args={[Math.min(0.06, pw * 0.5), 0.03]} />
           </mesh>
-          <Yoke w={0.33} h={0.33} />
+          {pw >= 0.2 && <Yoke w={fw} h={fh} />}
         </group>
       )
+    }
     case 'tube':
     case 'neon': {
       const isNeon = type === 'neon'

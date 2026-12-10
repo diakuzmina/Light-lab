@@ -158,20 +158,34 @@ function modGroup(k: ModKind) {
   return 'Інше'
 }
 
+const LIGHT_GROUPS = ['Імпульсні', 'Постійні · COB', 'Постійні · LED-панелі', 'Постійні · трубки', 'Постійні · френелі й HMI', 'Постійні · кільцеві лампи', 'Практичне світло в кадрі']
+function lightGroup(f: Fixture) {
+  if (f.category === 'impulse') return LIGHT_GROUPS[0]
+  if (f.mount === 'practical') return LIGHT_GROUPS[6]
+  if (f.head === 'cob') return LIGHT_GROUPS[1]
+  if (f.head === 'panel') return LIGHT_GROUPS[2]
+  if (f.head === 'tube') return LIGHT_GROUPS[3]
+  if (f.head === 'fresnel' || f.head === 'hmi') return LIGHT_GROUPS[4]
+  if (f.head === 'ringlamp') return LIGHT_GROUPS[5]
+  return 'Постійні'
+}
+
 function useItems(tab: string): Item[] {
   const st = useScene()
   const setFloor = (f: FloorType) => () => st.updateStudio({ floor: f })
   switch (tab) {
     case 'light':
-      return FIXTURES.map((f) => ({
-        id: f.id,
-        name: f.name,
-        meta: fixtureMeta(f),
-        icon: FIXTURE_ICON[f.head] ?? ICONS.mono,
-        drag: 'fixture:' + f.id,
-        action: () => st.addLight(f.id),
-        group: f.category === 'impulse' ? 'Імпульсні' : 'Постійні',
-      }))
+      return [...FIXTURES]
+        .sort((a, b) => LIGHT_GROUPS.indexOf(lightGroup(a)) - LIGHT_GROUPS.indexOf(lightGroup(b)))
+        .map((f) => ({
+          id: f.id,
+          name: f.name,
+          meta: fixtureMeta(f),
+          icon: FIXTURE_ICON[f.head] ?? ICONS.mono,
+          drag: 'fixture:' + f.id,
+          action: () => st.addLight(f.id),
+          group: lightGroup(f),
+        }))
     case 'model':
       return [
         { id: 'mf', name: 'Манекен жіночий', meta: '1.70 м · нейтральний сірий', icon: ICONS.female, drag: 'mannequin-f', action: () => st.addModel('female') },

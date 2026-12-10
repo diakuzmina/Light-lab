@@ -1004,4 +1004,33 @@ Rigged, морфи | Rigged, morphs
 «Зробити кадр» (Space) зберігає те, що у видошукачі, миттєво. «Точний кадр» (Shift+Space) рахує як справжнє фото: відбите світло від стін і відбивачів, мʼякі тіні, відблиски. | «Take a frame» (Space) saves what is in the viewfinder instantly. «Exact frame» (Shift+Space) computes it like a real photo: light bounced from walls and reflectors, soft shadows, highlights.
 Кнопка або Space — і кадр з видошукача миттєво зʼявляється в «Кадрах» внизу. «Точний кадр» поруч рахує як справжнє фото: відбите світло, мʼякі тіні, відблиски. K — знімок самої сцени з приладами. Тур можна повторити кнопкою «?» вгорі. | The button or Space instantly puts the viewfinder frame into «Frames» below. «Exact frame» next to it computes a real photo: bounced light, soft shadows, highlights. K saves a picture of the set with the gear. You can replay the tour with the «?» button at the top.
 Точні каустики — у «Точному кадрі». | Exact caustics are in the «Exact frame».
+Постійні · COB | Continuous · COB
+Постійні · LED-панелі | Continuous · LED panels
+Постійні · трубки | Continuous · tubes
+Постійні · френелі й HMI | Continuous · fresnels & HMI
+Постійні · кільцеві лампи | Continuous · ring lights
+Практичне світло в кадрі | Practical lights in frame
+LED COB 150 Вт бі-колор | LED COB 150 W bi-colour
+LED COB 1200 Вт | LED COB 1200 W
+LED COB RGB 300 Вт | LED COB RGB 300 W
+LED PAR RGB 200 Вт, вузький промінь | LED PAR RGB 200 W, narrow beam
+Кишенькова LED-панель 10×15 | Pocket LED panel 10×15
+LED-панель бі-колор 60×60 | Bi-colour LED panel 60×60
+LED-панель 30×120 (кіно-лайт) | LED panel 30×120 (cine light)
+Гнучка LED-матриця 60×120 | Flexible LED mat 60×120
+LED-матриця 120×120 | LED mat 120×120
+RGB-трубка 30 см | RGB tube 30 cm
+RGB-трубка 240 см | RGB tube 240 cm
+Міні-френель вольфрам 150 Вт | Mini tungsten fresnel 150 W
+Френель вольфрам 1 кВт | Tungsten fresnel 1 kW
+Френель вольфрам 2 кВт | Tungsten fresnel 2 kW
+Міні-френель LED 60 Вт | Mini LED fresnel 60 W
+Френель LED 600 Вт | LED fresnel 600 W
+HMI 575 Вт | HMI 575 W
+HMI 4 кВт | HMI 4 kW
+Практичне світло: неонова смуга 2 м | Practical: neon strip 2 m
+Практичне світло: лампа 100 Вт | Practical: 100 W lamp
+Практичне світло: лампа Едісона | Practical: Edison bulb
+Практичне світло: свічка | Practical: candle
+Кільцева лампа 30 см | Ring light 30 cm
 `

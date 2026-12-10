@@ -187,12 +187,14 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
       <group ref={head} position={l.position} onClick={onSelect} userData={{ drag: { type: 'light', id: l.id } }}>
         <group rotation-z={(l.roll * Math.PI) / 180}>
           <group position-z={headZ} rotation-y={reversed ? Math.PI : 0}>
-            <Head type={fx.head} faceColor={faceColor} length={fx.length} showBulb={mod.kind === 'bare' || reversed} />
+            <group scale={fx.headScale ?? 1}>
+              <Head type={fx.head} faceColor={faceColor} length={fx.length} showBulb={mod.kind === 'bare' || reversed} size={fx.panelSize} />
+            </group>
           </group>
           <ModifierMesh mod={mod} o={l.mod} faceColor={faceColor} />
           {(mod.kind === 'tubediff' || mod.kind === 'paneldiff') && (
             <mesh position={[0, 0, mod.kind === 'paneldiff' ? 0.005 : 0]}>
-              {mod.kind === 'paneldiff' ? <planeGeometry args={[0.32, 0.32]} /> : <cylinderGeometry args={[0.04, 0.04, fx.length ?? 1, 20, 1, true]} />}
+              {mod.kind === 'paneldiff' ? <planeGeometry args={[(fx.panelSize?.[0] ?? 0.3) + 0.02, (fx.panelSize?.[1] ?? 0.3) + 0.02]} /> : <cylinderGeometry args={[0.04, 0.04, fx.length ?? 1, 20, 1, true]} />}
               <meshBasicMaterial color={faceColor} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
           )}

@@ -146,6 +146,7 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
         h = fx.length ?? 1
       } else if (fx.head === 'panel' || fx.head === 'ringflash' || fx.head === 'ringlamp') {
         mode = 'area'
+        if (fx.panelSize) [w, h] = fx.panelSize
       } else if (fx.head === 'fresnel' || fx.head === 'hmi') {
         mode = 'spot'
         penumbra = 0.6
@@ -219,6 +220,10 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
       emitOffset = 0
       break
     case 'paneldiff':
+      if (fx.panelSize) {
+        w = fx.panelSize[0] + 0.02
+        h = fx.panelSize[1] + 0.02
+      }
       break
   }
 
