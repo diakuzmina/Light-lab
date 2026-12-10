@@ -1,5 +1,6 @@
-import { requestCapture } from '../three/frameBus'
-import { useScene, uid } from '../store/scene'
+import { requestCapture, type FrameData } from '../three/frameBus'
+import { startShot, useShot } from '../three/shot/engine'
+import { useScene, uid, snapshotSetup } from '../store/scene'
 import { formatAperture, formatShutter, LENSES } from '../data/camera'
 
 /** Короткий синтезований звук затвора (WebAudio) — без аудіофайлів. */
@@ -30,27 +31,44 @@ function shutterSound() {
 
 let busy = false
 
+export function frameToCanvas(frame: FrameData) {
+  const canvas = document.createElement('canvas')
+  canvas.width = frame.width
+  canvas.height = frame.height
+  canvas.getContext('2d')!.putImageData(new ImageData(frame.pixels as unknown as Uint8ClampedArray<ArrayBuffer>, frame.width, frame.height), 0, 0)
+  return canvas
+}
+
+export function cameraMeta() {
+  const c = useScene.getState().camera
+  const lens = LENSES.find((l) => l.id === c.lensId)
+  return `${Math.round(c.focal)} мм · ${formatAperture(c.aperture)} · ${formatShutter(c.shutter)} · ISO ${c.iso} · ${c.wbK} K · ${lens?.name ?? ''}`
+}
+
 /**
- * Live-кадр: растровий рендер з фізичної камери у високій роздільній здатності.
- * Фотореалістичний path tracing підключається в Етапі 5.
+ * «Зробити кадр»: у режимі Live — растровий рендер з фізичної камери,
+ * у режимі Shot — path tracing з прогресом (див. three/shot/engine).
  */
-export async function takeLiveShot(onFlash: () => void) {
+export async function takeShot(onFlash: () => void) {
   if (busy) return
   busy = true
   shutterSound()
   onFlash()
   try {
-    const frame = await requestCapture(2048)
-    const canvas = document.createElement('canvas')
-    canvas.width = frame.width
-    canvas.height = frame.height
-    const ctx = canvas.getContext('2d')!
-    ctx.putImageData(new ImageData(frame.pixels as unknown as Uint8ClampedArray<ArrayBuffer>, frame.width, frame.height), 0, 0)
-    const url = canvas.toDataURL('image/jpeg', 0.92)
-    const c = useScene.getState().camera
-    const lens = LENSES.find((l) => l.id === c.lensId)
-    const meta = `${Math.round(c.focal)} мм · ${formatAperture(c.aperture)} · ${formatShutter(c.shutter)} · ISO ${c.iso} · ${lens?.name ?? ''}`
-    useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta })
+    const mode = useScene.getState().renderMode
+    const meta = cameraMeta()
+    const setup = snapshotSetup()
+    if (mode === 'shot') {
+      const frame = await startShot()
+      if (!frame) return
+      const samples = Math.floor(useShot.getState().samples)
+      const url = frameToCanvas(frame).toDataURL('image/jpeg', 0.94)
+      useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta, kind: 'shot', samples, width: frame.width, height: frame.height, setup })
+    } else {
+      const frame = await requestCapture(2048)
+      const url = frameToCanvas(frame).toDataURL('image/jpeg', 0.92)
+      useScene.getState().addShot({ id: uid(), url, createdAt: Date.now(), meta, kind: 'live', width: frame.width, height: frame.height, setup })
+    }
   } finally {
     busy = false
   }

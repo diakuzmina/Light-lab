@@ -209,6 +209,29 @@ export interface Shot {
   url: string
   createdAt: number
   meta: string
+  /** live — растр, shot — path tracing */
+  kind?: 'live' | 'shot'
+  label?: string
+  samples?: number
+  width?: number
+  height?: number
+  /** знімок сетапу на момент кадру — для схеми й lighting sheet */
+  setup?: SetupSnapshot
+}
+
+export type SetupSnapshot = Pick<SceneState, 'setupName' | 'studio' | 'models' | 'camera' | 'lights' | 'panels' | 'props'>
+
+export function snapshotSetup(): SetupSnapshot {
+  const s = useScene.getState()
+  return structuredClone({ setupName: s.setupName, studio: s.studio, models: s.models, camera: s.camera, lights: s.lights, panels: s.panels, props: s.props })
+}
+
+export interface ShotSettings {
+  /** цільова кількість семплів */
+  samples: number
+  /** довша сторона кадру, px */
+  longSide: number
+  bounces: number
 }
 
 export interface SceneState {
@@ -229,6 +252,11 @@ export interface SceneState {
   libraryTab: string
   viewfinderExpanded: boolean
   gallery: Shot[]
+  renderMode: 'live' | 'shot'
+  shotSettings: ShotSettings
+  setRenderMode: (m: 'live' | 'shot') => void
+  updateShotSettings: (p: Partial<ShotSettings>) => void
+  updateShot: (id: string, p: Partial<Shot>) => void
   setSetupName: (name: string) => void
   updateStudio: (p: Partial<Studio>) => void
   updateCamera: (p: Partial<PhysCamera>) => void
@@ -549,6 +577,11 @@ export const useScene = create<SceneState>()(
           customGobos: [],
           viewfinderExpanded: false,
           gallery: [],
+          renderMode: 'shot' as const,
+          shotSettings: { samples: 256, longSide: 1600, bounces: 6 },
+          setRenderMode: (renderMode) => set({ renderMode }),
+          updateShotSettings: (p) => set((s) => ({ shotSettings: { ...s.shotSettings, ...p } })),
+          updateShot: (id, p) => set((s) => ({ gallery: s.gallery.map((g) => (g.id === id ? { ...g, ...p } : g)) })),
           setSetupName: (setupName) => set({ setupName }),
           updateStudio: (p) => set((s) => ({ studio: { ...s.studio, ...p } })),
           updateCamera: (p) => set((s) => ({ camera: { ...s.camera, ...p } })),
@@ -758,6 +791,8 @@ export const useScene = create<SceneState>()(
         view: s.view,
         libraryTab: s.libraryTab,
         snap: s.snap,
+        renderMode: s.renderMode,
+        shotSettings: s.shotSettings,
       }),
       // v1 → v2: нова модель приладів; старий сетап світла замінюємо стартовим
       migrate: (persisted, version) => {

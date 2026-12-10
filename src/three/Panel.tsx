@@ -78,7 +78,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
       <group position={p.position} rotation={rot} onClick={onSelect}>
         {/* Полотно */}
         {isScrim ? (
-          <mesh material={scrimMat} castShadow>
+          <mesh material={scrimMat} castShadow userData={{ scrim: SURFACES[p.surface].transmit ?? 0.5 }}>
             <planeGeometry args={[d.w, d.h]} />
           </mesh>
         ) : d.shape === 'disc' ? (
@@ -119,7 +119,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
         )}
         {/* Нове джерело: дифузна частина (RectAreaLight світить у свій −Z) */}
         {area && areaL > 0.01 && (
-          <rectAreaLight position-z={0.02} rotation-y={Math.PI} width={area.w} height={area.h} color={areaColor} intensity={areaL} />
+          <rectAreaLight position-z={0.02} rotation-y={Math.PI} width={area.w} height={area.h} color={areaColor} intensity={areaL} userData={{ virtual: true }} />
         )}
         {showHelpers && <SelectionOutline w={d.w} h={d.h} disc={d.shape === 'disc'} />}
       </group>
@@ -130,6 +130,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
           position={p.position}
           color={new THREE.Color(...spec.color)}
           intensity={spec.I}
+          userData={{ virtual: true }}
           angle={Math.min(1.4, spec.half * 1.3)}
           penumbra={0.75}
           decay={2}
@@ -142,6 +143,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
           position={[p.position[0] + normal.x * 0.05, p.position[1] + normal.y * 0.05, p.position[2] + normal.z * 0.05]}
           color={areaColor}
           intensity={shadowI}
+          userData={{ virtual: true }}
           angle={Math.PI / 3}
           penumbra={1}
           decay={2}

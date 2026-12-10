@@ -23,6 +23,8 @@ export interface Emission {
   areaH: number
   /** Яскравість RectAreaLight, кд/м² */
   areaL: number
+  /** Яскравість площі без частки тіньового спота — для path tracing, де площа сама дає тіні */
+  areaLFull: number
   /** Сила світла спота, кд */
   spotI: number
   spotHalf: number // рад
@@ -255,6 +257,7 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
   const isLinear = (fx.head === 'tube' || fx.head === 'neon') && (mod.kind === 'bare' || mod.kind === 'tubediff')
 
   let areaL = 0
+  let areaLFull = 0
   let spotI = 0
   let pointI = 0
   let faceL: number
@@ -270,9 +273,11 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
     if (isLinear) {
       // ламбертівський циліндр: L = Φ / (π² · d · довжина)
       areaL = (flux * (1 - share)) / (Math.PI * Math.PI * A)
+      areaLFull = flux / (Math.PI * Math.PI * A)
       faceL = flux / (Math.PI * Math.PI * A)
     } else {
       areaL = (flux * (1 - share)) / (Math.PI * A)
+      areaLFull = flux / (Math.PI * A)
       faceL = flux / (Math.PI * shapeArea)
     }
     spotI = (share * flux) / coneSolidAngle(Math.max(beam, 60))
@@ -297,6 +302,7 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
     areaW,
     areaH,
     areaL,
+    areaLFull,
     spotI,
     spotHalf,
     spotPenumbra: penumbra,

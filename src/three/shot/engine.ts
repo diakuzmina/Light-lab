@@ -1,0 +1,390 @@
+import * as THREE from 'three'
+import { create } from 'zustand'
+import type { WebGLPathTracer as PT } from 'three-gpu-pathtracer'
+import { useScene } from '../../store/scene'
+import { aspectValue, exposureScale } from '../../lib/optics'
+import { whiteBalanceGain } from '../../lib/color'
+import { createDevelopPass, createLdrTarget } from '../develop'
+import { hideEditorObjects, rig } from '../editorObjects'
+import type { FrameData } from '../frameBus'
+import { CYC_Z_BACK } from '../Studio'
+
+/**
+ * Режим Shot: фотореалістичний кадр через path tracing (three-gpu-pathtracer, WebGL).
+ *
+ * Сцена та сама, що в Live, але перед побудовою BVH її тимчасово «перебудовуємо» під фізичний рендер:
+ * - віртуальні джерела Live (відбивачі як RectAreaLight, каустичні й тіньові споти) вимикаємо —
+ *   path tracer рахує відбиття, пропускання і каустики сам;
+ * - площинні прилади отримують повний потік (у Live частину несе тіньовий спот);
+ * - світні поверхні насадок стають емісивними, але не «бачаться» дифузними променями (castShadow = false),
+ *   щоб не подвоювати світло площинного джерела, яке лежить за ними;
+ * - маска гобо/шторок стає фізичною пластиною перед маленьким джерелом спота — як у справжньому профільному прожекторі;
+ * - тканина скріму — матеріал з розсіяним пропусканням; haze — обʼємний туман у межах приміщення;
+ * - стіни приміщення злегка світяться розсіяним світлом студії (те, що в Live дає навколишнє світло).
+ * Після побудови BVH і текстур матеріалів усе повертаємо назад — Live не змінюється.
+ */
+
+export type ShotStatus = 'idle' | 'building' | 'tracing' | 'finishing' | 'error'
+
+export const useShot = create<{
+  status: ShotStatus
+  samples: number
+  target: number
+  startedAt: number
+  width: number
+  height: number
+  error: string | null
+}>(() => ({ status: 'idle', samples: 0, target: 0, startedAt: 0, width: 0, height: 0, error: null }))
+
+type PreviewListener = (f: FrameData) => void
+const previewListeners = new Set<PreviewListener>()
+export function onShotPreview(fn: PreviewListener) {
+  previewListeners.add(fn)
+  return () => {
+    previewListeners.delete(fn)
+  }
+}
+
+let resolveDone: ((f: FrameData | null) => void) | null = null
+let stopRequested = false
+let cancelRequested = false
+
+/** Розпочати кадр. Повертає готові пікселі (або null, якщо скасовано). */
+export function startShot(): Promise<FrameData | null> {
+  if (useShot.getState().status !== 'idle') return Promise.resolve(null)
+  const st = useScene.getState()
+  const a = aspectValue(st.camera.aspect)
+  const L = st.shotSettings.longSide
+  const width = a >= 1 ? L : Math.round(L * a)
+  const height = a >= 1 ? Math.round(L / a) : L
+  stopRequested = false
+  cancelRequested = false
+  useShot.setState({ status: 'building', samples: 0, target: st.shotSettings.samples, startedAt: performance.now(), width, height, error: null })
+  return new Promise((res) => (resolveDone = res))
+}
+/** «Досить, зберегти» */
+export function stopShot() {
+  stopRequested = true
+}
+export function cancelShot() {
+  cancelRequested = true
+}
+
+/* ───────── Підготовка сцени ───────── */
+
+const DEG = Math.PI / 180
+
+function invertedMask(map: THREE.Texture): THREE.Texture | null {
+  const img = map.image as HTMLCanvasElement | HTMLImageElement | undefined
+  if (!img || !('width' in img) || !img.width) return null
+  const c = document.createElement('canvas')
+  c.width = img.width
+  c.height = img.height
+  const ctx = c.getContext('2d')!
+  ctx.drawImage(img as CanvasImageSource, 0, 0)
+  const d = ctx.getImageData(0, 0, c.width, c.height)
+  for (let i = 0; i < d.data.length; i += 4) {
+    // маска: біле — світло. alphaMap: біле — непрозоро, тому інвертуємо
+    const v = 255 - d.data[i + 1]
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v
+    d.data[i + 3] = 255
+  }
+  ctx.putImageData(d, 0, 0)
+  const t = new THREE.CanvasTexture(c)
+  t.flipY = map.flipY
+  t.colorSpace = THREE.NoColorSpace
+  return t
+}
+
+function prepareScene(scene: THREE.Scene) {
+  const undo: (() => void)[] = []
+  undo.push(hideEditorObjects(scene))
+  const st = useScene.getState()
+  const added: THREE.Object3D[] = []
+  const disposables: { dispose: () => void }[] = []
+  const swapped = new Map<THREE.Material, THREE.Material>()
+
+  const lights: THREE.Light[] = []
+  const meshes: THREE.Mesh[] = []
+  scene.traverse((o) => {
+    if ((o as THREE.Light).isLight) lights.push(o as THREE.Light)
+    else if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh)
+  })
+
+  for (const l of lights) {
+    const ud = l.userData
+    if (ud.virtual || (l as THREE.HemisphereLight).isHemisphereLight || (l as THREE.AmbientLight).isAmbientLight) {
+      if (l.visible) {
+        l.visible = false
+        undo.push(() => (l.visible = true))
+      }
+      continue
+    }
+    if (typeof ud.shotIntensity === 'number') {
+      const prev = l.intensity
+      l.intensity = ud.shotIntensity
+      undo.push(() => (l.intensity = prev))
+    }
+    const spot = l as THREE.SpotLight & { radius?: number }
+    if (spot.isSpotLight) {
+      const prevR = spot.radius
+      spot.radius = typeof ud.shotRadius === 'number' ? ud.shotRadius : 0.02
+      undo.push(() => (spot.radius = prevR))
+      // гобо й шторки: фізична пластина перед джерелом
+      if (spot.map && spot.intensity > 0) {
+        const tex = invertedMask(spot.map)
+        if (tex) {
+          spot.updateMatrixWorld()
+          spot.target.updateMatrixWorld()
+          const p = new THREE.Vector3().setFromMatrixPosition(spot.matrixWorld)
+          const t = new THREE.Vector3().setFromMatrixPosition(spot.target.matrixWorld)
+          const dir = t.clone().sub(p).normalize()
+          const d0 = 0.05
+          const size = 2 * d0 * Math.tan(Math.min(1.4, spot.angle)) * 1.02
+          const plate = new THREE.Mesh(
+            new THREE.PlaneGeometry(size, size),
+            new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, alphaMap: tex, alphaTest: 0.5, side: THREE.DoubleSide }),
+          )
+          plate.position.copy(p).addScaledVector(dir, d0)
+          plate.up.copy(spot.shadow.camera.up)
+          plate.lookAt(p) // площина дивиться на джерело, як карта спота з тіньової камери
+          plate.updateMatrixWorld()
+          scene.add(plate)
+          added.push(plate)
+          disposables.push(plate.geometry, plate.material as THREE.Material, tex)
+        }
+      }
+    }
+  }
+
+  const swapMat = (m: THREE.Material, mesh: THREE.Mesh): THREE.Material => {
+    const hit = swapped.get(m)
+    if (hit) return hit
+    let out: THREE.Material = m
+    const basic = m as THREE.MeshBasicMaterial
+    if (basic.isMeshBasicMaterial && basic.toneMapped === false) {
+      // світна поверхня насадки: видно камері й у відбиттях, але не «світить» удруге
+      const em = new THREE.MeshStandardMaterial({ color: '#000000', emissive: basic.color.clone(), emissiveIntensity: 1, side: basic.side, transparent: basic.transparent, opacity: basic.opacity })
+      ;(em as unknown as { castShadow: boolean }).castShadow = false
+      out = em
+    } else if (typeof mesh.userData.scrim === 'number') {
+      out = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 1, transmission: Math.min(0.95, mesh.userData.scrim + 0.1), thickness: 0.002, side: THREE.DoubleSide })
+    } else if (mesh.userData.room) {
+      const std = m as THREE.MeshStandardMaterial
+      if (std.isMeshStandardMaterial) {
+        const c = std.clone()
+        // розсіяне світло студії: стіни з яскравістю L = E/π
+        const L = (st.studio.ambientLux * 0.8) / Math.PI
+        c.emissive = std.color.clone().lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(L)
+        c.emissiveIntensity = 1
+        out = c
+      }
+    }
+    if (out !== m) {
+      swapped.set(m, out)
+      disposables.push(out)
+    }
+    return out
+  }
+
+  for (const mesh of meshes) {
+    if (!mesh.visible) continue
+    // групи граней (кришки циліндрів, грані бокса) при одному матеріалі зсувають індекси матеріалів у path tracer
+    const g = mesh.geometry
+    if (!Array.isArray(mesh.material) && g.groups.length) {
+      const groups = g.groups
+      g.groups = []
+      undo.push(() => (g.groups = groups))
+    }
+    const prev = mesh.material
+    const next = Array.isArray(prev) ? prev.map((m) => swapMat(m, mesh)) : swapMat(prev, mesh)
+    if (next !== prev && (!Array.isArray(prev) || (next as THREE.Material[]).some((m, i) => m !== prev[i]))) {
+      mesh.material = next
+      undo.push(() => (mesh.material = prev))
+    }
+  }
+
+  const haze = st.studio.haze
+
+  const prevBg = scene.background
+  scene.background = new THREE.Color(0, 0, 0)
+  undo.push(() => (scene.background = prevBg))
+
+  return {
+    addFog(Fog: new (p: object) => THREE.Material) {
+      if (haze <= 0.001) return
+      const s = st.studio
+      const box = new THREE.Mesh(new THREE.BoxGeometry(s.roomWidth - 0.1, s.roomHeight - 0.1, s.roomDepth - 0.1), new Fog({ color: '#ffffff', density: 0.2 * haze * haze, scatterAnisotropy: 0.55 }))
+      box.position.set(0, s.roomHeight / 2, roomCenterZ(s.roomDepth))
+      box.updateMatrixWorld()
+      scene.add(box)
+      added.push(box)
+      disposables.push(box.geometry, box.material as THREE.Material)
+    },
+    restore() {
+      for (let i = undo.length - 1; i >= 0; i--) undo[i]()
+      added.forEach((o) => scene.remove(o))
+    },
+    dispose() {
+      disposables.forEach((d) => d.dispose())
+    },
+  }
+}
+
+const roomCenterZ = (depth: number) => CYC_Z_BACK + depth / 2 - 1
+
+/* ───────── Сесія ───────── */
+
+interface Session {
+  pt: PT
+  cam: THREE.PerspectiveCamera
+  ldr: THREE.WebGLRenderTarget
+  develop: ReturnType<typeof createDevelopPass>
+  dispose: () => void
+  lastPreview: number
+}
+
+let session: Session | null = null
+let building = false
+
+function readTarget(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): FrameData {
+  const w = rt.width
+  const h = rt.height
+  const raw = new Uint8Array(w * h * 4)
+  gl.readRenderTargetPixels(rt, 0, 0, w, h, raw)
+  const out = new Uint8ClampedArray(w * h * 4)
+  const row = w * 4
+  for (let y = 0; y < h; y++) out.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row)
+  return { width: w, height: h, pixels: out }
+}
+
+function develop(gl: THREE.WebGLRenderer, s: Session): FrameData {
+  const st = useScene.getState()
+  const c = st.camera
+  s.develop.render(gl, s.pt.target.texture, s.ldr, exposureScale(c.aperture, c.shutter, c.iso), whiteBalanceGain(c.wbK), undefined, c.prism?.enabled ? c.prism : undefined)
+  const f = readTarget(gl, s.ldr)
+  gl.setRenderTarget(null)
+  return f
+}
+
+function finish(result: FrameData | null) {
+  const done = resolveDone
+  resolveDone = null
+  session?.dispose()
+  session = null
+  useShot.setState({ status: 'idle' })
+  done?.(result)
+}
+
+async function build(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
+  building = true
+  try {
+    const mod = await import('three-gpu-pathtracer')
+    if (cancelRequested) return finish(null)
+    const st = useScene.getState()
+    const { width, height } = useShot.getState()
+    const phys = rig.physCamera
+    if (!phys) throw new Error('Немає камери кадру')
+
+    // камера з глибиною різкості
+    phys.updateMatrixWorld()
+    const cam = new mod.PhysicalCamera(phys.fov, width / height, 0.05, 80)
+    phys.matrixWorld.decompose(cam.position, cam.quaternion, cam.scale)
+    cam.scale.set(1, 1, 1)
+    cam.updateMatrixWorld()
+    const c = st.camera
+    const focusDist = new THREE.Vector3(...c.target).distanceTo(new THREE.Vector3(...c.position))
+    cam.focusDistance = focusDist
+    // bokehSize — діаметр вхідної зіниці в мм: f / N (фізичний фокус обʼєктива)
+    cam.fStop = cam.getFocalLength() / (c.focal / c.aperture)
+    cam.apertureBlades = 7
+    cam.apertureRotation = 12 * DEG
+    cam.updateProjectionMatrix()
+
+    const pt = new mod.WebGLPathTracer(gl)
+    pt.renderToCanvas = false
+    pt.synchronizeRenderSize = false
+    pt.renderDelay = 0
+    pt.minSamples = 0
+    pt.fadeDuration = 0
+    pt.bounces = st.shotSettings.bounces
+    pt.transmissiveBounces = 6
+    pt.filterGlossyFactor = 0.4
+    pt.multipleImportanceSampling = true
+    pt.tiles.set(2, 2)
+    ;(pt as unknown as { _pathTracer: { setSize: (w: number, h: number) => void } })._pathTracer.setSize(width, height)
+
+    const prep = prepareScene(scene)
+    prep.addFog(mod.FogVolumeMaterial as unknown as new (p: object) => THREE.Material)
+    try {
+      pt.setScene(scene, cam)
+    } finally {
+      prep.restore()
+    }
+    const ldr = createLdrTarget(width, height)
+    const dev = createDevelopPass()
+    session = {
+      pt,
+      cam,
+      ldr,
+      develop: dev,
+      lastPreview: 0,
+      dispose() {
+        pt.dispose()
+        ldr.dispose()
+        dev.dispose()
+        prep.dispose()
+      },
+    }
+    gl.setRenderTarget(null)
+    useShot.setState({ status: 'tracing' })
+  } catch (e) {
+    console.error(e)
+    useShot.setState({ status: 'error', error: (e as Error).message })
+    window.setTimeout(() => finish(null), 2500)
+  } finally {
+    building = false
+  }
+}
+
+/** Викликається з рендер-циклу. true — кадр зайнятий path tracing, звичайний рендер пропускаємо. */
+export function shotFrame(gl: THREE.WebGLRenderer, scene: THREE.Scene): boolean {
+  const s = useShot.getState()
+  if (s.status === 'idle') return false
+  if (s.status === 'error') return true
+  if (s.status === 'building') {
+    if (!building && !session) void build(gl, scene)
+    return true
+  }
+  if (!session) return true
+  if (cancelRequested) {
+    finish(null)
+    return true
+  }
+  const pt = session.pt
+  const t0 = performance.now()
+  // кілька семплів за кадр, але не більше ~40 мс, щоб інтерфейс відгукувався
+  do {
+    pt.renderSample()
+  } while (performance.now() - t0 < 25 && pt.samples < s.target)
+  gl.setRenderTarget(null)
+  const samples = pt.samples
+  if (Math.floor(samples) !== Math.floor(s.samples)) useShot.setState({ samples })
+  const now = performance.now()
+  const done = samples >= s.target || stopRequested
+  if (previewListeners.size && (now - session.lastPreview > 700 || done) && samples >= 1) {
+    session.lastPreview = now
+    const f = develop(gl, session)
+    previewListeners.forEach((fn) => fn(f))
+    if (done) {
+      useShot.setState({ status: 'finishing' })
+      finish(f)
+    }
+    return true
+  }
+  if (done) {
+    useShot.setState({ status: 'finishing' })
+    finish(develop(gl, session))
+  }
+  return true
+}

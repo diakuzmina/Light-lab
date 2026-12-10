@@ -2,7 +2,9 @@ import { useScene } from '../store/scene'
 import { Icon, Segmented } from './controls'
 import { useHistory } from '../store/history'
 
-export function Header({ onShot, onSave }: { onShot: () => void; onSave: () => void }) {
+export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSave: () => void; onExport: () => void }) {
+  const mode = useScene((s) => s.renderMode)
+  const setMode = useScene((s) => s.setRenderMode)
   const name = useScene((s) => s.setupName)
   const setName = useScene((s) => s.setSetupName)
   const h = useHistory()
@@ -26,18 +28,20 @@ export function Header({ onShot, onSave }: { onShot: () => void; onSave: () => v
         <button className="btn ghost" onClick={onSave} title="Сетап автоматично зберігається в браузері">
           Зберегти
         </button>
-        <button className="btn ghost" disabled title="Експорт кадру, схеми й lighting sheet — Етап 5">
+        <button className="btn ghost" onClick={onExport} title="Кадр PNG/JPG, схема світла, lighting sheet">
           Експорт
         </button>
       </div>
-      <Segmented
-        value="live"
-        onChange={() => {}}
-        options={[
-          { id: 'live', label: 'Live' },
-          { id: 'shot', label: 'Shot', disabled: true },
-        ]}
-      />
+      <div title={mode === 'shot' ? 'Кадр рахується path tracing: реальні відбиття, мʼякі тіні, ГРІП (5–60 с)' : 'Кадр — миттєвий растровий рендер'}>
+        <Segmented
+          value={mode}
+          onChange={setMode}
+          options={[
+            { id: 'live', label: 'Live' },
+            { id: 'shot', label: 'Shot' },
+          ]}
+        />
+      </div>
       <button className="btn primary" onClick={onShot} title="Зробити кадр (Space / P)">
         {Icon.shutter}
         Зробити кадр

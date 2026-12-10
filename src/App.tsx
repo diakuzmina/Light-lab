@@ -7,25 +7,28 @@ import { ViewfinderPanel } from './ui/Viewfinder'
 import { Gallery } from './ui/Gallery'
 import { Viewport } from './three/Viewport'
 import { useScene } from './store/scene'
-import { takeLiveShot } from './ui/capture'
+import { takeShot } from './ui/capture'
+import { ShotOverlay } from './ui/ShotOverlay'
+import { ExportDialog } from './ui/ExportDialog'
 import { history } from './store/history'
 import { focusSelected } from './three/focus'
+import { useUI } from './store/ui'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
-  const [toast, setToast] = useState<string | null>(null)
+  const toast = useUI((s) => s.toast)
+  const say = useUI((s) => s.say)
+  const exportOpen = useUI((s) => s.exportOpen)
   const [presentation, setPresentation] = useState(false)
 
-  const shot = useCallback(() => takeLiveShot(() => setFlash((f) => f + 1)), [])
-  const say = (t: string) => {
-    setToast(t)
-    window.setTimeout(() => setToast(null), 1800)
-  }
+  const shot = useCallback(() => takeShot(() => setFlash((f) => f + 1)), [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      const ui = useUI.getState()
+      if (ui.exportOpen || ui.galleryModal) return
       const st = useScene.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyZ') {
@@ -54,7 +57,13 @@ export default function App() {
       } else if (e.code === 'KeyT') st.setView('top')
       else if (e.code === 'KeyC') st.setView('camera')
       else if (e.code === 'KeyO') st.setView('orbit')
-      else if (e.code === 'KeyH') setPresentation((v) => !v)
+      else if (e.code === 'KeyH') {
+        setPresentation((v) => {
+          // презентація: лише кадр — вид через обʼєктив
+          if (!v) st.setView('camera')
+          return !v
+        })
+      }
       else if (e.key === 'Escape') {
         if (st.viewfinderExpanded) st.setViewfinderExpanded(false)
         else st.select(null)
@@ -67,7 +76,7 @@ export default function App() {
 
   return (
     <div className={'app' + (presentation ? ' presentation' : '')}>
-      <Header onShot={shot} onSave={() => say('Сетап збережено в браузері')} />
+      <Header onShot={shot} onSave={() => say('Сетап збережено в браузері')} onExport={() => useUI.getState().openExport()} />
       <Library />
       <div className="viewport-area">
         <Viewport />
@@ -80,6 +89,8 @@ export default function App() {
       <Gallery />
       {flash > 0 && <div key={flash} className="flash" />}
       {toast && <div className="toast">{toast}</div>}
+      <ShotOverlay />
+      {exportOpen && <ExportDialog />}
     </div>
   )
 }

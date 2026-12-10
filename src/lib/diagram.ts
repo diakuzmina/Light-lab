@@ -1,0 +1,575 @@
+/**
+ * Схема світла зверху (2D canvas) у стилі бренду: темне тло, тонка сітка, моно-капс підписи,
+ * червоний акцент для номерів приладів і камери.
+ */
+import type { LightItem, ModelItem, SetupSnapshot, Vec3 } from '../store/scene'
+import { modelFacePoint } from '../store/scene'
+import { getFixture, getModifier } from '../data/fixtures'
+import { getPanel, SURFACES } from '../data/panels'
+import { getProp } from '../data/props'
+import { LENSES, formatAperture, formatShutter } from '../data/camera'
+import { getFilter } from '../data/filters'
+import { horizontalFov } from './optics'
+import { computeEmission, formatImpulse, lightColor } from './lightPhysics'
+import { CYC_Z_BACK } from '../three/Studio'
+
+const C = {
+  bg: '#05070b',
+  panel: '#0b0e14',
+  text: '#efe8da',
+  text2: 'rgba(239,232,218,0.62)',
+  text3: 'rgba(239,232,218,0.34)',
+  line: 'rgba(239,232,218,0.08)',
+  line2: 'rgba(239,232,218,0.18)',
+  accent: '#e2231a',
+}
+export const MONO = `'JetBrains Mono', ui-monospace, monospace`
+export const SERIF = `'Cormorant Garamond', 'Times New Roman', serif`
+export const SANS = `'Inter Variable', Inter, system-ui, sans-serif`
+
+const DEG = Math.PI / 180
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const f1 = (n: number) => n.toFixed(1).replace('.', ',')
+
+function toHex([r, g, b]: [number, number, number]) {
+  const m = Math.max(r, g, b, 1e-6)
+  const enc = (v: number) => {
+    const x = Math.min(1, Math.max(0, v / m))
+    const s = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055
+    return Math.round(s * 255)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return `#${enc(r)}${enc(g)}${enc(b)}`
+}
+
+/** Модель, до якої міряємо відстань: найближча видима. */
+function nearestModel(models: ModelItem[], p: Vec3) {
+  let best: ModelItem | undefined
+  let bd = Infinity
+  for (const m of models) {
+    if (!m.visible) continue
+    const d = Math.hypot(m.position[0] - p[0], m.position[2] - p[2])
+    if (d < bd) {
+      bd = d
+      best = m
+    }
+  }
+  return best
+}
+
+export function lightDistance(setup: SetupSnapshot, l: LightItem) {
+  const face = modelFacePoint(nearestModel(setup.models, l.position))
+  return Math.hypot(face[0] - l.position[0], face[1] - l.position[1], face[2] - l.position[2])
+}
+
+export function lightName(l: LightItem) {
+  return l.name || `${getFixture(l.fixtureId).short} · ${getModifier(l.modifierId).name}`
+}
+
+export function powerText(l: LightItem) {
+  const fx = getFixture(l.fixtureId)
+  if (fx.category === 'impulse') return `${formatImpulse(l.power)} · ${Math.round((fx.energy ?? 0) * Math.pow(2, l.power))} Дж`
+  return `${Math.round(l.power)}% · ${Math.round(((fx.watts ?? 0) * l.power) / 100)} Вт`
+}
+
+export function colorText(l: LightItem) {
+  const fx = getFixture(l.fixtureId)
+  const base = l.colorMode === 'hsi' && fx.rgb ? `HSI ${Math.round(l.hue)}° · ${Math.round(l.sat)}%` : `${Math.round(l.cct)} K`
+  const filters = (l.filters ?? []).map((f) => getFilter(f.id).name)
+  return filters.length ? `${base} + ${filters.join(', ')}` : base
+}
+
+export function modifierText(l: LightItem) {
+  const mod = getModifier(l.modifierId)
+  const extra: string[] = []
+  if (l.mod.grid) extra.push(`сота ${l.mod.grid}°`)
+  if (mod.hasDiffusers && l.mod.innerDiff) extra.push('внутр. диф.')
+  if (mod.hasDiffusers && l.mod.outerDiff) extra.push('зовн. диф.')
+  if (l.gobo?.id) extra.push('гобо')
+  return extra.length ? `${mod.name} (${extra.join(', ')})` : mod.name
+}
+
+export function cameraLines(setup: SetupSnapshot) {
+  const c = setup.camera
+  const lens = LENSES.find((x) => x.id === c.lensId)
+  const dist = Math.hypot(c.target[0] - c.position[0], c.target[1] - c.position[1], c.target[2] - c.position[2])
+  return {
+    lens: lens?.name ?? '—',
+    focal: `${Math.round(c.focal)} мм`,
+    exposure: `${formatAperture(c.aperture)} · ${formatShutter(c.shutter)} · ISO ${c.iso}`,
+    wb: `${c.wbK} K`,
+    aspect: c.aspect,
+    height: `${f1(c.position[1])} м`,
+    dist: `${f1(dist)} м`,
+  }
+}
+
+interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface DiagramOptions {
+  /** заголовок і підпис бренду всередині схеми */
+  title?: boolean
+  legend?: boolean
+}
+
+/** Малює схему у прямокутнику (x, y, w, h) контексту. */
+export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: SetupSnapshot, opts: DiagramOptions = {}) {
+  const { studio, models, camera, lights, panels, props } = setup
+  const u = Math.min(box.w, box.h) / 100 // базова одиниця шрифтів/ліній
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(box.x, box.y, box.w, box.h)
+  ctx.clip()
+  ctx.fillStyle = C.bg
+  ctx.fillRect(box.x, box.y, box.w, box.h)
+
+  // ── межі сцени: усе, що треба показати, + поля
+  const pts: [number, number][] = []
+  const add = (p: Vec3 | [number, number, number]) => pts.push([p[0], p[2]])
+  models.filter((m) => m.visible).forEach((m) => add(m.position))
+  lights.filter((l) => l.visible).forEach((l) => add(l.position))
+  panels.filter((p) => p.visible).forEach((p) => add(p.position))
+  props.filter((p) => p.visible).forEach((p) => add(p.position))
+  if (camera.visible !== false) add(camera.position)
+  if (!pts.length) pts.push([0, 0])
+  const hw = studio.cycWidth / 2
+  pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
+  let minX = Math.min(...pts.map((p) => p[0])) - 0.6
+  let maxX = Math.max(...pts.map((p) => p[0])) + 0.6
+  let minZ = Math.min(CYC_Z_BACK - 0.3, ...pts.map((p) => p[1])) - 0.6
+  let maxZ = Math.max(...pts.map((p) => p[1])) + 1.4
+  // обмеження кімнатою
+  const zRoomBack = CYC_Z_BACK - 1
+  minX = Math.max(minX, -studio.roomWidth / 2)
+  maxX = Math.min(maxX, studio.roomWidth / 2)
+  minZ = Math.max(minZ, zRoomBack)
+  maxZ = Math.min(maxZ, zRoomBack + studio.roomDepth)
+  const top = opts.title ? 9 * u : 2 * u
+  const bottom = opts.legend ? 9 * u : 2 * u
+  const inner = { x: box.x + 3 * u, y: box.y + top, w: box.w - 6 * u, h: box.h - top - bottom }
+  const scale = Math.min(inner.w / (maxX - minX), inner.h / (maxZ - minZ))
+  const ox = inner.x + (inner.w - (maxX - minX) * scale) / 2
+  const oy = inner.y + (inner.h - (maxZ - minZ) * scale) / 2
+  const X = (x: number) => ox + (x - minX) * scale
+  const Y = (z: number) => oy + (z - minZ) * scale
+
+  // ── сітка 0.5 / 1 м
+  ctx.lineWidth = Math.max(1, u * 0.08)
+  for (let gx = Math.ceil(minX * 2) / 2; gx <= maxX; gx += 0.5) {
+    ctx.strokeStyle = Math.abs(gx % 1) < 1e-6 ? C.line2 : C.line
+    ctx.globalAlpha = Math.abs(gx % 1) < 1e-6 ? 0.5 : 1
+    ctx.beginPath()
+    ctx.moveTo(X(gx), Y(minZ))
+    ctx.lineTo(X(gx), Y(maxZ))
+    ctx.stroke()
+  }
+  for (let gz = Math.ceil(minZ * 2) / 2; gz <= maxZ; gz += 0.5) {
+    ctx.strokeStyle = Math.abs(gz % 1) < 1e-6 ? C.line2 : C.line
+    ctx.globalAlpha = Math.abs(gz % 1) < 1e-6 ? 0.5 : 1
+    ctx.beginPath()
+    ctx.moveTo(X(minX), Y(gz))
+    ctx.lineTo(X(maxX), Y(gz))
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+
+  // ── циклорама
+  const zb = CYC_Z_BACK
+  const zf = CYC_Z_BACK + studio.cycDepth
+  ctx.fillStyle = 'rgba(239,232,218,0.035)'
+  ctx.fillRect(X(-hw), Y(zb), hw * 2 * scale, studio.cycDepth * scale)
+  ctx.strokeStyle = C.text2
+  ctx.lineWidth = u * 0.45
+  ctx.beginPath()
+  if (studio.cycShape === 'U') {
+    ctx.moveTo(X(-hw), Y(zf))
+    ctx.lineTo(X(-hw), Y(zb))
+    ctx.lineTo(X(hw), Y(zb))
+    ctx.lineTo(X(hw), Y(zf))
+  } else {
+    ctx.moveTo(X(-hw), Y(zb))
+    ctx.lineTo(X(hw), Y(zb))
+  }
+  ctx.stroke()
+  ctx.setLineDash([u * 0.8, u * 0.8])
+  ctx.lineWidth = u * 0.15
+  ctx.strokeStyle = C.text3
+  ctx.beginPath()
+  ctx.moveTo(X(-hw + (studio.cycShape === 'U' ? studio.cycRadius : 0)), Y(zb + studio.cycRadius))
+  ctx.lineTo(X(hw - (studio.cycShape === 'U' ? studio.cycRadius : 0)), Y(zb + studio.cycRadius))
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.font = `${u * 1.5}px ${MONO}`
+  ctx.fillStyle = C.text3
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'bottom'
+  ctx.letterSpacing = `${u * 0.2}px`
+  ctx.fillText(`ЦИКЛОРАМА ${f1(studio.cycWidth)} × ${f1(studio.cycDepth)} × ${f1(studio.cycHeight)} М`, X(-hw) + u, Y(zb) - u * 0.6)
+
+  const label = (lines: { t: string; c?: string; s?: number; font?: string }[], x: number, y: number, align: CanvasTextAlign) => {
+    ctx.textAlign = align
+    ctx.textBaseline = 'top'
+    let yy = y
+    for (const ln of lines) {
+      const s = (ln.s ?? 1.55) * u
+      ctx.font = `${s}px ${ln.font ?? MONO}`
+      ctx.letterSpacing = `${s * 0.12}px`
+      ctx.fillStyle = ln.c ?? C.text2
+      ctx.fillText(ln.t, x, yy)
+      yy += s * 1.35
+    }
+    return yy - y
+  }
+
+  // ── камера: клин поля зору
+  const camDir = Math.atan2(camera.target[0] - camera.position[0], camera.target[2] - camera.position[2])
+  const camDist = Math.hypot(camera.target[0] - camera.position[0], camera.target[2] - camera.position[2])
+  const hfov = horizontalFov(camera.sensorId, camera.aspect, camera.focal) * DEG
+  if (camera.visible !== false) {
+    const L = Math.max(camDist * 1.12, 1.5)
+    const cx = X(camera.position[0])
+    const cy = Y(camera.position[2])
+    const ray = (a: number) => [X(camera.position[0] + Math.sin(a) * L), Y(camera.position[2] + Math.cos(a) * L)] as const
+    const [ax, ay] = ray(camDir - hfov / 2)
+    const [bx, by] = ray(camDir + hfov / 2)
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, L * scale)
+    grad.addColorStop(0, 'rgba(226,35,26,0.22)')
+    grad.addColorStop(1, 'rgba(226,35,26,0.02)')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(ax, ay)
+    ctx.lineTo(bx, by)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(226,35,26,0.55)'
+    ctx.lineWidth = u * 0.15
+    ctx.setLineDash([u * 0.6, u * 0.5])
+    ctx.beginPath()
+    ctx.moveTo(ax, ay)
+    ctx.lineTo(cx, cy)
+    ctx.lineTo(bx, by)
+    ctx.stroke()
+    ctx.setLineDash([])
+    // корпус
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(-camDir)
+    const bw = Math.max(u * 3.2, 0.14 * scale)
+    const bh = Math.max(u * 2.2, 0.09 * scale)
+    ctx.fillStyle = C.accent
+    ctx.fillRect(-bw / 2, -bh, bw, bh)
+    ctx.fillRect(-bw * 0.22, 0, bw * 0.44, bh * 0.55)
+    ctx.restore()
+    const cl = cameraLines(setup)
+    // підпис з протилежного боку від напрямку зйомки
+    const below = Math.cos(camDir) < 0.3
+    label(
+      [
+        { t: 'КАМЕРА', c: C.accent, s: 1.7 },
+        { t: `${cl.focal} · ${cl.exposure}` },
+        { t: `h ${cl.height} · до моделі ${cl.dist}`, c: C.text3 },
+      ],
+      cx,
+      below ? cy + bh + u * 1.2 : cy - bh - u * 6.5,
+      'center',
+    )
+  }
+
+  // ── моделі
+  for (const m of models) {
+    if (!m.visible) continue
+    const mx = X(m.position[0])
+    const my = Y(m.position[2])
+    const sh = Math.max(u * 2.6, 0.24 * scale)
+    const ry = m.rotationY * DEG
+    ctx.save()
+    ctx.translate(mx, my)
+    ctx.rotate(-ry)
+    ctx.fillStyle = C.text
+    ctx.beginPath()
+    ctx.ellipse(0, 0, sh, sh * 0.55, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = C.bg
+    ctx.beginPath()
+    ctx.arc(0, 0, sh * 0.42, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = C.text
+    ctx.beginPath()
+    ctx.arc(0, 0, sh * 0.32, 0, Math.PI * 2)
+    ctx.fill()
+    // ніс — напрям погляду
+    ctx.beginPath()
+    ctx.moveTo(-sh * 0.12, sh * 0.3)
+    ctx.lineTo(0, sh * 0.55)
+    ctx.lineTo(sh * 0.12, sh * 0.3)
+    ctx.fill()
+    ctx.restore()
+    label([{ t: m.name.toUpperCase(), c: C.text, s: 1.5 }, { t: `${f1(m.height)} м`, c: C.text3, s: 1.3 }], mx + sh + u, my - u * 1.2, 'left')
+  }
+
+  // ── панелі
+  for (const p of panels) {
+    if (!p.visible) continue
+    const def = getPanel(p.typeId)
+    const yaw = p.yaw * DEG
+    const half = (def.w / 2) * Math.abs(Math.cos(p.roll * DEG)) + (def.h / 2) * Math.abs(Math.sin(p.roll * DEG))
+    const dx = Math.cos(yaw) * half
+    const dz = -Math.sin(yaw) * half
+    const nx = Math.sin(yaw)
+    const nz = Math.cos(yaw)
+    const sf = SURFACES[p.surface]
+    const col = p.surface === 'black' ? '#2a2d33' : p.surface === 'gold' ? '#d6a94a' : p.surface === 'silver' ? '#b8bcc4' : p.surface === 'sunfire' ? '#e0b56a' : C.text
+    ctx.lineCap = 'butt'
+    ctx.strokeStyle = col
+    ctx.lineWidth = Math.max(u * 0.7, 0.03 * scale)
+    if (def.kind === 'scrim') ctx.setLineDash([u * 0.6, u * 0.4])
+    ctx.beginPath()
+    ctx.moveTo(X(p.position[0] - dx), Y(p.position[2] - dz))
+    ctx.lineTo(X(p.position[0] + dx), Y(p.position[2] + dz))
+    ctx.stroke()
+    ctx.setLineDash([])
+    if (p.surface === 'black') {
+      ctx.strokeStyle = C.text3
+      ctx.lineWidth = u * 0.12
+      ctx.stroke()
+    }
+    // мітка робочого боку
+    ctx.strokeStyle = C.text3
+    ctx.lineWidth = u * 0.12
+    ctx.beginPath()
+    ctx.moveTo(X(p.position[0]), Y(p.position[2]))
+    ctx.lineTo(X(p.position[0] + nx * 0.18), Y(p.position[2] + nz * 0.18))
+    ctx.stroke()
+    label(
+      [
+        { t: def.name.toUpperCase(), c: C.text2, s: 1.35 },
+        { t: sf.name, c: C.text3, s: 1.25 },
+      ],
+      X(p.position[0] - nx * 0.25),
+      Y(p.position[2] - nz * 0.25) - u,
+      'center',
+    )
+  }
+
+  // ── реквізит
+  for (const p of props) {
+    if (!p.visible) continue
+    const def = getProp(p.type)
+    const s = Math.max(u * 1.6, 0.25 * scale)
+    ctx.save()
+    ctx.translate(X(p.position[0]), Y(p.position[2]))
+    ctx.rotate(-p.yaw * DEG)
+    ctx.strokeStyle = def.mirror ? '#9fc3ff' : C.text3
+    ctx.lineWidth = u * 0.2
+    if (def.mirror) {
+      ctx.beginPath()
+      ctx.moveTo(-s, 0)
+      ctx.lineTo(s, 0)
+      ctx.lineWidth = u * 0.5
+      ctx.stroke()
+    } else ctx.strokeRect(-s / 2, -s / 2, s, s)
+    ctx.restore()
+    label([{ t: p.name.toUpperCase(), c: C.text3, s: 1.25 }], X(p.position[0]), Y(p.position[2]) + s * 0.7 + u * 0.4, 'center')
+  }
+
+  // ── прилади
+  const placed: Box[] = []
+  const visibleLights = lights.filter((l) => l.visible)
+  visibleLights.forEach((l) => {
+    const n = lights.indexOf(l) + 1
+    const fx = getFixture(l.fixtureId)
+    const mod = getModifier(l.modifierId)
+    const on = l.enabled
+    const lx = X(l.position[0])
+    const ly = Y(l.position[2])
+    let dir = Math.atan2(l.target[0] - l.position[0], l.target[2] - l.position[2])
+    const planar = Math.hypot(l.target[0] - l.position[0], l.target[2] - l.position[2])
+    if (planar < 0.05) dir = 0
+    // промінь
+    const em = computeEmission(l, camera)
+    const beam = Math.min(140, mod.kind === 'bare' ? 120 : mod.beam) * DEG
+    const reach = Math.min(Math.hypot(l.target[0] - l.position[0], l.target[2] - l.position[2]) || 1.5, 4)
+    if (on) {
+      const grad = ctx.createRadialGradient(lx, ly, 0, lx, ly, reach * scale)
+      grad.addColorStop(0, 'rgba(239,232,218,0.16)')
+      grad.addColorStop(1, 'rgba(239,232,218,0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.moveTo(lx, ly)
+      ctx.arc(lx, ly, reach * scale, Math.PI / 2 - dir - beam / 2, Math.PI / 2 - dir + beam / 2)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(239,232,218,0.28)'
+      ctx.lineWidth = u * 0.12
+      ctx.setLineDash([u * 0.4, u * 0.6])
+      ctx.beginPath()
+      ctx.moveTo(lx, ly)
+      ctx.lineTo(X(l.target[0]), Y(l.target[2]))
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+    // насадка у реальному масштабі (мінімум — читабельний розмір)
+    ctx.save()
+    ctx.translate(lx, ly)
+    ctx.rotate(-dir)
+    const fw = Math.max(u * 2.4, (mod.kind === 'bare' ? em.sizeM : mod.w) * scale)
+    const depth = Math.max(u * 1.2, Math.min(mod.depth || 0.1, 0.7) * scale)
+    ctx.fillStyle = on ? C.text : C.text3
+    ctx.strokeStyle = on ? C.text : C.text3
+    ctx.lineWidth = u * 0.35
+    switch (mod.kind) {
+      case 'softbox':
+      case 'octa':
+      case 'strip':
+      case 'lantern':
+      case 'paneldiff':
+      case 'tubediff':
+        ctx.beginPath()
+        ctx.moveTo(-u * 0.6, -depth)
+        ctx.lineTo(u * 0.6, -depth)
+        ctx.lineTo(fw / 2, 0)
+        ctx.lineTo(-fw / 2, 0)
+        ctx.closePath()
+        ctx.globalAlpha = 0.25
+        ctx.fill()
+        ctx.globalAlpha = 1
+        ctx.stroke()
+        ctx.lineWidth = u * 0.7
+        ctx.beginPath()
+        ctx.moveTo(-fw / 2, 0)
+        ctx.lineTo(fw / 2, 0)
+        ctx.stroke()
+        break
+      case 'umbrella':
+      case 'para':
+      case 'beauty':
+      case 'reflector': {
+        const r = fw / 2
+        ctx.beginPath()
+        ctx.moveTo(-r, 0)
+        ctx.quadraticCurveTo(0, -depth * 1.6, r, 0)
+        ctx.stroke()
+        if (mod.kind === 'beauty') {
+          ctx.beginPath()
+          ctx.arc(0, -depth * 0.2, u * 0.4, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        break
+      }
+      default: {
+        // голий прилад, тубус, шторки, френель, оптичний спот
+        ctx.fillRect(-u * 1.1, -u * 2, u * 2.2, u * 2)
+        if (mod.kind === 'barndoors') {
+          ctx.beginPath()
+          ctx.moveTo(-u * 1.1, 0)
+          ctx.lineTo(-u * 2, u * 1.2)
+          ctx.moveTo(u * 1.1, 0)
+          ctx.lineTo(u * 2, u * 1.2)
+          ctx.stroke()
+        }
+        if (mod.kind === 'snoot' || mod.kind === 'optical') ctx.fillRect(-u * 0.5, 0, u, u * 1.6)
+      }
+    }
+    ctx.restore()
+    // номер
+    const bx = lx - Math.sin(dir) * (u * 2.6)
+    const by = ly - Math.cos(dir) * (u * 2.6)
+    ctx.fillStyle = on ? C.accent : '#3a3d44'
+    ctx.beginPath()
+    ctx.arc(bx, by, u * 1.45, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.font = `${u * 1.5}px ${MONO}`
+    ctx.letterSpacing = '0px'
+    ctx.fillStyle = '#fff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(pad2(n), bx, by + u * 0.05)
+    // підпис: з боку, протилежного напрямку світла
+    const d = lightDistance(setup, l)
+    const lines = [
+      { t: `${pad2(n)} · ${lightName(l).toUpperCase()}`, c: on ? C.text : C.text3, s: 1.6 },
+      { t: `${fx.short} · ${mod.name}`, c: C.text2, s: 1.35 },
+      { t: on ? powerText(l) : 'ВИМКНЕНО', c: on ? C.text2 : C.accent, s: 1.35 },
+      { t: `d ${f1(d)} м · h ${f1(l.position[1])} м`, c: C.text3, s: 1.35 },
+    ]
+    ctx.font = `${u * 1.6}px ${MONO}`
+    const lw = Math.max(...lines.map((ln) => ln.t.length)) * u * 1.1
+    const lh = u * 8.2
+    const side = Math.sin(dir) > 0.15 ? 'right' : Math.sin(dir) < -0.15 ? 'left' : lx < X(0) ? 'right' : 'left'
+    let tx = side === 'right' ? bx - u * 2.4 - lw : bx + u * 2.4
+    let ty = by - u * 1.4 - Math.cos(dir) * u * 3
+    tx = Math.min(Math.max(tx, box.x + u), box.x + box.w - lw - u)
+    ty = Math.min(Math.max(ty, box.y + top - u * 2), box.y + box.h - lh - u)
+    for (let guard = 0; guard < 12; guard++) {
+      const hit = placed.find((b) => tx < b.x + b.w && tx + lw > b.x && ty < b.y + b.h && ty + lh > b.y)
+      if (!hit) break
+      ty = hit.y + hit.h + u * 0.6
+    }
+    placed.push({ x: tx, y: ty, w: lw, h: lh })
+    // колір світла
+    const col = toHex(lightColor(l, fx, mod))
+    ctx.fillStyle = col
+    ctx.fillRect(tx, ty + u * 0.25, u * 1.1, u * 1.1)
+    label(lines, tx + u * 1.7, ty, 'left')
+  })
+
+  // ── заголовок
+  if (opts.title) {
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'top'
+    ctx.font = `${u * 1.6}px ${MONO}`
+    ctx.letterSpacing = `${u * 0.3}px`
+    ctx.fillStyle = C.accent
+    ctx.fillText('FR.∞ — СХЕМА СВІТЛА · ВИД ЗВЕРХУ', box.x + 3 * u, box.y + 2.4 * u)
+    ctx.font = `italic ${u * 3.6}px ${SERIF}`
+    ctx.letterSpacing = '0px'
+    ctx.fillStyle = C.text
+    ctx.fillText(setup.setupName || 'Без назви', box.x + 3 * u, box.y + 4.4 * u)
+    ctx.textAlign = 'right'
+    ctx.font = `${u * 1.4}px ${MONO}`
+    ctx.letterSpacing = `${u * 0.25}px`
+    ctx.fillStyle = C.text3
+    ctx.fillText('DINA VISUELLE LIGHT STUDIO', box.x + box.w - 3 * u, box.y + 2.4 * u)
+  }
+
+  // ── масштаб і легенда
+  if (opts.legend) {
+    const y0 = box.y + box.h - 5 * u
+    const x0 = box.x + 3 * u
+    ctx.strokeStyle = C.text2
+    ctx.lineWidth = u * 0.2
+    ctx.beginPath()
+    ctx.moveTo(x0, y0)
+    ctx.lineTo(x0 + scale, y0)
+    ctx.moveTo(x0, y0 - u * 0.6)
+    ctx.lineTo(x0, y0 + u * 0.6)
+    ctx.moveTo(x0 + scale, y0 - u * 0.6)
+    ctx.lineTo(x0 + scale, y0 + u * 0.6)
+    ctx.stroke()
+    ctx.font = `${u * 1.35}px ${MONO}`
+    ctx.letterSpacing = `${u * 0.15}px`
+    ctx.fillStyle = C.text3
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'top'
+    ctx.fillText('1 М · СІТКА 0,5 М', x0, y0 + u * 1.2)
+    ctx.textAlign = 'right'
+    ctx.fillText('d — ДО ОБЛИЧЧЯ МОДЕЛІ · h — ВИСОТА ПРИЛАДУ', box.x + box.w - 3 * u, y0 + u * 1.2)
+  }
+  ctx.restore()
+}
+
+/** Схема як окреме зображення. */
+export function renderDiagram(setup: SetupSnapshot, w = 2400, h = 2000) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  drawDiagram(c.getContext('2d')!, { x: 0, y: 0, w, h }, setup, { title: true, legend: true })
+  return c
+}

@@ -6,6 +6,7 @@ import { aspectValue, exposureScale } from '../lib/optics'
 import { whiteBalanceGain } from '../lib/color'
 import { createDevelopPass, createHdrTarget, createLdrTarget, type HazeParams, type PrismParams } from './develop'
 import { computeBounce } from '../lib/bounce'
+import { shotFrame } from './shot/engine'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
 import { FRAME_FILL, hideEditorObjects, overlayRoots, rig } from './editorObjects'
 
@@ -69,6 +70,8 @@ export function RenderPipeline() {
   )
 
   useFrame(({ scene, camera }) => {
+    // режим Shot: GPU віддаємо path tracing, вʼюпорт тримає останній кадр
+    if (shotFrame(gl, scene)) return
     const st = useScene.getState()
     const c = st.camera
     const exposure = exposureScale(c.aperture, c.shutter, c.iso)

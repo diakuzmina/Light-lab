@@ -149,8 +149,10 @@ export function Mannequin({ model, selected, onSelect }: Props) {
 
   const pelvisG = useMemo(() => torsoPart(female, 0.86, 1.03, PELVIS_Y, false, true), [female])
   const chestG = useMemo(() => torsoPart(female, 0.97, female ? 1.47 : 1.495, 1.0, true, false), [female])
-  const waistR = female ? 0.15 : 0.16
   const head = useMemo(() => headGeometry(), [])
+  // масштаб «запікаємо» в геометрію: path tracer коректно бере лише масштаб обʼєктів, не вкладених мешів
+  const waistG = useMemo(() => new THREE.SphereGeometry(female ? 0.15 : 0.16, 32, 16).scale(1, 0.55, female ? 0.66 : 0.6), [female])
+  useEffect(() => () => waistG.dispose(), [waistG])
   useEffect(
     () => () => {
       pelvisG.dispose()
@@ -221,9 +223,7 @@ export function Mannequin({ model, selected, onSelect }: Props) {
         {/* корпус */}
         <group position={[0, 1.0 - PELVIS_Y, 0]} {...J('spine')}>
           <mesh geometry={chestG} material={topMat} castShadow receiveShadow />
-          <mesh scale={[1, 0.55, female ? 0.66 : 0.6]} material={topMat} castShadow>
-            <sphereGeometry args={[waistR, 32, 16]} />
-          </mesh>
+          <mesh geometry={waistG} material={topMat} castShadow />
           {handle('spine')}
           <group position={[0, 0.46, 0]} {...J('neck')}>
             <mesh position={[0, 0.05, 0.005]} material={skin} castShadow>

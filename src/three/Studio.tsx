@@ -100,7 +100,7 @@ function Room() {
   }, [st.wallColor, st.ceilingColor])
   useEffect(() => () => materials.forEach((m) => m.dispose()), [materials])
   return (
-    <mesh position={[0, st.roomHeight / 2, zCenter]} material={materials}>
+    <mesh position={[0, st.roomHeight / 2, zCenter]} material={materials} userData={{ room: true }}>
       {/* BackSide — зовні камера бачить приміщення як «ляльковий будиночок» */}
       <boxGeometry args={[st.roomWidth, st.roomHeight, st.roomDepth]} />
     </mesh>

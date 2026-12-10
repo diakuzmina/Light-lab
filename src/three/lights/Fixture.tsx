@@ -205,6 +205,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
               height={em.areaH}
               color={color}
               intensity={em.areaL * lit * vis}
+              userData={{ shotIntensity: em.areaLFull * lit }}
             />
           )}
         </group>
@@ -227,7 +228,11 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           shadow-radius={em.shadowRadius}
           shadow-camera-near={0.15}
           shadow-camera-far={25}
-          userData={{ haze: true }}
+          userData={
+            em.mode === 'area'
+              ? { haze: true, virtual: true }
+              : { haze: true, shotIntensity: em.spotI * lit, shotRadius: goboOn ? 0.004 + (1 - gobo.focus) * 0.02 : Math.max(0.01, em.sizeM / 2) }
+          }
         />
       )}
       {em.pointI > 0 && (
@@ -236,6 +241,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           position={facePos}
           color={color}
           intensity={em.pointI * lit * spotVis}
+          userData={{ shotIntensity: em.pointI * lit }}
           decay={2}
           distance={0}
           castShadow={castsShadow}

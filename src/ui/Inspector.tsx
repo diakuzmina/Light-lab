@@ -234,12 +234,74 @@ function CameraInspector() {
               <div className="v">{fmtM(dof.far)}</div>
             </div>
           </div>
-          <p className="note">Розмиття за глибиною різкості зʼявиться у фотореальному режимі Shot (Етап 5).</p>
+          <p className="note">Розмиття за глибиною різкості рахується у фотореальному режимі Shot (path tracing).</p>
         </div>
       </div>
 
       <PrismSection />
+      <ShotSection />
     </>
+  )
+}
+
+function ShotSection() {
+  const ss = useScene((s) => s.shotSettings)
+  const mode = useScene((s) => s.renderMode)
+  const up = useScene((s) => s.updateShotSettings)
+  const setMode = useScene((s) => s.setRenderMode)
+  return (
+    <div className="section">
+      <SectionHead fr="FR.05" title="Знімок · Shot" />
+      <div className="rows">
+        <Segmented
+          full
+          small
+          value={mode}
+          onChange={setMode}
+          options={[
+            { id: 'live', label: 'Live (миттєво)' },
+            { id: 'shot', label: 'Shot (path tracing)' },
+          ]}
+        />
+        {mode === 'shot' && (
+          <>
+            <Field label="Якість">
+              <Segmented
+                full
+                small
+                value={String(ss.samples)}
+                onChange={(v) => up({ samples: Number(v) })}
+                options={[
+                  { id: '64', label: 'Чернетка' },
+                  { id: '256', label: 'Стандарт' },
+                  { id: '1024', label: 'Фінал' },
+                  { id: '4096', label: 'Макс.' },
+                ]}
+              />
+            </Field>
+            <Field label="Роздільна здатність (довша сторона)">
+              <Segmented
+                full
+                small
+                value={String(ss.longSide)}
+                onChange={(v) => up({ longSide: Number(v) })}
+                options={[
+                  { id: '1080', label: '1080' },
+                  { id: '1600', label: '1600' },
+                  { id: '2400', label: '2400' },
+                  { id: '4000', label: '4000' },
+                  { id: '6000', label: '6000' },
+                ]}
+              />
+            </Field>
+            <Slider label="Відбиття (відскоки променя)" value={ss.bounces} min={2} max={12} step={1} digits={0} onChange={(bounces) => up({ bounces })} />
+            <p className="note">
+              {ss.samples} семплів · {ss.longSide} px. Шум зникає з кожним семплом; «Досить, зберегти» — забрати кадр раніше. Великі розміри рахуються довше.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 
