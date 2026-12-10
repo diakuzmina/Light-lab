@@ -1,7 +1,7 @@
-import { useEffect, useRef, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from '@react-three/fiber'
-import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei'
+import { OrbitControls, OrthographicCamera, PerformanceMonitor, PerspectiveCamera } from '@react-three/drei'
 import { useScene, isLightActive, type Selection } from '../store/scene'
 import type { PropType } from '../data/props'
 import { aspectValue, verticalFov } from '../lib/optics'
@@ -19,6 +19,7 @@ import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './edi
 import { MeterLayer } from '../ui/Assist'
 import { GridOverlay } from '../ui/Viewfinder'
 import { useTools } from '../store/tools'
+import { useUI } from '../store/ui'
 
 export { FRAME_FILL }
 
@@ -195,6 +196,12 @@ export function Viewport() {
   const wrap = useRef<HTMLDivElement>(null)
   const meter = useTools((s) => s.meter)
   const setMeter = useTools((s) => s.setMeter)
+  // Adaptive resolution: start at up to 1.5× device pixels, drop toward 1×
+  // when the frame rate sags and climb back when there is headroom.
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 2)
+  const [dpr, setDpr] = useState(() => Math.min(maxDpr, 1.5))
+  // Nothing to look at behind full-screen dialogs: render only on demand.
+  const covered = useUI((s) => s.startOpen || s.presetsOpen || s.setupsOpen)
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
@@ -224,7 +231,8 @@ export function Viewport() {
     <div className={'viewport' + (meter ? ' metering' : '')} ref={wrap} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={dpr}
+        frameloop={covered ? 'demand' : 'always'}
         gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.NoToneMapping
@@ -234,6 +242,12 @@ export function Viewport() {
           if (!gizmoState.hot) select(null)
         }}
       >
+        <PerformanceMonitor
+          bounds={() => [40, 58]}
+          flipflops={6}
+          onDecline={() => setDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)))}
+          onIncline={() => setDpr((d) => Math.min(maxDpr, +(d + 0.25).toFixed(2)))}
+        />
         <StateBridge />
         <Cameras />
         <SceneContent />
