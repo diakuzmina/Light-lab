@@ -1,0 +1,136 @@
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useScene } from '../store/scene'
+import { aspectValue, exposureScale } from '../lib/optics'
+import { whiteBalanceGain } from '../lib/color'
+import { createDevelopPass, createHdrTarget, createLdrTarget } from './develop'
+import { captureQueue, frameBus, type FrameData } from './frameBus'
+import { hideEditorObjects, overlayRoots, rig } from './editorObjects'
+
+const VF_WIDTH = 480
+const VF_WIDTH_EXPANDED = 960
+
+function readFrame(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): FrameData {
+  const w = rt.width
+  const h = rt.height
+  const raw = new Uint8Array(w * h * 4)
+  gl.readRenderTargetPixels(rt, 0, 0, w, h, raw)
+  // WebGL читає знизу вгору — перевертаємо
+  const out = new Uint8ClampedArray(w * h * 4)
+  const row = w * 4
+  for (let y = 0; y < h; y++) out.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row)
+  return { width: w, height: h, pixels: out }
+}
+
+/**
+ * Власний рендер-цикл (priority 1 вимикає автоматичний рендер R3F):
+ * 1) сцена → HDR-таргет  2) проявка на екран  3) гізмо поверх
+ * 4) кожен 2-й кадр — сцена з фізичної камери → видошукач і гістограма
+ * 5) запити на знімок у високій роздільній здатності
+ */
+export function RenderPipeline() {
+  const gl = useThree((s) => s.gl)
+  const size = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  const develop = useMemo(() => createDevelopPass(), [])
+  const mainRT = useMemo(() => createHdrTarget(1, 1), [])
+  const vf = useRef<{ hdr: THREE.WebGLRenderTarget; ldr: THREE.WebGLRenderTarget } | null>(null)
+  const frame = useRef(0)
+
+  useEffect(() => {
+    mainRT.setSize(Math.floor(size.width * dpr), Math.floor(size.height * dpr))
+  }, [size, dpr, mainRT])
+
+  useEffect(
+    () => () => {
+      develop.dispose()
+      mainRT.dispose()
+      vf.current?.hdr.dispose()
+      vf.current?.ldr.dispose()
+    },
+    [develop, mainRT],
+  )
+
+  useFrame(({ scene, camera }) => {
+    const st = useScene.getState()
+    const c = st.camera
+    const exposure = exposureScale(c.aperture, c.shutter, c.iso)
+    const wb = whiteBalanceGain(c.wbK)
+
+    // 1–2. Основний вʼюпорт
+    gl.shadowMap.autoUpdate = true
+    const restoreOverlay: THREE.Object3D[] = []
+    overlayRoots.forEach((o) => {
+      if (o.parent && o.visible) {
+        o.visible = false
+        restoreOverlay.push(o)
+      }
+    })
+    const restoreEditor = st.view === 'camera' ? hideEditorObjects(scene) : null
+    gl.setRenderTarget(mainRT)
+    gl.clear()
+    gl.render(scene, camera)
+    restoreEditor?.()
+    restoreOverlay.forEach((o) => (o.visible = true))
+    develop.render(gl, mainRT.texture, null, exposure, wb)
+
+    // 3. Гізмо — поверх, без експозиції
+    if (overlayRoots.size && st.view !== 'camera') {
+      gl.autoClear = false
+      gl.clearDepth()
+      overlayRoots.forEach((o) => o.visible && gl.render(o, camera))
+      gl.autoClear = true
+    }
+
+    const phys = rig.physCamera
+    if (!phys) return
+    frame.current++
+
+    // 4. Видошукач
+    const wantVf = frameBus.hasListeners && frame.current % 2 === 0
+    if (wantVf || captureQueue.length) {
+      gl.shadowMap.autoUpdate = false // тіні від приладів не залежать від камери
+      const restore = hideEditorObjects(scene)
+      const a = aspectValue(c.aspect)
+
+      if (wantVf) {
+        const baseW = st.viewfinderExpanded ? VF_WIDTH_EXPANDED : VF_WIDTH
+        const w = a >= 1 ? baseW : Math.round(baseW * a * 0.8)
+        const h = Math.round(w / a)
+        if (!vf.current || vf.current.hdr.width !== w || vf.current.hdr.height !== h) {
+          vf.current?.hdr.dispose()
+          vf.current?.ldr.dispose()
+          vf.current = { hdr: createHdrTarget(w, h), ldr: createLdrTarget(w, h) }
+        }
+        gl.setRenderTarget(vf.current.hdr)
+        gl.clear()
+        gl.render(scene, phys)
+        develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb)
+        frameBus.publish(readFrame(gl, vf.current.ldr))
+      }
+
+      // 5. Знімок
+      while (captureQueue.length) {
+        const req = captureQueue.shift()!
+        const w = a >= 1 ? req.longSide : Math.round(req.longSide * a)
+        const h = a >= 1 ? Math.round(req.longSide / a) : req.longSide
+        const hdr = createHdrTarget(w, h, 8)
+        const ldr = createLdrTarget(w, h)
+        gl.setRenderTarget(hdr)
+        gl.clear()
+        gl.render(scene, phys)
+        develop.render(gl, hdr.texture, ldr, exposure, wb)
+        req.resolve(readFrame(gl, ldr))
+        hdr.dispose()
+        ldr.dispose()
+      }
+
+      restore()
+      gl.setRenderTarget(null)
+      gl.shadowMap.autoUpdate = true
+    }
+  }, 1)
+
+  return null
+}

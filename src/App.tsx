@@ -1,0 +1,62 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Header } from './ui/Header'
+import { Library } from './ui/Library'
+import { Inspector } from './ui/Inspector'
+import { SceneList } from './ui/SceneList'
+import { ViewfinderPanel } from './ui/Viewfinder'
+import { Gallery } from './ui/Gallery'
+import { Viewport } from './three/Viewport'
+import { useScene } from './store/scene'
+import { takeLiveShot } from './ui/capture'
+
+export default function App() {
+  const [flash, setFlash] = useState(0)
+  const [toast, setToast] = useState<string | null>(null)
+  const [presentation, setPresentation] = useState(false)
+
+  const shot = useCallback(() => takeLiveShot(() => setFlash((f) => f + 1)), [])
+  const say = (t: string) => {
+    setToast(t)
+    window.setTimeout(() => setToast(null), 1800)
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      const st = useScene.getState()
+      if (e.code === 'Space' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
+        e.preventDefault()
+        shot()
+      } else if (e.code === 'KeyT') st.setView('top')
+      else if (e.code === 'KeyC') st.setView('camera')
+      else if (e.code === 'KeyO') st.setView('orbit')
+      else if (e.code === 'KeyH') setPresentation((v) => !v)
+      else if (e.key === 'Escape') {
+        if (st.viewfinderExpanded) st.setViewfinderExpanded(false)
+        else st.select(null)
+        setPresentation(false)
+      } else if (e.key === 'Delete' || e.key === 'Backspace') st.removeSelected()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shot])
+
+  return (
+    <div className={'app' + (presentation ? ' presentation' : '')}>
+      <Header onShot={shot} onSave={() => say('Сетап збережено в браузері')} />
+      <Library />
+      <div className="viewport-area">
+        <Viewport />
+      </div>
+      <aside className="inspector">
+        <ViewfinderPanel />
+        <Inspector />
+        <SceneList />
+      </aside>
+      <Gallery />
+      {flash > 0 && <div key={flash} className="flash" />}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  )
+}
