@@ -9,6 +9,7 @@ import { Mannequin } from './Mannequin'
 import { Fixture } from './lights/Fixture'
 import { computeEmission } from '../lib/lightPhysics'
 import { PhysicalCamera } from './PhysicalCamera'
+import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
 import { Gizmo } from './Gizmo'
 import { MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
@@ -59,6 +60,15 @@ function useShadowBudget() {
   })
 }
 
+function PanelNode({ id }: { id: string }) {
+  const panel = useScene((s) => s.panels.find((p) => p.id === id)!)
+  const selected = useScene((s) => s.selection?.type === 'panel' && s.selection.id === id)
+  const dragging = useEditor((s) => s.draggingId === id)
+  const onSelect = useSelectHandler({ type: 'panel', id }, panel?.locked)
+  if (!panel) return null
+  return <Panel panel={panel} selected={selected} dragging={dragging} onSelect={onSelect} />
+}
+
 function ModelNode({ id }: { id: string }) {
   const model = useScene((s) => s.models.find((m) => m.id === id)!)
   const selected = useScene((s) => s.selection?.type === 'model' && s.selection.id === id)
@@ -76,6 +86,7 @@ function CameraNode() {
 function SceneContent() {
   const lightIds = useScene((s) => s.lights.map((l) => l.id).join('|'))
   const modelIds = useScene((s) => s.models.map((m) => m.id).join('|'))
+  const panelIds = useScene((s) => s.panels.map((p) => p.id).join('|'))
   const shadowIds = useShadowBudget().split('|')
   return (
     <>
@@ -85,6 +96,9 @@ function SceneContent() {
       ))}
       {lightIds.split('|').filter(Boolean).map((id) => (
         <LightNode key={id} id={id} shadowAllowed={shadowIds.includes(id)} />
+      ))}
+      {panelIds.split('|').filter(Boolean).map((id) => (
+        <PanelNode key={id} id={id} />
       ))}
       <CameraNode />
     </>
@@ -178,6 +192,7 @@ export function Viewport() {
     if (kind.startsWith('fixture:')) st.addLight(kind.slice(8), p)
     if (kind === 'mannequin-f') st.addModel('female', p)
     if (kind === 'mannequin-m') st.addModel('male', p)
+    if (kind.startsWith('panel:')) st.addPanel(kind.slice(6), p)
   }
 
   return (

@@ -1,7 +1,8 @@
-import { useScene, CYC_COLORS, lightLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
+import { useScene, CYC_COLORS, lightLabel, panelLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
 import { APERTURES, ASPECTS, BODY_PRESETS, ISOS, LENSES, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter } from '../data/camera'
 import { depthOfField, equivFocal, ev100, exposureScale, horizontalFov, luxForExposure, verticalFov } from '../lib/optics'
 import { LightInspector } from './LightInspector'
+import { PanelInspector } from './PanelInspector'
 import { Field, Icon, SectionHead, Segmented, Select, Slider, StepSlider, Swatches } from './controls'
 
 const WALL_COLORS = [
@@ -88,6 +89,13 @@ function StudioInspector() {
             onChange={(v) => up({ ambientLux: Math.round(Math.pow(10, v) - 1) })}
           />
           <p className="note">0 лк — темна студія, ~100 лк — робоче світло, ~2000 лк — «вікно вдень». Колір стін і стелі тонує відбите світло.</p>
+        </div>
+      </div>
+      <div className="section">
+        <SectionHead fr="FR.03" title="Атмосфера" />
+        <div className="rows">
+          <Slider label="Дим / haze" value={st.haze * 100} min={0} max={100} step={1} digits={0} unit="%" accent onChange={(v) => up({ haze: v / 100 })} />
+          <p className="note">Haze робить видимими промені спотів, гобо й тіні в повітрі та трохи «піднімає» тіні в кадрі. Найкраще видно з контровим світлом проти камери.</p>
         </div>
       </div>
     </>
@@ -275,9 +283,10 @@ export function Inspector() {
   const sel = useScene((s) => s.selection)
   const light = useScene((s) => (sel?.type === 'light' ? s.lights.find((l) => l.id === sel.id) : undefined))
   const model = useScene((s) => (sel?.type === 'model' ? s.models.find((m) => m.id === sel.id) : undefined))
+  const panel = useScene((s) => (sel?.type === 'panel' ? s.panels.find((m) => m.id === sel.id) : undefined))
   const removeSelected = useScene((s) => s.removeSelected)
   const duplicate = useScene((s) => s.duplicateSelected)
-  const title = !sel || sel.type === 'studio' ? 'Студія' : sel.type === 'camera' ? 'Камера' : sel.type === 'model' ? model?.name : light && lightLabel(light)
+  const title = !sel || sel.type === 'studio' ? 'Студія' : sel.type === 'camera' ? 'Камера' : sel.type === 'model' ? model?.name : sel.type === 'panel' ? panel && panelLabel(panel) : light && lightLabel(light)
 
   return (
     <div className="inspector-scroll">
@@ -290,7 +299,7 @@ export function Inspector() {
             {title}
           </h2>
         </div>
-        {(sel?.type === 'light' || sel?.type === 'model') && (
+        {(sel?.type === 'light' || sel?.type === 'model' || sel?.type === 'panel') && (
           <div className="header-group">
             <button className="btn icon ghost" onClick={duplicate} title="Дублювати (Ctrl+D)">
               {Icon.copy}
@@ -305,6 +314,7 @@ export function Inspector() {
       {sel?.type === 'camera' && <CameraInspector />}
       {model && <ModelInspector m={model} />}
       {light && <LightInspector l={light} />}
+      {panel && <PanelInspector p={panel} />}
     </div>
   )
 }

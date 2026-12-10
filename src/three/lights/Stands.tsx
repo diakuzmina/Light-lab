@@ -16,7 +16,7 @@ export function standLayout(head: Vec3, target: Vec3, stand: StandConf) {
   return { base: [top[0], 0, top[2]] as Vec3, top, yaw }
 }
 
-function Rod({ from, to, r, material = M.metal }: { from: Vec3; to: Vec3; r: number; material?: THREE.Material }) {
+export function Rod({ from, to, r, material = M.metal }: { from: Vec3; to: Vec3; r: number; material?: THREE.Material }) {
   const { pos, quat, len } = useMemo(() => {
     const a = new THREE.Vector3(...from)
     const b = new THREE.Vector3(...to)
@@ -32,7 +32,7 @@ function Rod({ from, to, r, material = M.metal }: { from: Vec3; to: Vec3; r: num
   )
 }
 
-function Legs({ collar, spread, rot = 0, sandbags }: { collar: number; spread: number; rot?: number; sandbags?: boolean }) {
+export function Legs({ collar, spread, rot = 0, sandbags }: { collar: number; spread: number; rot?: number; sandbags?: boolean }) {
   return (
     <>
       {[0, 1, 2].map((i) => {
@@ -57,7 +57,7 @@ function Legs({ collar, spread, rot = 0, sandbags }: { collar: number; spread: n
 }
 
 /** Телескопічна колона з 3 секцій */
-function Column({ from, height }: { from: number; height: number }) {
+export function Column({ from, height }: { from: number; height: number }) {
   const segs = [
     { r: 0.017, a: from, b: from + (height - from) * 0.45 },
     { r: 0.0135, a: from + (height - from) * 0.4, b: from + (height - from) * 0.78 },
@@ -163,7 +163,7 @@ export function StandMesh({ head, target, stand, roomHeight }: { head: Vec3; tar
 }
 
 /** Основа С-стенда: «черепаха» з трьох ніг різної висоти */
-function CStandBase() {
+export function CStandBase() {
   return (
     <group>
       {[0, 1, 2].map((i) => {

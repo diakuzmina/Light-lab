@@ -1,31 +1,5 @@
 import * as THREE from 'three'
 
-/**
- * Маска для SpotLight.map: шторки (barn doors) або ножі оптичного спота.
- * Карта проєктується в квадрат конуса спота; біле — світло проходить.
- * order: верх, низ, ліво, право.
- */
-export function makeMaskTexture(cuts: [number, number, number, number], softness: number) {
-  const size = 256
-  const c = document.createElement('canvas')
-  c.width = c.height = size
-  const g = c.getContext('2d')!
-  g.fillStyle = '#fff'
-  g.fillRect(0, 0, size, size)
-  g.fillStyle = '#000'
-  g.filter = `blur(${Math.max(0, softness * 14)}px)`
-  const [t, b, l, r] = cuts.map((v) => Math.min(1, Math.max(0, v)) * size)
-  // canvas: y вниз; у проєкції спота верх карти = верх променя
-  if (t > 0) g.fillRect(-20, -20, size + 40, t + 20)
-  if (b > 0) g.fillRect(-20, size - b, size + 40, b + 20)
-  if (l > 0) g.fillRect(-20, -20, l + 20, size + 40)
-  if (r > 0) g.fillRect(size - r, -20, r + 20, size + 40)
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.NoColorSpace
-  tex.flipY = true
-  return tex
-}
-
 /** Кут стулки → частка променя, яку вона перекриває зі свого боку. */
 export function doorCut(angleDeg: number) {
   return Math.pow(Math.min(90, Math.max(0, angleDeg)) / 90, 1.4) * 0.55

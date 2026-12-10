@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware'
 import { temporal } from 'zundo'
 import type { AspectId } from '../data/camera'
 import { getFixture, getModifier, getStand, isCompatible, type GroupId, type StandType } from '../data/fixtures'
+import type { FilterRef } from '../data/filters'
+import { defaultGobo, type CustomGobo, type GoboConf } from '../data/gobos'
+import { getPanel, type SurfaceId } from '../data/panels'
 
 export type Vec3 = [number, number, number]
 
@@ -31,6 +34,8 @@ export interface Studio {
   ceilingColor: string
   /** Навколишнє світло, лк (0 — темна студія, ~2000 — «вікно вдень»). */
   ambientLux: number
+  /** щільність диму/haze 0…1 */
+  haze: number
 }
 
 export interface ModelItem {
@@ -122,6 +127,24 @@ export interface LightItem {
   target: Vec3
   /** слідкувати за обличчям моделі */
   aimLock: boolean
+  /** фільтри й гелі в рамці, по порядку */
+  filters: FilterRef[]
+  gobo: GoboConf
+}
+
+/** Прапор, відбивач, негативна заливка або рама дифузії. */
+export interface PanelItem {
+  id: string
+  name: string
+  typeId: string
+  surface: SurfaceId
+  position: Vec3
+  /** поворот, °: рискання (навколо вертикалі), нахил, поворот у площині */
+  yaw: number
+  pitch: number
+  roll: number
+  visible: boolean
+  locked: boolean
 }
 
 export type Selection =
@@ -129,6 +152,7 @@ export type Selection =
   | { type: 'camera' }
   | { type: 'model'; id: string }
   | { type: 'light'; id: string }
+  | { type: 'panel'; id: string }
   | null
 
 export type ViewMode = 'orbit' | 'top' | 'camera'
@@ -147,6 +171,8 @@ export interface SceneState {
   models: ModelItem[]
   camera: PhysCamera
   lights: LightItem[]
+  panels: PanelItem[]
+  customGobos: CustomGobo[]
   selection: Selection
   view: ViewMode
   gizmoMode: GizmoMode
@@ -168,6 +194,14 @@ export interface SceneState {
   setFixture: (id: string, fixtureId: string) => void
   setModifier: (id: string, modifierId: string) => void
   aimLight: (id: string, at: 'face' | 'chest') => void
+  addFilter: (id: string, f: FilterRef) => void
+  removeFilter: (id: string, index: number) => void
+  updateGobo: (id: string, p: Partial<GoboConf>) => void
+  addCustomGobo: (g: CustomGobo) => void
+  removeCustomGobo: (id: string) => void
+  addPanel: (typeId: string, position?: Vec3) => void
+  updatePanel: (id: string, p: Partial<PanelItem>) => void
+  aimPanel: (id: string, how: 'model' | 'bounce') => void
   duplicateSelected: () => void
   removeSelected: () => void
   select: (s: Selection) => void
@@ -229,6 +263,7 @@ const defaultStudio = (): Studio => ({
   wallColor: '#3a3a3a',
   ceilingColor: '#2a2a2a',
   ambientLux: 12,
+  haze: 0,
 })
 
 const defaultModel = (): ModelItem => ({
@@ -303,6 +338,8 @@ export function makeLight(fixtureId: string, position: Vec3, target: Vec3, group
     position,
     target,
     aimLock: true,
+    filters: [],
+    gobo: defaultGobo(),
   }
   if (fx.head === 'tube') l.roll = 0
   if (fx.head === 'bulb') l.aimLock = false
@@ -338,6 +375,7 @@ const initial = () => {
     models: [defaultModel()],
     camera: defaultCamera(),
     lights: [key],
+    panels: [] as PanelItem[],
     selection: null as Selection,
     view: 'orbit' as ViewMode,
     soloId: null as string | null,
@@ -345,7 +383,52 @@ const initial = () => {
   }
 }
 
-type Tracked = Pick<SceneState, 'studio' | 'models' | 'camera' | 'lights'>
+type Tracked = Pick<SceneState, 'studio' | 'models' | 'camera' | 'lights' | 'panels'>
+
+/** Кути панелі, щоб її лицьовий бік (+Z) дивився з точки from на точку to. */
+export function panelFacing(from: Vec3, to: Vec3): { yaw: number; pitch: number } {
+  const dx = to[0] - from[0]
+  const dy = to[1] - from[1]
+  const dz = to[2] - from[2]
+  const yaw = (Math.atan2(dx, dz) * 180) / Math.PI
+  const pitch = (-Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI
+  return { yaw: Math.round(yaw * 10) / 10, pitch: Math.round(pitch * 10) / 10 }
+}
+
+/** Нормаль лицьового боку панелі (Euler YXZ: yaw, pitch, roll). */
+export function panelNormal(p: Pick<PanelItem, 'yaw' | 'pitch'>): Vec3 {
+  const y = (p.yaw * Math.PI) / 180
+  const x = (p.pitch * Math.PI) / 180
+  return [Math.sin(y) * Math.cos(x), -Math.sin(x), Math.cos(y) * Math.cos(x)]
+}
+
+export function makePanel(typeId: string, position: Vec3, model: ModelItem | undefined): PanelItem {
+  const d = getPanel(typeId)
+  const chest = modelChestPoint(model)
+  let pos: Vec3 = [position[0], d.y, position[2]]
+  if (d.id === 'clamshell') {
+    // під обличчям, перед моделлю, нахил угору
+    const m = model?.position ?? [0, 0, 0]
+    pos = [m[0], (model ? model.height : 1.7) * 0.6, m[2] + 0.55]
+  }
+  const face = panelFacing(pos, d.mount === 'floor' ? [chest[0], pos[1], chest[2]] : chest)
+  return {
+    id: 'panel-' + uid(),
+    name: '',
+    typeId,
+    surface: d.surfaces[0],
+    position: pos,
+    yaw: face.yaw,
+    pitch: d.mount === 'floor' ? 0 : face.pitch,
+    roll: 0,
+    visible: true,
+    locked: false,
+  }
+}
+
+export function panelLabel(p: PanelItem) {
+  return p.name || getPanel(p.typeId).name
+}
 
 /** Throttle з переднім фронтом: у історію потрапляє стан ПЕРЕД початком перетягування. */
 function leadingThrottle<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
@@ -369,6 +452,7 @@ export const useScene = create<SceneState>()(
           gizmoMode: 'translate' as GizmoMode,
           snap: false,
           libraryTab: 'light',
+          customGobos: [],
           viewfinderExpanded: false,
           gallery: [],
           setSetupName: (setupName) => set({ setupName }),
@@ -434,6 +518,62 @@ export const useScene = create<SceneState>()(
             const m = get().models[0]
             patchLight(id, (l) => ({ ...l, target: at === 'face' ? modelFacePoint(m) : modelChestPoint(m), aimLock: at === 'face' }))
           },
+          addFilter: (id, f) => patchLight(id, (l) => ({ ...l, filters: [...(l.filters ?? []), f].slice(0, 6) })),
+          removeFilter: (id, index) => patchLight(id, (l) => ({ ...l, filters: l.filters.filter((_, i) => i !== index) })),
+          updateGobo: (id, p) => patchLight(id, (l) => ({ ...l, gobo: { ...l.gobo, ...p } })),
+          addCustomGobo: (g) => set((s) => ({ customGobos: [...s.customGobos, g].slice(-12) })),
+          removeCustomGobo: (gid) =>
+            set((s) => ({
+              customGobos: s.customGobos.filter((g) => g.id !== gid),
+              lights: s.lights.map((l) => (l.gobo.id === 'custom:' + gid ? { ...l, gobo: { ...l.gobo, id: null } } : l)),
+            })),
+          addPanel: (typeId, position) => {
+            const s = get()
+            const p = makePanel(typeId, position ?? [-1.2, 0, 1.2], s.models[0])
+            set({ panels: [...s.panels, p], selection: { type: 'panel', id: p.id } })
+          },
+          updatePanel: (id, p) =>
+            set((s) => ({
+              panels: s.panels.map((x) => {
+                if (x.id !== id) return x
+                const n = { ...x, ...p }
+                const d = getPanel(n.typeId)
+                // не нижче підлоги
+                const minY = d.mount === 'floor' ? d.h / 2 : Math.max(0.05, d.h / 2 * Math.abs(Math.cos((n.pitch * Math.PI) / 180)) * 0.9)
+                if (n.position[1] < minY) n.position = [n.position[0], minY, n.position[2]]
+                if (!d.surfaces.includes(n.surface)) n.surface = d.surfaces[0]
+                return n
+              }),
+            })),
+          aimPanel: (id, how) => {
+            const s = get()
+            const p = s.panels.find((x) => x.id === id)
+            if (!p) return
+            const chest = modelChestPoint(s.models[0])
+            const face = modelFacePoint(s.models[0])
+            const aim = getPanel(p.typeId).id === 'clamshell' ? face : chest
+            if (how === 'model') {
+              s.updatePanel(id, panelFacing(p.position, aim))
+              return
+            }
+            // бісектриса між напрямом на найсильніший прилад і на модель → відбиття летить у модель
+            const strongest = s.lights
+              .filter((l) => isLightActive(l, s))
+              .map((l) => ({ l, k: Math.pow(2, getFixture(l.fixtureId).category === 'impulse' ? l.power : Math.log2(l.power / 100)) * (getFixture(l.fixtureId).energy ?? getFixture(l.fixtureId).watts ?? 1) }))
+              .sort((a, b) => b.k - a.k)[0]?.l
+            if (!strongest) {
+              s.updatePanel(id, panelFacing(p.position, aim))
+              return
+            }
+            const norm = (v: Vec3): Vec3 => {
+              const L = Math.hypot(...v) || 1
+              return [v[0] / L, v[1] / L, v[2] / L]
+            }
+            const a = norm([strongest.position[0] - p.position[0], strongest.position[1] - p.position[1], strongest.position[2] - p.position[2]])
+            const b = norm([aim[0] - p.position[0], aim[1] - p.position[1], aim[2] - p.position[2]])
+            const n: Vec3 = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+            s.updatePanel(id, panelFacing(p.position, [p.position[0] + n[0], p.position[1] + n[1], p.position[2] + n[2]]))
+          },
           duplicateSelected: () => {
             const s = get()
             const sel = s.selection
@@ -450,12 +590,19 @@ export const useScene = create<SceneState>()(
               const c: ModelItem = { ...structuredClone(m), id: 'model-' + uid(), locked: false, position: [m.position[0] + 0.7, 0, m.position[2]] }
               set({ models: [...s.models, c], selection: { type: 'model', id: c.id } })
             }
+            if (sel?.type === 'panel') {
+              const p = s.panels.find((x) => x.id === sel.id)
+              if (!p) return
+              const c: PanelItem = { ...structuredClone(p), id: 'panel-' + uid(), locked: false, position: [p.position[0] + 0.5, p.position[1], p.position[2] + 0.3] }
+              set({ panels: [...s.panels, c], selection: { type: 'panel', id: c.id } })
+            }
           },
           removeSelected: () => {
             const sel = get().selection
             if (!sel) return
             if (sel.type === 'light') set((s) => ({ lights: s.lights.filter((l) => l.id !== sel.id), selection: null, soloId: s.soloId === sel.id ? null : s.soloId }))
             if (sel.type === 'model') set((s) => ({ models: s.models.filter((m) => m.id !== sel.id), selection: null }))
+            if (sel.type === 'panel') set((s) => ({ panels: s.panels.filter((m) => m.id !== sel.id), selection: null }))
           },
           select: (selection) => set({ selection }),
           setView: (view) => set({ view }),
@@ -472,20 +619,22 @@ export const useScene = create<SceneState>()(
       },
       {
         limit: 100,
-        partialize: (s): Tracked => ({ studio: s.studio, models: s.models, camera: s.camera, lights: s.lights }),
-        equality: (a, b) => a.studio === b.studio && a.models === b.models && a.camera === b.camera && a.lights === b.lights,
+        partialize: (s): Tracked => ({ studio: s.studio, models: s.models, camera: s.camera, lights: s.lights, panels: s.panels }),
+        equality: (a, b) => a.studio === b.studio && a.models === b.models && a.camera === b.camera && a.lights === b.lights && a.panels === b.panels,
         handleSet: (handleSet) => leadingThrottle(handleSet, 600),
       },
     ),
     {
       name: 'dina-light-studio/scene',
-      version: 2,
+      version: 3,
       partialize: (s) => ({
         setupName: s.setupName,
         studio: s.studio,
         models: s.models,
         camera: s.camera,
         lights: s.lights,
+        panels: s.panels,
+        customGobos: s.customGobos,
         view: s.view,
         libraryTab: s.libraryTab,
         snap: s.snap,
@@ -500,6 +649,19 @@ export const useScene = create<SceneState>()(
             lights: init.lights,
             camera: { ...init.camera, ...(p.camera ?? {}), aperture: init.camera.aperture, iso: init.camera.iso, locked: false },
             models: (p.models ?? init.models).map((m) => ({ ...m, locked: false })),
+            panels: [],
+            customGobos: [],
+            studio: { ...defaultStudio(), ...(p.studio ?? {}) },
+          } as never
+        }
+        if (version < 3) {
+          // v2 → v3: фільтри, гобо, прапори/відбивачі, haze
+          return {
+            ...p,
+            studio: { ...defaultStudio(), ...(p.studio ?? {}) },
+            lights: (p.lights ?? []).map((l) => ({ ...l, filters: [], gobo: defaultGobo() })),
+            panels: [],
+            customGobos: [],
           } as never
         }
         return p as never

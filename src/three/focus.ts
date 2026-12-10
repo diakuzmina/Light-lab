@@ -19,6 +19,9 @@ export function focusSelected() {
       p = [m.position[0], m.height * 0.55, m.position[2]]
       radius = 2.4
     }
+  } else if (sel?.type === 'panel') {
+    const x = st.panels.find((q) => q.id === sel.id)
+    if (x) p = x.position
   } else if (sel?.type === 'camera') p = st.camera.position
   else {
     p = [0, 1.1, 0]

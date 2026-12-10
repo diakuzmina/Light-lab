@@ -1,4 +1,5 @@
-import { useScene, isLightActive, lightLabel, type Selection } from '../store/scene'
+import { useScene, isLightActive, lightLabel, panelLabel, type Selection } from '../store/scene'
+import { getPanel } from '../data/panels'
 import { GROUPS } from '../data/fixtures'
 import { MAX_SHADOW_LIGHTS } from '../three/editorObjects'
 import { Icon, SectionHead } from './controls'
@@ -58,6 +59,19 @@ export function SceneList() {
       solo: () => s.setSolo(s.soloId === l.id ? null : l.id),
       soloOn: s.soloId === l.id,
     })),
+    ...s.panels.map((p) => {
+      const k = getPanel(p.typeId).kind
+      return {
+        key: p.id,
+        sel: { type: 'panel', id: p.id } as Selection,
+        name: panelLabel(p),
+        tag: k === 'flag' ? 'FLG' : k === 'neg' ? 'NEG' : k === 'scrim' ? 'SCR' : 'REF',
+        visible: p.visible,
+        locked: p.locked,
+        toggle: () => s.updatePanel(p.id, { visible: !p.visible }),
+        lock: () => s.updatePanel(p.id, { locked: !p.locked }),
+      }
+    }),
   ]
 
   return (

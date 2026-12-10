@@ -1,5 +1,8 @@
 import { useScene, headHeightRange, isLightActive, lightLabel, type LightItem, type RgbEffect, type Vec3 } from '../store/scene'
-import { FIXTURES, GROUPS, MOD_GROUPS, STANDS, compatibleModifiers, getFixture, getModifier, getStand, type GroupId, type StandType } from '../data/fixtures'
+import { FIXTURES, GROUPS, MOD_GROUPS, STANDS, compatibleModifiers, getFixture, getModifier, getStand, isCompatible, type GroupId, type StandType } from '../data/fixtures'
+import { CUSTOM_GEL_ID, FILTERS, FILTER_GROUPS, getFilter } from '../data/filters'
+import { GOBOS, goboCapable } from '../data/gobos'
+import { GoboThumb, GoboUpload } from './Gobo'
 import { computeEmission, formatImpulse, illuminanceOnAxis } from '../lib/lightPhysics'
 import { formatShutter, syncSpeedFor } from '../data/camera'
 import { standLayout } from '../three/lights/Stands'
@@ -281,8 +284,11 @@ export function LightInspector({ l }: { l: LightItem }) {
         </div>
       </div>
 
+      <FiltersSection l={l} lossStops={em.filterLoss} color={em.filterColor} spread={em.filterSpread} />
+      <GoboSection l={l} />
+
       <div className="section">
-        <SectionHead fr="FR.03" title="Стійка" />
+        <SectionHead fr="FR.05" title="Стійка" />
         <div className="rows">
           <select className="select" value={l.stand.type} onChange={(e) => st.updateLightStand(l.id, { type: e.target.value as StandType })}>
             {STANDS.map((s) => (
@@ -322,7 +328,7 @@ export function LightInspector({ l }: { l: LightItem }) {
       </div>
 
       <div className="section">
-        <SectionHead fr="FR.04" title="Позиція" />
+        <SectionHead fr="FR.06" title="Позиція" />
         <div className="rows">
           <Slider label="Відстань (по підлозі)" value={p.dist} min={0.2} max={8} step={0.05} unit="м" accent onChange={(d) => set({ position: fromPolar(l.target, d, p.az, l.position[1]) })} />
           <Slider label="Кут навколо моделі" value={p.az > 180 ? p.az - 360 : p.az} min={-180} max={180} step={1} digits={0} unit="°" onChange={(a) => set({ position: fromPolar(l.target, p.dist, a, l.position[1]) })} />
@@ -357,5 +363,141 @@ export function LightInspector({ l }: { l: LightItem }) {
         </div>
       </div>
     </>
+  )
+}
+
+function toHex(c: [number, number, number]) {
+  const m = Math.max(c[0], c[1], c[2], 1e-6)
+  const enc = (v: number) => {
+    const x = Math.min(1, v / m)
+    const g = x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055
+    return Math.round(g * 255)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return '#' + enc(c[0]) + enc(c[1]) + enc(c[2])
+}
+
+function FiltersSection({ l, lossStops, color, spread }: { l: LightItem; lossStops: number; color: [number, number, number]; spread: number }) {
+  const st = useScene()
+  const filters = l.filters ?? []
+  return (
+    <div className="section">
+      <SectionHead fr="FR.03" title="Фільтри й гелі" right={<span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{filters.length}/6</span>} />
+      <div className="rows">
+        {filters.length > 0 ? (
+          <div className="filter-stack">
+            {filters.map((f, i) => {
+              const def = getFilter(f.id)
+              return (
+                <span key={i} className="filter-chip">
+                  <span className="sw" style={{ background: f.hex ?? def.hex }} />
+                  {def.name}
+                  <button title="Зняти" onClick={() => st.removeFilter(l.id, i)}>
+                    ×
+                  </button>
+                </span>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="note">Без фільтрів. Можна поставити кілька поспіль: CTO + ND + дифузія тощо.</p>
+        )}
+        <div className="row2">
+          <select
+            className="select"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) st.addFilter(l.id, { id: e.target.value })
+            }}
+          >
+            <option value="">+ Додати фільтр…</option>
+            {FILTER_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {FILTERS.filter((f) => g.kinds.includes(f.kind)).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <label className="btn custom-gel" title="Свій колір гелю">
+            Свій гель
+            <input type="color" defaultValue="#ff3366" onChange={(e) => st.addFilter(l.id, { id: CUSTOM_GEL_ID, hex: e.target.value })} />
+          </label>
+        </div>
+        {filters.length > 0 && (
+          <div className="readout">
+            <div>
+              <div className="label">Підсумкові втрати</div>
+              <div className="v">−{lossStops.toFixed(1)} ст.</div>
+            </div>
+            <div>
+              <div className="label">Колір світла</div>
+              <div className="v">
+                <span className="sw-inline" style={{ background: toHex(color) }} /> {spread > 0 ? `дифузія ${Math.round(spread * 100)}%` : 'без дифузії'}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function GoboSection({ l }: { l: LightItem }) {
+  const st = useScene()
+  const g = l.gobo
+  const capable = goboCapable(l.fixtureId, l.modifierId)
+  const set = st.updateGobo.bind(null, l.id)
+  const canOptical = isCompatible(l.fixtureId, 'optical-85')
+  return (
+    <div className="section">
+      <SectionHead fr="FR.04" title="Гобо" />
+      <div className="rows">
+        {!capable ? (
+          <>
+            <p className="note">Гобо проєктується оптичною насадкою або френелем / спотом.</p>
+            {canOptical && (
+              <button className="btn" onClick={() => st.setModifier(l.id, 'optical-85')}>
+                Поставити оптичний спот 85 мм
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="gobo-grid">
+              <button className={'gobo-cell' + (!g.id ? ' active' : '')} onClick={() => set({ id: null })} title="Без гобо">
+                <span className="none">—</span>
+              </button>
+              {GOBOS.map((x) => (
+                <button key={x.id} className={'gobo-cell' + (g.id === x.id ? ' active' : '')} onClick={() => set({ id: x.id })} title={x.name}>
+                  <GoboThumb id={x.id} />
+                </button>
+              ))}
+              {st.customGobos.map((x) => (
+                <button key={x.id} className={'gobo-cell' + (g.id === 'custom:' + x.id ? ' active' : '')} onClick={() => set({ id: 'custom:' + x.id })} title={x.name}>
+                  <GoboThumb id={'custom:' + x.id} url={x.url} />
+                </button>
+              ))}
+              <GoboUpload onAdded={(id) => set({ id: 'custom:' + id })} />
+            </div>
+            {g.id && (
+              <>
+                <Slider label="Обертання" value={g.rotation} min={-180} max={180} step={1} digits={0} unit="°" onChange={(rotation) => set({ rotation })} />
+                <Slider label="Масштаб" value={g.scale} min={0.4} max={3} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(scale) => set({ scale })} />
+                <Slider label="Фокус проєкції" value={g.focus} min={0} max={1} step={0.01} accent format={(v) => (v > 0.9 ? 'різко' : v < 0.2 ? 'розмито' : `${Math.round(v * 100)}%`)} onChange={(focus) => set({ focus })} />
+                <div className="row2">
+                  <Toggle label="Кольорове скло" checked={g.glass} onChange={(glass) => set({ glass })} />
+                  <Slider label="Анімація" value={g.spin} min={-60} max={60} step={1} digits={0} unit="°/с" onChange={(spin) => set({ spin })} />
+                </div>
+                <p className="note">Гобо найкраще видно з haze (Студія → Атмосфера). Обертання й масштаб застосовуються до малюнка, ножі й ірис — до рамки.</p>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   )
 }

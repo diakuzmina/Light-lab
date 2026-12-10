@@ -4,7 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useScene } from '../store/scene'
 import { aspectValue, exposureScale } from '../lib/optics'
 import { whiteBalanceGain } from '../lib/color'
-import { createDevelopPass, createHdrTarget, createLdrTarget } from './develop'
+import { createDevelopPass, createHdrTarget, createLdrTarget, type HazeParams } from './develop'
+import { computeBounce } from '../lib/bounce'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
 import { hideEditorObjects, overlayRoots, rig } from './editorObjects'
 
@@ -21,6 +22,21 @@ function readFrame(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): FrameD
   const row = w * 4
   for (let y = 0; y < h; y++) out.set(raw.subarray((h - 1 - y) * row, (h - y) * row), y * row)
   return { width: w, height: h, pixels: out }
+}
+
+function worldVisible(o: THREE.Object3D) {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false
+  return true
+}
+
+/** До 4 найсильніших спотів сцени — для променів у haze. */
+function collectSpots(scene: THREE.Scene) {
+  const out: THREE.SpotLight[] = []
+  scene.traverse((o) => {
+    const l = o as THREE.SpotLight
+    if (l.isSpotLight && l.intensity > 0 && worldVisible(l)) out.push(l)
+  })
+  return out.sort((a, b) => b.intensity * (b.castShadow ? 1.5 : 1) - a.intensity * (a.castShadow ? 1.5 : 1)).slice(0, 4)
 }
 
 /**
@@ -57,6 +73,11 @@ export function RenderPipeline() {
     const c = st.camera
     const exposure = exposureScale(c.aperture, c.shutter, c.iso)
     const wb = whiteBalanceGain(c.wbK)
+    const hazeOn = st.studio.haze > 0.001
+    const spots = hazeOn ? collectSpots(scene) : []
+    const veil = hazeOn ? computeBounce(st).veilE : 0
+    const haze = (cam: THREE.Camera, rt: THREE.WebGLRenderTarget): HazeParams | undefined =>
+      hazeOn ? { sigma: 0.2 * st.studio.haze * st.studio.haze, veil, spots, camera: cam, depth: rt.depthTexture } : undefined
 
     // 1–2. Основний вʼюпорт
     gl.shadowMap.autoUpdate = true
@@ -73,7 +94,7 @@ export function RenderPipeline() {
     gl.render(scene, camera)
     restoreEditor?.()
     restoreOverlay.forEach((o) => (o.visible = true))
-    develop.render(gl, mainRT.texture, null, exposure, wb)
+    develop.render(gl, mainRT.texture, null, exposure, wb, haze(camera, mainRT))
 
     // 3. Гізмо — поверх, без експозиції
     if (overlayRoots.size && st.view !== 'camera') {
@@ -106,7 +127,7 @@ export function RenderPipeline() {
         gl.setRenderTarget(vf.current.hdr)
         gl.clear()
         gl.render(scene, phys)
-        develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb)
+        develop.render(gl, vf.current.hdr.texture, vf.current.ldr, exposure, wb, haze(phys, vf.current.hdr))
         frameBus.publish(readFrame(gl, vf.current.ldr))
       }
 
@@ -120,7 +141,7 @@ export function RenderPipeline() {
         gl.setRenderTarget(hdr)
         gl.clear()
         gl.render(scene, phys)
-        develop.render(gl, hdr.texture, ldr, exposure, wb)
+        develop.render(gl, hdr.texture, ldr, exposure, wb, haze(phys, hdr))
         req.resolve(readFrame(gl, ldr))
         hdr.dispose()
         ldr.dispose()

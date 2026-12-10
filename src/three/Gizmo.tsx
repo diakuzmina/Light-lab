@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useScene, type SceneState, type Vec3 } from '../store/scene'
 import { gizmoState, overlayRoots, useEditor } from './editorObjects'
 
-type Pose = { position: Vec3; target?: Vec3; rotationY?: number; locked: boolean; key: string }
+type Pose = { position: Vec3; target?: Vec3; rotationY?: number; pitch?: number; yaw?: number; roll?: number; locked: boolean; key: string }
 const NONE = {} as Record<string, never>
 
 function selectedPose(s: SceneState): Pose | null {
@@ -19,6 +19,10 @@ function selectedPose(s: SceneState): Pose | null {
   if (sel.type === 'model') {
     const m = s.models.find((x) => x.id === sel.id)
     return m ? { position: m.position, rotationY: m.rotationY, locked: m.locked, key: m.id } : null
+  }
+  if (sel.type === 'panel') {
+    const p = s.panels.find((x) => x.id === sel.id)
+    return p ? { position: p.position, pitch: p.pitch, yaw: p.yaw, roll: p.roll, locked: p.locked, key: p.id } : null
   }
   if (sel.type === 'camera') return { position: s.camera.position, target: s.camera.target, locked: s.camera.locked, key: 'camera' }
   return null
@@ -126,7 +130,14 @@ export function Gizmo() {
         if (sel.type === 'light') st.updateLight(sel.id, { position: [next[0], Math.max(0.05, next[1]), next[2]] })
         if (sel.type === 'camera') st.updateCamera({ position: [next[0], Math.max(0.2, next[1]), next[2]] })
         if (sel.type === 'model') st.updateModel(sel.id, { position: [next[0], 0, next[2]] })
+        if (sel.type === 'panel') st.updatePanel(sel.id, { position: next })
       } else {
+        if (sel.type === 'panel') {
+          const e = new THREE.Euler().setFromQuaternion(proxy.quaternion, 'YXZ')
+          const r = (v: number) => Math.round(THREE.MathUtils.radToDeg(v) * 10) / 10
+          st.updatePanel(sel.id, { pitch: r(e.x), yaw: r(e.y), roll: r(e.z) })
+          return
+        }
         if (sel.type === 'model') {
           const e = new THREE.Euler().setFromQuaternion(proxy.quaternion, 'YXZ')
           st.updateModel(sel.id, { rotationY: Math.round(THREE.MathUtils.radToDeg(e.y)) })
@@ -154,6 +165,7 @@ export function Gizmo() {
     if (!tc.dragging) {
       proxy.position.set(...p.position)
       if (p.target) proxy.lookAt(new THREE.Vector3(...p.target))
+      else if (p.yaw != null) proxy.rotation.set(THREE.MathUtils.degToRad(p.pitch ?? 0), THREE.MathUtils.degToRad(p.yaw), THREE.MathUtils.degToRad(p.roll ?? 0), 'YXZ')
       else proxy.rotation.set(0, THREE.MathUtils.degToRad(p.rotationY ?? 0), 0)
     }
     proxy.updateMatrixWorld()
@@ -169,7 +181,7 @@ export function Gizmo() {
     } else {
       tc.showY = true
       tc.showX = !isModel
-      tc.showZ = false
+      tc.showZ = selection?.type === 'panel'
     }
   }, [pose, hasPose, view, selection, tc, proxy, mode])
 

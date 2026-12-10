@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { MeshReflectorMaterial } from '@react-three/drei'
 import { useScene } from '../store/scene'
+import { computeBounce } from '../lib/bounce'
 import { buildCycGeometry } from './cycGeometry'
 import { concreteTexture, woodTexture } from './textures'
 
@@ -111,7 +112,8 @@ function Room() {
  * Відтінок береться з кольорів стін/стелі, бо саме вони відбивають розсіяне світло.
  */
 function Ambient() {
-  const lux = useScene((s) => s.studio.ambientLux)
+  // чорні панелі поруч із моделлю «зʼїдають» частину розсіяного світла
+  const lux = useScene((s) => s.studio.ambientLux * computeBounce(s).ambientFactor)
   const wall = useScene((s) => s.studio.wallColor)
   const ceil = useScene((s) => s.studio.ceilingColor)
   const sky = useMemo(() => new THREE.Color(ceil).lerp(new THREE.Color('#ffffff'), 0.65), [ceil])

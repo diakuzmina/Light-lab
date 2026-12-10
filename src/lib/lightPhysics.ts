@@ -2,6 +2,7 @@ import { getFixture, getModifier, type EmitMode, type Fixture, type Modifier } f
 import type { LightItem, PhysCamera } from '../store/scene'
 import { kelvinToLinearRGB } from './color'
 import { syncSpeedFor } from '../data/camera'
+import { combineFilters } from '../data/filters'
 
 const DEG = Math.PI / 180
 
@@ -45,6 +46,12 @@ export interface Emission {
   wattsNow?: number
   /** Чи є маска (шторки/ножі) */
   masked: boolean
+  /** Втрати у фільтрах, ступені */
+  filterLoss: number
+  /** Підсумковий колір фільтрів (лінійний, Y = 1) */
+  filterColor: [number, number, number]
+  /** Сумарна дифузія фільтрів 0…1 */
+  filterSpread: number
 }
 
 function hueToRGB(h: number): [number, number, number] {
@@ -220,6 +227,19 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
     penumbra = Math.max(penumbra, 0.65)
   }
 
+  // 3. Фільтри в рамці: колір і втрати перемножуються, дифузія розширює промінь і збільшує джерело
+  const fs = combineFilters(l.filters, l.cct)
+  const fY = Math.pow(2, -fs.lossStops)
+  const filterColor: [number, number, number] = [fs.color[0] / fY, fs.color[1] / fY, fs.color[2] / fY]
+  T *= fY
+  if (fs.spread > 0) {
+    if (mode !== 'area') {
+      beam += (Math.min(170, Math.max(beam * 2.2, 100)) - beam) * fs.spread
+      sizeFactor *= 1 + fs.spread * 1.4
+    } else sizeFactor *= 1 + fs.spread * 0.1
+    penumbra = Math.min(1, Math.max(penumbra, 0.35 + fs.spread * 0.6))
+  }
+
   const flux = fluxBare * T
   const lossStops = Math.log2(1 / T)
   w *= sizeFactor
@@ -240,7 +260,10 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
   let faceL: number
   let spotHalf = (Math.min(170, beam) / 2) * DEG
 
-  const [r, g, b] = lightColor(l, fx, mod)
+  const lc = lightColor(l, fx, mod)
+  const r = lc[0] * filterColor[0]
+  const g = lc[1] * filterColor[1]
+  const b = lc[2] * filterColor[2]
   if (mode === 'area') {
     // RectAreaLight у three.js не відкидає тіней: частину потоку несе співвісний тіньовий спот.
     const share = l.castShadow ? Math.min(0.6, Math.max(0.35, 0.35 + (120 - beam) / 200)) : 0
@@ -288,6 +311,9 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
     joules,
     wattsNow,
     masked,
+    filterLoss: fs.lossStops,
+    filterColor,
+    filterSpread: fs.spread,
   }
 }
 

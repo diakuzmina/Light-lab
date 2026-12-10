@@ -1,6 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
 import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
+import { FILTERS, FILTER_GROUPS } from '../data/filters'
+import { GOBOS, goboCapable } from '../data/gobos'
+import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
+import { GoboThumb, GoboUpload } from './Gobo'
 
 type Item = {
   id: string
@@ -79,6 +83,26 @@ const ICONS = {
   bulb: svg(<><circle cx="20" cy="22" r="7" /><path d="M20 4v11" /></>),
   speed: svg(<><rect x="15" y="16" width="10" height="16" /><rect x="13" y="8" width="14" height="8" /></>),
   hmi: svg(<><rect x="8" y="12" width="20" height="16" /><circle cx="28" cy="20" r="6" /></>),
+}
+
+const swatchIcon = (hex: string) => (
+  <svg viewBox="0 0 40 40">
+    <rect x="9" y="9" width="22" height="22" style={{ fill: hex, stroke: 'rgba(239,232,218,.35)' }} />
+  </svg>
+)
+
+function panelIcon(d: PanelDef) {
+  const fill = SURFACES[d.surfaces[0]].hex
+  const st = { fill, stroke: 'rgba(239,232,218,.45)' }
+  if (d.shape === 'disc') return <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" style={st} /></svg>
+  const k = 26 / Math.max(d.w, d.h)
+  const w = d.w * k
+  const h = d.h * k
+  return (
+    <svg viewBox="0 0 40 40">
+      <rect x={20 - w / 2} y={20 - h / 2} width={w} height={h} style={d.kind === 'scrim' ? { fill: 'rgba(239,232,218,.25)', stroke: 'rgba(239,232,218,.7)' } : st} />
+    </svg>
+  )
 }
 
 const FIXTURE_ICON: Partial<Record<Fixture['head'], ReactNode>> = {
@@ -167,8 +191,9 @@ function useItems(tab: string): Item[] {
         { id: 'fb', name: 'Підлога: бетон', meta: 'Матова', icon: ICONS.floor, action: setFloor('concrete') },
         { id: 'fw', name: 'Підлога: дерево', meta: 'Дошка', icon: ICONS.floor, action: setFloor('wood') },
         { id: 'fg', name: 'Підлога: глянцевий чорний', meta: 'З відбиттям', icon: ICONS.floor, action: setFloor('gloss') },
-        { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійці', icon: ICONS.generic, stage: 3 },
-        { id: 'vflat', name: 'V-flat білий / чорний', meta: '1.2 × 2.4 м', icon: ICONS.generic, stage: 3 },
+        { id: 'vflatw', name: 'V-flat білий', meta: '1.2 × 2.4 м · відбивач', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-white')!), drag: 'panel:vflat-white', action: () => st.addPanel('vflat-white') },
+        { id: 'vflatb', name: 'V-flat чорний', meta: '1.2 × 2.4 м · негативна заливка', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-black')!), drag: 'panel:vflat-black', action: () => st.addPanel('vflat-black') },
+        { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійці', icon: ICONS.generic, stage: 4 },
       ]
     case 'modifiers': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
@@ -190,12 +215,63 @@ function useItems(tab: string): Item[] {
         }
       })
     }
-    case 'filters':
-      return [{ id: 'f', name: 'CTO / CTB / ND / гелі / дифузія', meta: 'Етап 3', icon: ICONS.generic, stage: 3 }]
-    case 'gobo':
-      return [{ id: 'g', name: 'Вікно, жалюзі, листя, вода, свій PNG', meta: 'Етап 3', icon: ICONS.generic, stage: 3 }]
+    case 'filters': {
+      const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
+      return FILTER_GROUPS.flatMap((g) =>
+        FILTERS.filter((f) => g.kinds.includes(f.kind)).map((f) => {
+          const count = sel?.filters.filter((x) => x.id === f.id).length ?? 0
+          return {
+            id: f.id,
+            name: f.name,
+            meta: f.kind === 'gel' ? f.hex.toUpperCase() : f.mired ? `${f.mired > 0 ? '+' : ''}${f.mired} MK · −${f.loss} ст.` : `−${f.loss} ст.`,
+            icon: swatchIcon(f.hex),
+            action: sel ? () => st.addFilter(sel.id, { id: f.id }) : undefined,
+            note: !sel ? 'Вибери прилад у сцені' : count ? `У рамці ×${count}` : undefined,
+            active: count > 0,
+            group: g.label,
+          }
+        }),
+      )
+    }
+    case 'gobo': {
+      const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
+      const capable = sel ? goboCapable(sel.fixtureId, sel.modifierId) : false
+      const canOptical = sel ? isCompatible(sel.fixtureId, 'optical-85') : false
+      const apply = (id: string) =>
+        sel && (capable || canOptical)
+          ? () => {
+              if (!capable) st.setModifier(sel.id, 'optical-85')
+              st.updateGobo(sel.id, { id })
+            }
+          : undefined
+      const note = (id: string) =>
+        !sel ? 'Вибери прилад у сцені' : sel.gobo.id === id ? 'Встановлено' : !capable ? (canOptical ? 'Клік — поставить оптичний спот' : 'Потрібен оптичний спот або френель') : undefined
+      return [
+        ...GOBOS.map((g) => ({ id: g.id, name: g.name, meta: 'Процедурне гобо', icon: <GoboThumb id={g.id} />, action: apply(g.id), note: note(g.id), active: sel?.gobo.id === g.id, group: 'Бібліотека' })),
+        ...st.customGobos.map((g) => ({
+          id: 'c' + g.id,
+          name: g.name,
+          meta: 'Свій PNG',
+          icon: <GoboThumb id={'custom:' + g.id} url={g.url} />,
+          action: apply('custom:' + g.id),
+          note: note('custom:' + g.id),
+          active: sel?.gobo.id === 'custom:' + g.id,
+          group: 'Мої гобо',
+        })),
+      ]
+    }
     case 'flags':
-      return [{ id: 'fl', name: 'Прапори, відбивачі 5-в-1, V-flat, скрім', meta: 'Етап 3', icon: ICONS.generic, stage: 3 }]
+      return PANEL_GROUPS.flatMap((g) =>
+        PANELS.filter((p) => p.kind === g.kind).map((p) => ({
+          id: p.id,
+          name: p.name,
+          meta: p.surfaces.length > 1 ? p.surfaces.map((x) => SURFACES[x].name.toLowerCase()).join(' · ') : `${p.shape === 'disc' ? 'Ø' + Math.round(p.w * 100) : Math.round(p.w * 100) + '×' + Math.round(p.h * 100)} см`,
+          icon: panelIcon(p),
+          drag: 'panel:' + p.id,
+          action: () => st.addPanel(p.id),
+          group: g.label,
+        })),
+      )
     case 'stands': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
       return STANDS.map((sd) => ({
@@ -249,6 +325,12 @@ export function Library() {
         ))}
       </div>
       <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+      {tab === 'gobo' && (
+        <div className="lib-upload">
+          <GoboUpload label="+ Свій PNG" />
+          <span className="note">PNG із прозорістю: прозоре й біле — світло, чорне — тінь.</span>
+        </div>
+      )}
       <div className="lib-list">
         {items.map((it, i) => (
           <Fragment key={it.id}>
@@ -272,7 +354,13 @@ export function Library() {
           </Fragment>
         ))}
       </div>
-      <div className="lib-foot">{tab === 'modifiers' || tab === 'stands' ? 'Клік — встановити на вибраний прилад.' : 'Перетягни картку у вʼюпорт або клікни, щоб додати.'}</div>
+      <div className="lib-foot">
+        {tab === 'modifiers' || tab === 'stands' || tab === 'gobo'
+          ? 'Клік — встановити на вибраний прилад.'
+          : tab === 'filters'
+            ? 'Клік — додати фільтр у рамку вибраного приладу. Фільтри комбінуються.'
+            : 'Перетягни картку у вʼюпорт або клікни, щоб додати.'}
+      </div>
     </aside>
   )
 }

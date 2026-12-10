@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
@@ -10,7 +10,10 @@ import { editorOnly } from '../editorObjects'
 import { Head } from './Heads'
 import { ModifierMesh, isReversed, reversedHeadZ } from './Modifiers'
 import { StandMesh } from './Stands'
-import { doorCut, makeMaskTexture } from './masks'
+import { doorCut } from './masks'
+import { computeBounce } from '../../lib/bounce'
+import { goboCapable } from '../../data/gobos'
+import { cachedGobo, composeSpotMap, loadCustomGobo, spotMapTexture } from '../gobos'
 
 RectAreaLightUniformsLib.init()
 
@@ -32,6 +35,9 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
   const fx = getFixture(l.fixtureId)
   const mod = getModifier(l.modifierId)
   const em = useMemo(() => computeEmission(l, camera), [l, camera])
+  // частка випромінювача, яку не закривають прапори/панелі (для світла без тіньової карти)
+  const vis = useScene((s) => computeBounce(s).vis[l.id] ?? 1)
+  const customUrl = useScene((s) => (l.gobo?.id?.startsWith('custom:') ? s.customGobos.find((g) => 'custom:' + g.id === l.gobo.id)?.url : undefined))
 
   const head = useRef<THREE.Group>(null)
   const rect = useRef<THREE.RectAreaLight>(null)
@@ -56,20 +62,49 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
   const color = useMemo(() => new THREE.Color(...em.color), [em.color])
   const faceColor = useMemo(() => color.clone().multiplyScalar(active ? Math.max(em.faceL, OFF_LUMINANCE) : OFF_LUMINANCE), [color, em.faceL, active])
 
-  // Маска шторок / ножів (верх, низ, ліво, право — як дивитися вздовж променя).
-  const maskKey = em.masked ? (mod.kind === 'optical' ? l.mod.blades : l.mod.doors).join(',') + mod.kind + l.mod.edge : ''
+  // Карта спота: гобо × шторки / ножі (верх, низ, ліво, право — як дивитися вздовж променя)
+  const gobo = l.gobo
+  const goboOn = !!gobo?.id && goboCapable(l.fixtureId, l.modifierId)
+  const [goboReady, setGoboReady] = useState(0)
+  useEffect(() => {
+    if (!goboOn || !gobo.id?.startsWith('custom:') || !customUrl) return
+    let alive = true
+    loadCustomGobo(gobo.id.slice(7), customUrl).then(() => alive && setGoboReady((v) => v + 1)).catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [goboOn, gobo?.id, customUrl])
+  const cuts = em.masked ? (mod.kind === 'optical' ? l.mod.blades : l.mod.doors.map(doorCut)) : null
+  const edgeSoft = mod.kind === 'optical' ? 1 - l.mod.edge : 0.6
+  const mapKey = [
+    cuts?.join(','),
+    edgeSoft.toFixed(2),
+    goboOn ? [gobo.id, gobo.rotation, gobo.scale, gobo.focus, gobo.glass, em.filterSpread.toFixed(2), goboReady].join(',') : '',
+  ].join('|')
   const mask = useMemo(() => {
-    if (!em.masked) return null
-    const c = mod.kind === 'optical' ? l.mod.blades : l.mod.doors.map(doorCut)
-    const tex = makeMaskTexture([c[0], c[1], c[2], c[3]], mod.kind === 'optical' ? (1 - l.mod.edge) * 0.6 : 0.6)
+    if (!cuts && !goboOn) return null
+    const g = goboOn ? cachedGobo(gobo.id!) : null
+    if (goboOn && !g) return null
+    // розфокус гобо: власний фокус + різкість краю оптики + дифузійні фільтри
+    const blur = goboOn ? Math.min(1, (1 - gobo.focus) * 0.9 + (mod.kind === 'optical' ? (1 - l.mod.edge) * 0.35 : 0.25) + em.filterSpread * 0.8) : 0
+    const c = composeSpotMap({ gobo: g, rotation: gobo?.rotation ?? 0, scale: gobo?.scale ?? 1, blur, glass: goboOn && gobo.glass, cuts: cuts ? [cuts[0], cuts[1], cuts[2], cuts[3]] : null, cutSoftness: edgeSoft })
+    const tex = spotMapTexture(c)
+    if (!(goboOn && gobo.glass)) tex.colorSpace = THREE.NoColorSpace
     return tex
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maskKey])
+  }, [mapKey])
   useEffect(() => () => mask?.dispose(), [mask])
-  if (mask) {
-    mask.center.set(0.5, 0.5)
-    mask.rotation = (-l.roll * Math.PI) / 180
-  }
+
+  // Поворот проєкції (roll приладу + анімоване обертання гобо) — через «верх» тіньової камери спота
+  const spinRef = useRef(0)
+  useFrame((_, dt) => {
+    const sp = spot.current
+    if (!sp) return
+    if (goboOn && gobo.spin) spinRef.current += dt * gobo.spin
+    const ang = ((l.roll + (goboOn ? spinRef.current : 0)) * Math.PI) / 180
+    const base = Math.abs(dir.y) > 0.98 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)
+    sp.shadow.camera.up.copy(base.applyAxisAngle(dir, ang))
+  })
 
   useLayoutEffect(() => {
     if (head.current && !isBulb) head.current.lookAt(target)
@@ -100,6 +135,11 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
     }
   }, [target, pos, facePos, dist, em.beamDeg, em.spotPenumbra, isBulb, selected, view])
 
+  const castsShadow = active && l.castShadow && shadowAllowed
+  const lit = active ? 1 : 0
+  // спот із тіньовою картою сам «бачить» прапори; без неї — послаблюємо за видимістю
+  const spotVis = castsShadow || mask ? 1 : vis
+
   // Ефекти RGB-приладів: модуляція інтенсивності/кольору в кожному кадрі
   const baseFace = useRef(new WeakMap<THREE.Material, THREE.Color>())
   useEffect(() => {
@@ -114,9 +154,9 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
     if (l.effect === 'fire') f = 0.7 + 0.18 * Math.sin(t * 13.1) + 0.12 * Math.sin(t * 27.7 + 1.3) * Math.sin(t * 3.1)
     if (l.effect === 'police') tint = Math.floor(t * 3) % 2 ? new THREE.Color(1.6, 0.05, 0.05) : new THREE.Color(0.05, 0.15, 2.4)
     if (l.effect === 'lightning') f = Math.sin(t * 9) > 0.97 || Math.sin(t * 2.3 + 1) > 0.995 ? 2.5 : 0.04
-    if (rect.current) rect.current.intensity = em.areaL * f
-    if (spot.current) spot.current.intensity = em.spotI * f
-    if (point.current) point.current.intensity = em.pointI * f
+    if (rect.current) rect.current.intensity = em.areaL * f * vis
+    if (spot.current) spot.current.intensity = em.spotI * f * spotVis
+    if (point.current) point.current.intensity = em.pointI * f * spotVis
     const lightColor = tint ?? color
     rect.current?.color.copy(lightColor)
     spot.current?.color.copy(lightColor)
@@ -134,8 +174,6 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
     })
   })
 
-  const castsShadow = active && l.castShadow && shadowAllowed
-  const lit = active ? 1 : 0
   const showHelpers = selected && view !== 'camera'
 
   // Положення приладу в «реверсних» насадках (світить у парасолю)
@@ -166,7 +204,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
               width={em.areaW}
               height={em.areaH}
               color={color}
-              intensity={em.areaL * lit}
+              intensity={em.areaL * lit * vis}
             />
           )}
         </group>
@@ -176,7 +214,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           ref={spot}
           position={facePos}
           color={color}
-          intensity={em.spotI * lit}
+          intensity={em.spotI * lit * spotVis}
           angle={Math.min(Math.PI / 2 - 0.01, em.spotHalf)}
           penumbra={em.spotPenumbra}
           decay={2}
@@ -189,6 +227,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           shadow-radius={em.shadowRadius}
           shadow-camera-near={0.15}
           shadow-camera-far={25}
+          userData={{ haze: true }}
         />
       )}
       {em.pointI > 0 && (
@@ -196,7 +235,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           ref={point}
           position={facePos}
           color={color}
-          intensity={em.pointI * lit}
+          intensity={em.pointI * lit * spotVis}
           decay={2}
           distance={0}
           castShadow={castsShadow}
