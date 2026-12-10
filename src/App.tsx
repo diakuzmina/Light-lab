@@ -21,6 +21,11 @@ import { saveCurrent } from './lib/setups'
 import { applyLang } from './i18n/translate'
 import { MobileTabs } from './ui/MobileTabs'
 import { Tour, tourSeen } from './ui/Tour'
+import { ShortcutsDialog } from './ui/Shortcuts'
+import * as hk from './lib/hotkeys'
+import { lightLabel } from './store/scene'
+import { formatImpulse } from './lib/lightPhysics'
+import { getFixture } from './data/fixtures'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
@@ -30,6 +35,7 @@ export default function App() {
   const presetsOpen = useUI((s) => s.presetsOpen)
   const setupsOpen = useUI((s) => s.setupsOpen)
   const startOpen = useUI((s) => s.startOpen)
+  const shortcutsOpen = useUI((s) => s.shortcutsOpen)
 
   // Перший запуск: після стартового екрана (і пресетів, якщо пішли туди) — показати тур.
   useEffect(() => {
@@ -56,7 +62,7 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
       const ui = useUI.getState()
-      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen) return
+      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen || ui.shortcutsOpen) return
       const st = useScene.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyZ') {
@@ -75,7 +81,77 @@ export default function App() {
         st.duplicateSelected()
         return
       }
-      if (mod) return
+      if (mod && e.code === 'KeyC') {
+        if (window.getSelection()?.toString()) return // звичайне копіювання тексту
+        if (hk.copySelected()) {
+          e.preventDefault()
+          ui.say('Скопійовано — Ctrl+V, щоб вставити')
+        }
+        return
+      }
+      if (mod && e.code === 'KeyV') {
+        if (hk.paste()) e.preventDefault()
+        return
+      }
+      if (mod && e.code === 'KeyS') {
+        e.preventDefault()
+        void saveCurrent().then((x) => ui.say(`Збережено «${x.name}» у сетапах`))
+        return
+      }
+      if (mod && e.code === 'KeyE') {
+        e.preventDefault()
+        ui.openExport()
+        return
+      }
+      if (mod || e.altKey) return
+      if (e.key === '?' || (e.code === 'Slash' && e.shiftKey) || e.key === 'F1') {
+        e.preventDefault()
+        ui.setShortcutsOpen(true)
+        return
+      }
+      // стрілки: точний зсув по підлозі; PgUp/PgDn — висота
+      const step = e.shiftKey ? 0.25 : 0.05
+      const arrows: Record<string, [number, number, number]> = {
+        ArrowLeft: [-step, 0, 0],
+        ArrowRight: [step, 0, 0],
+        ArrowUp: [0, 0, -step],
+        ArrowDown: [0, 0, step],
+        PageUp: [0, step, 0],
+        PageDown: [0, -step, 0],
+      }
+      if (arrows[e.key] && st.selection) {
+        e.preventDefault()
+        hk.nudge(...arrows[e.key])
+        return
+      }
+      if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+        const l = hk.stepPower(e.code === 'BracketRight' ? 1 : -1)
+        if (l) {
+          const fx = getFixture(l.fixtureId)
+          ui.say(`${lightLabel(l)}: ${fx.category === 'impulse' ? formatImpulse(l.power) : Math.round(l.power) + '%'}`)
+        }
+        return
+      }
+      if (e.code === 'Tab') {
+        // не заважати звичайній навігації Tab по кнопках
+        if (tag !== 'BODY' && tag !== 'CANVAS') return
+        if (hk.cycleLight(e.shiftKey ? -1 : 1)) e.preventDefault()
+        return
+      }
+      if (/^Digit[1-9]$/.test(e.code)) {
+        hk.selectLightByIndex(Number(e.code.slice(5)) - 1)
+        return
+      }
+      if (e.code === 'KeyS') {
+        const on = hk.toggleSolo()
+        if (on !== null) ui.say(on ? 'Соло: світить лише вибраний прилад' : 'Соло вимкнено')
+        return
+      }
+      if (e.code === 'KeyL') {
+        const on = hk.toggleLock()
+        if (on !== null) ui.say(on ? 'Заблоковано' : 'Розблоковано')
+        return
+      }
       if (e.code === 'KeyG') st.setGizmoMode('translate')
       else if (e.code === 'KeyR') st.setGizmoMode('rotate')
       else if (e.code === 'KeyF') focusSelected()
@@ -137,6 +213,7 @@ export default function App() {
       {presetsOpen && <PresetsDialog />}
       {setupsOpen && <SetupsDialog />}
       {startOpen && <StartScreen />}
+      {shortcutsOpen && <ShortcutsDialog />}
       <Tour />
     </div>
   )

@@ -43,6 +43,40 @@ export default `
 Кнопка або Space — і кадр летить у плівку внизу. У режимі Shot він рахується реалістично, з мʼякими тінями й відбиттями. Тур можна повторити кнопкою «?» вгорі | Press the button or Space and the frame lands in the film strip below. In Shot mode it is rendered realistically, with soft shadows and reflections. Replay the tour with the «?» button at the top
 Кнопка вгорі — і кадр летить у плівку. Тур можна повторити в меню ☰ → «Як користуватись» | Tap the button at the top and the frame lands in the film strip. Replay the tour from ☰ → «How to use»
 Пропустити | Skip
+Гарячі клавіші й тур (?) | Shortcuts and tour (?)
+ГАРЯЧІ КЛАВІШІ | KEYBOARD SHORTCUTS
+Гарячі клавіші | Keyboard shortcuts
+Шпаргалка | Cheat sheet
+Пройти тур | Take the tour
+Закрити (Esc) | Close (Esc)
+Правка | Edit
+Копіювати обʼєкт | Copy object
+Вставити копію | Paste copy
+Зняти виділення | Deselect
+Вибір і рух | Selection and movement
+Прилад за номером | Light by number
+Наступний прилад (Shift — попередній) | Next light (Shift — previous)
+Зсунути на 5 см (Shift — 25 см) | Nudge 5 cm (Shift — 25 cm)
+Вище / нижче на 5 см | Up / down 5 cm
+Змінити висоту | Change height
+По колу навколо моделі | Orbit around the model
+Гізмо: рух | Gizmo: move
+Гізмо: поворот | Gizmo: rotate
+Наблизити до обʼєкта | Zoom to object
+Потужність −1/3 стопа | Power −1/3 stop
+Потужність +1/3 стопа | Power +1/3 stop
+Соло вибраного приладу | Solo the selected light
+Заблокувати / розблокувати | Lock / unlock
+Вид і кадр | View and frame
+Режим презентації | Presentation mode
+Зберегти сетап | Save setup
+Ця шпаргалка | This cheat sheet
+тягнути | drag
+Скопійовано — Ctrl+V, щоб вставити | Copied — Ctrl+V to paste
+Соло: світить лише вибраний прилад | Solo: only the selected light is on
+Соло вимкнено | Solo off
+Заблоковано | Locked
+Розблоковано | Unlocked
 Назад | Back
 Далі | Next
 Почати | Start

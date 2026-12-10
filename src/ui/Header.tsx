@@ -48,9 +48,11 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         <button className="btn ghost" onClick={onExport} title="Кадр PNG/JPG, схема світла, lighting sheet">
           Експорт
         </button>
-        <button className="btn ghost" onClick={() => useUI.getState().setTourOpen(true)} title="Короткий тур по інтерфейсу">
-          <span className="m-only">Як користуватись</span>
-          <span className="d-only">?</span>
+        <button className="btn ghost m-only" onClick={() => useUI.getState().setTourOpen(true)} title="Короткий тур по інтерфейсу">
+          Як користуватись
+        </button>
+        <button className="btn ghost d-only" data-tour="help" onClick={() => useUI.getState().setShortcutsOpen(true)} title="Гарячі клавіші й тур (?)">
+          ?
         </button>
         <button className="btn ghost lang m-only" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')}>
           <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>

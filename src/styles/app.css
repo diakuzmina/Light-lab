@@ -676,6 +676,27 @@ optgroup { background: var(--panel-2); color: var(--text-2); font-style: normal;
 
 
 /* ── Телефон і планшет (≤ 900 px): вʼюпорт + нижня панель вкладок ── */
+/* ── Шпаргалка гарячих клавіш ─────────────────────── */
+.modal.shortcuts { width: min(980px, 100%); max-height: min(760px, 100%); }
+.shortcuts-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px 24px; padding: 20px 22px 24px; overflow: auto; }
+.shortcuts-body ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+.shortcuts-body li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: baseline; font-size: 13px; }
+.shortcuts-body .keys { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.shortcuts-body kbd {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  min-width: 20px;
+  text-align: center;
+  padding: 2px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+}
+.shortcuts-body .sep { font-family: var(--font-mono); font-size: 10px; color: var(--text-3, var(--text-2)); }
+.shortcuts-body .what { color: var(--text-2); }
+
 /* ── Вступний тур ─────────────────────────────────── */
 .tour { position: fixed; inset: 0; z-index: 80; pointer-events: auto; }
 .tour-dim { position: absolute; inset: 0; background: rgba(5, 7, 11, 0.78); }
