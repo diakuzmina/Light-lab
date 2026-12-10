@@ -76,7 +76,7 @@ function LiveExposure() {
       if (!m) return setFace(null)
       const p = new THREE.Vector3(m.position[0], m.position[1] + m.height * 0.93 - (m.hipDrop ?? 0) * (m.height / 1.7), m.position[2])
       const n = new THREE.Vector3(...st.camera.position).sub(p).normalize()
-      const meas = measure(scene, st, p.addScaledVector(n, 0.13), n, true)
+      const meas = measure(scene, st, p.addScaledVector(n, 0.13), n, true, true)
       const N = fstopFor(meas.lux, st.camera.shutter, st.camera.iso)
       setFace({ fstop: N, delta: 2 * Math.log2(N / st.camera.aperture), lux: meas.lux })
     }, 400)

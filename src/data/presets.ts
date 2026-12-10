@@ -7,6 +7,7 @@ import { getModifier } from './fixtures'
 import { defaultGobo } from './gobos'
 import type { LightItem, ModelItem, PanelItem, PhysCamera, Studio, Vec3 } from '../store/scene'
 import { makeLight, makePanel, modelFacePoint, panelFacing } from '../store/scene'
+import { verticalFov } from '../lib/optics'
 
 export interface PresetCtx {
   model: ModelItem | undefined
@@ -52,7 +53,22 @@ function frame(ctx: PresetCtx, turn = 0) {
     const a = camYaw + az * DEG
     return [base[0] + Math.sin(a) * dist, y, base[2] + Math.cos(a) * dist]
   }
-  return { base, face, at, atFloor, camYawDeg: camYaw / DEG + turn }
+  /** важіль журавля поперек осі камери: колона стоїть збоку, поза кадром */
+  const sideArm = { yaw: camYaw / DEG - 90, length: 1.8 }
+  return { base, face, at, atFloor, sideArm, camYawDeg: camYaw / DEG + turn }
+}
+
+/**
+ * Портрет по груди: камера на тій самій осі, на висоті очей, відстань — щоб у кадр
+ * влазило ≈ 0,7 м по вертикалі. Для схем із відбивачем під обличчям, який інакше видно в кадрі.
+ */
+function headshot(ctx: PresetCtx, f: ReturnType<typeof frame>): Partial<PhysCamera> {
+  const c = ctx.camera
+  const vfov = (verticalFov(c.sensorId, c.aspect, c.focal) * DEG) / 2
+  const dist = Math.min(4, Math.max(0.9, 0.35 / Math.tan(vfov)))
+  const target: Vec3 = [f.face[0], f.face[1] - 0.12, f.face[2]]
+  const a = (f.camYawDeg * DEG)
+  return { position: [f.base[0] + Math.sin(a) * dist, f.face[1] - 0.05, f.base[2] + Math.cos(a) * dist], target }
 }
 
 interface LightOpts {
@@ -67,6 +83,8 @@ interface LightOpts {
   cct?: number
   aimLock?: boolean
   roll?: number
+  /** напрям важеля журавля в плані (°) і його довжина — щоб колона не стояла в кадрі */
+  arm?: { yaw: number; length: number }
 }
 
 function light(fixture: string, pos: Vec3, face: Vec3, o: LightOpts): LightItem {
@@ -78,6 +96,7 @@ function light(fixture: string, pos: Vec3, face: Vec3, o: LightOpts): LightItem 
   if (o.grid && mod.grids?.includes(o.grid)) l.mod = { ...l.mod, grid: o.grid }
   if (mod.hasDiffusers) l.mod = { ...l.mod, innerDiff: true, outerDiff: true }
   if (o.stand) l.stand = { ...l.stand, type: o.stand }
+  if (o.arm) l.stand = { ...l.stand, armYaw: Math.round((o.arm.yaw % 360 + 360) % 360), armLength: o.arm.length }
   if (o.filters) l.filters = o.filters.map((id) => ({ id }))
   if (o.cct) l.cct = o.cct
   if (o.aimLock !== undefined) l.aimLock = o.aimLock
@@ -111,7 +130,7 @@ export const PRESETS: Preset[] = [
     build: (ctx) => {
       const f = frame(ctx)
       const key = light('mono400', f.at(45, 1.7, 0.75), f.face, { name: 'Ключ', mod: 'octa-90', power: -1 })
-      const refl = panel('r5-110', f.atFloor(-55, 1.25, 1.2), f.face, ctx.model, 'white')
+      const refl = panel('panel-1x15', f.atFloor(-55, 0.85, 1.3), f.face, ctx.model, 'white')
       return { lights: [key], panels: [refl], bounce: [refl.id] }
     },
   },
@@ -120,13 +139,14 @@ export const PRESETS: Preset[] = [
     name: { uk: 'Батерфляй (Paramount)', en: 'Butterfly (Paramount)' },
     tag: { uk: 'гламур · симетрично', en: 'glamour · symmetrical' },
     desc: {
-      uk: 'Ключ прямо над камерою, згори вниз: під носом — маленька тінь-«метелик», підкреслені вилиці й лінія підборіддя. Голлівудська класика 30-х для облич з виразними вилицями.',
-      en: 'Key right above the camera, pointing down: a small butterfly-shaped shadow under the nose, sculpted cheekbones and jawline. 1930s Hollywood classic for faces with strong cheekbones.',
+      uk: 'Ключ прямо над камерою, згори вниз: під носом — маленька тінь-«метелик», підкреслені вилиці й лінія підборіддя. Срібна «клешня» під підборіддям відкриває тіні під очима (≈ 1 : 4). Голлівудська класика 30-х для облич з виразними вилицями.',
+      en: 'Key right above the camera, pointing down: a small butterfly-shaped shadow under the nose, sculpted cheekbones and jawline. A silver clamshell reflector under the chin opens the eye sockets (≈ 1:4). 1930s Hollywood classic for faces with strong cheekbones.',
     },
     build: (ctx) => {
       const f = frame(ctx)
-      const key = light('mono400', f.at(0, 1.35, 0.7), f.face, { name: 'Ключ', mod: 'beauty-56w', power: -1, stand: 'boom' })
-      return { lights: [key], panels: [] }
+      const key = light('mono400', f.at(0, 1.35, 0.7), f.face, { name: 'Ключ', mod: 'beauty-56w', power: -1, stand: 'boom', arm: f.sideArm })
+      const clam = panel('clamshell', f.at(0, 0.68, -0.62), f.face, ctx.model, 'silver')
+      return { lights: [key], panels: [clam], bounce: [clam.id], camera: headshot(ctx, f) }
     },
   },
   {
@@ -139,8 +159,8 @@ export const PRESETS: Preset[] = [
     },
     build: (ctx) => {
       const f = frame(ctx)
-      const key = light('mono400', f.at(35, 1.6, 0.45), f.face, { name: 'Ключ', mod: 'octa-120', power: -1 })
-      const fill = light('mono200', f.at(-12, 2.6, 0.2), f.face, { name: 'Заповнення', mod: 'umb-white-100', power: -3, group: 'B' })
+      const key = light('mono400', f.at(42, 1.7, 0.45), f.face, { name: 'Ключ', mod: 'octa-120', power: -1 })
+      const fill = light('mono200', f.at(-24, 2.6, 0.2), f.face, { name: 'Заповнення', mod: 'umb-white-100', power: -1, group: 'B' })
       return { lights: [key, fill], panels: [] }
     },
   },
@@ -168,9 +188,9 @@ export const PRESETS: Preset[] = [
     },
     build: (ctx) => {
       const f = frame(ctx)
-      const top = light('mono400', f.at(0, 1.15, 0.55), f.face, { name: 'Верхнє', mod: 'beauty-56w', power: -1, stand: 'boom' })
-      const bottom = light('mono200', f.at(0, 1.0, -0.6), f.face, { name: 'Нижнє', mod: 'strip-30x120', power: -3, group: 'B', roll: 90 })
-      return { lights: [top, bottom], panels: [] }
+      const top = light('mono400', f.at(0, 0.9, 0.55), f.face, { name: 'Верхнє', mod: 'beauty-56w', power: -1, stand: 'boom', arm: f.sideArm })
+      const bottom = light('mono200', f.at(0, 0.65, -0.75), f.face, { name: 'Нижнє', mod: 'strip-30x120', power: -1, group: 'B', roll: 90, stand: 'air20' })
+      return { lights: [top, bottom], panels: [], camera: headshot(ctx, f) }
     },
   },
   {
@@ -178,13 +198,13 @@ export const PRESETS: Preset[] = [
     name: { uk: 'Широке світло', en: 'Broad lighting' },
     tag: { uk: 'обличчя ширше', en: 'widens the face' },
     desc: {
-      uk: 'Модель повернута на 30°, ключ освітлює ширший бік обличчя — той, що ближче до камери. Обличчя виглядає ширшим і відкритішим; добре для вузьких облич.',
-      en: 'The model is turned 30° and the key lights the broad side of the face — the one closer to the camera. The face looks wider and more open; good for narrow faces.',
+      uk: 'Модель повернута на 30°, ключ освітлює ширший бік обличчя — той, що ближче до камери. Срібна панель з тіньового боку тримає співвідношення ≈ 1 : 6. Обличчя виглядає ширшим і відкритішим; добре для вузьких облич.',
+      en: 'The model is turned 30° and the key lights the broad side of the face — the one closer to the camera. A silver panel on the shadow side holds the ratio near 1:6. The face looks wider and more open; good for narrow faces.',
     },
     build: (ctx) => {
       const f = frame(ctx)
       const key = light('mono400', f.at(-40, 1.6, 0.5), f.face, { name: 'Ключ', mod: 'sb-90', power: -1 })
-      const refl = panel('r5-80', f.atFloor(60, 1.2, 1.2), f.face, ctx.model, 'white')
+      const refl = panel('panel-1x15', f.atFloor(65, 1.25, 1.3), f.face, ctx.model, 'silver')
       return { lights: [key], panels: [refl], modelTurn: 30, bounce: [refl.id] }
     },
   },
@@ -193,13 +213,13 @@ export const PRESETS: Preset[] = [
     name: { uk: 'Вузьке світло', en: 'Short lighting' },
     tag: { uk: 'стрункіше · обʼємно', en: 'slimming · sculpted' },
     desc: {
-      uk: 'Модель повернута на 30°, ключ освітлює дальній від камери бік обличчя, ближчий лишається в тіні. Обличчя стрункішає, зʼявляється обʼєм — найпопулярніший портретний варіант.',
-      en: 'The model is turned 30° and the key lights the far side of the face while the near side stays in shadow. Slims the face and adds depth — the most popular portrait variant.',
+      uk: 'Модель повернута на 30°, ключ освітлює дальній від камери бік обличчя, ближчий лишається в тіні. Срібна панель з іншого боку мʼяко відкриває тіні (≈ 1 : 5). Обличчя стрункішає, зʼявляється обʼєм — найпопулярніший портретний варіант.',
+      en: 'The model is turned 30° and the key lights the far side of the face while the near side stays in shadow. A silver panel on the other side gently opens the shadows (≈ 1:5). Slims the face and adds depth — the most popular portrait variant.',
     },
     build: (ctx) => {
       const f = frame(ctx)
       const key = light('mono400', f.at(60, 1.5, 0.5), f.face, { name: 'Ключ', mod: 'octa-90', power: -1 })
-      const refl = panel('r5-80', f.atFloor(-45, 1.3, 1.2), f.face, ctx.model, 'white')
+      const refl = panel('panel-1x15', f.atFloor(-60, 1.25, 1.3), f.face, ctx.model, 'silver')
       return { lights: [key], panels: [refl], modelTurn: 30, bounce: [refl.id] }
     },
   },
@@ -208,18 +228,17 @@ export const PRESETS: Preset[] = [
     name: { uk: 'Високий ключ на білому', en: 'High key on white' },
     tag: { uk: 'світло · чисто', en: 'bright · clean' },
     desc: {
-      uk: 'Великий мʼякий ключ спереду, два прилади на фон на ~1 ступінь яскравіше за модель — циклорама стає чисто білою без сірих плям, а білі V-flat по боках дають рівне заповнення.',
-      en: 'A large soft key in front and two lights on the background about one stop brighter than the subject — the cyc turns pure white with no grey patches, while white V-flats on the sides give even fill.',
+      uk: 'Великий мʼякий ключ спереду, два прилади на фон на ~1 ступінь яскравіше за модель — циклорама стає чисто білою без сірих плям, а велика парасоля з іншого боку від камери дає рівне заповнення (≈ 1 : 2,5).',
+      en: 'A large soft key in front and two lights on the background about one stop brighter than the subject — the cyc turns pure white with no grey patches, while a large umbrella on the other side of the camera gives even fill (≈ 1:2.5).',
     },
     build: (ctx) => {
       const f = frame(ctx)
-      const key = light('mono600', f.at(15, 2.0, 0.5), f.face, { name: 'Ключ', mod: 'octa-150', power: -1 })
+      const key = light('mono600', f.at(35, 2.3, 0.7), f.face, { name: 'Ключ', mod: 'octa-150', power: -1 })
       const back: Vec3 = [f.base[0], 1.4, -2.6]
-      const bgL = light('mono600', [f.base[0] - 1.6, 1.4, f.base[2] - 1.0], f.face, { name: 'Фон зліва', mod: 'umb-white-100', power: -1, target: back, group: 'C' })
-      const bgR = light('mono600', [f.base[0] + 1.6, 1.4, f.base[2] - 1.0], f.face, { name: 'Фон справа', mod: 'umb-white-100', power: -1, target: back, group: 'C' })
-      const vfL = panel('vflat-white', f.atFloor(70, 1.5, 1.2), f.face, ctx.model)
-      const vfR = panel('vflat-white', f.atFloor(-70, 1.5, 1.2), f.face, ctx.model)
-      return { lights: [key, bgL, bgR], panels: [vfL, vfR], studio: { cycColor: WHITE, ambientLux: 0 } }
+      const bgL = light('mono600', [f.base[0] - 2.1, 1.4, f.base[2] - 1.1], f.face, { name: 'Фон зліва', mod: 'umb-white-100', power: -1, target: back, group: 'C' })
+      const bgR = light('mono600', [f.base[0] + 2.1, 1.4, f.base[2] - 1.1], f.face, { name: 'Фон справа', mod: 'umb-white-100', power: -1, target: back, group: 'C' })
+      const fill = light('mono400', f.at(-32, 2.3, 0.5), f.face, { name: 'Заповнення', mod: 'umb-white-100', power: 0, group: 'B' })
+      return { lights: [key, fill, bgL, bgR], panels: [], studio: { cycColor: WHITE, ambientLux: 0 } }
     },
   },
   {
@@ -258,15 +277,16 @@ export const PRESETS: Preset[] = [
     name: { uk: 'Hollywood / Hurrell', en: 'Hollywood / Hurrell' },
     tag: { uk: 'кіно 40-х · жорстко', en: '1940s film · hard' },
     desc: {
-      uk: 'Жорсткий вольфрамовий френель високо спереду малює чіткі тіні під вилицями, другий френель позаду зверху дає світло на волосся, третій — пляму на фоні. Баланс білого 3200 K, як на плівку того часу.',
-      en: 'A hard tungsten fresnel high in front draws crisp cheekbone shadows, a second fresnel from behind and above lights the hair, a third paints a pool on the background. White balance 3200 K, like the film of that era.',
+      uk: 'Жорсткий вольфрамовий френель високо спереду малює чіткі тіні під вилицями, другий френель позаду зверху дає світло на волосся, третій — пляму на фоні, слабкий френель біля камери лишає деталь у тінях (≈ 1 : 8). Баланс білого 3200 K, як на плівку того часу.',
+      en: 'A hard tungsten fresnel high in front draws crisp cheekbone shadows, a second fresnel from behind and above lights the hair, a third paints a pool on the background, and a weak fresnel by the camera keeps detail in the shadows (≈ 1:8). White balance 3200 K, like the film of that era.',
     },
     build: (ctx) => {
       const f = frame(ctx)
       const key = light('fresnel-w', f.at(20, 2.2, 0.85), f.face, { name: 'Ключ', power: 100 })
-      const hair = light('fresnel-w', f.at(165, 1.4, 1.0), f.face, { name: 'Волосся', power: 80, stand: 'boom', group: 'B' })
+      const hair = light('fresnel-w', f.at(165, 1.4, 1.0), f.face, { name: 'Волосся', power: 80, stand: 'boom', group: 'B', arm: f.sideArm })
       const bg = light('fresnel-w', [f.base[0] - 1.2, 0.9, f.base[2] - 0.6], f.face, { name: 'Фон', power: 70, target: [f.base[0] + 0.4, 1.6, -2.7], group: 'C' })
-      return { lights: [key, hair, bg], panels: [], studio: { cycColor: GREY, ambientLux: 0 }, camera: { wbK: 3200 } }
+      const fill = light('fresnel-w', f.at(-10, 3.2, 0.1), f.face, { name: 'Заповнення', power: 25, group: 'B' })
+      return { lights: [key, fill, hair, bg], panels: [], studio: { cycColor: GREY, ambientLux: 0 }, camera: { wbK: 3200 } }
     },
   },
   {
@@ -289,15 +309,15 @@ export const PRESETS: Preset[] = [
     name: { uk: 'Гобо «вікно»', en: 'Window gobo' },
     tag: { uk: 'сонце · атмосфера', en: 'sunlight · mood' },
     desc: {
-      uk: 'Оптичний спот із гобо-вікном імітує сонце крізь раму: тіні від перетинок лягають на модель і фон. Теплий фільтр CTO 1/2 робить світло ранковим, легкий haze показує промені.',
-      en: 'An optical spot with a window gobo imitates sunlight through a frame: the mullion shadows fall across the model and the background. A CTO 1/2 filter warms it like morning light; light haze reveals the beams.',
+      uk: 'Оптичний спот із гобо-вікном імітує сонце крізь раму: тіні від перетинок лягають на модель і фон. Теплий фільтр CTO 1/2 робить світло ранковим, легкий haze показує промені. Парасоля збоку від камери заповнює тіні (≈ 1 : 11).',
+      en: 'An optical spot with a window gobo imitates sunlight through a frame: the mullion shadows fall across the model and the background. A CTO 1/2 filter warms it like morning light; light haze reveals the beams. An umbrella beside the camera fills the shadows (≈ 1:11).',
     },
     build: (ctx) => {
       const f = frame(ctx)
-      const key = light('mono600', f.at(55, 2.6, 0.7), f.face, { name: 'Сонце', mod: 'optical-85', power: 0, filters: ['cto-12'] })
+      const key = light('mono600', f.at(55, 2.6, 0.7), f.face, { name: 'Сонце', mod: 'optical-85', power: -2, filters: ['cto-12'] })
       key.gobo = { ...defaultGobo(), id: 'window4', focus: 0.8 }
       key.mod = { ...key.mod, zoom: 0.6 }
-      const fill = light('mono200', f.at(-20, 2.8, 0.3), f.face, { name: 'Заповнення', mod: 'umb-white-100', power: -5, group: 'B' })
+      const fill = light('mono400', f.at(-20, 2.8, 0.3), f.face, { name: 'Заповнення', mod: 'umb-white-100', power: -1, group: 'B' })
       return { lights: [key, fill], panels: [], studio: { cycColor: GREY, haze: 0.12, ambientLux: 0 } }
     },
   },
@@ -325,15 +345,15 @@ export const PRESETS: Preset[] = [
     },
     build: (ctx) => {
       const f = frame(ctx)
-      const key = light('mono400', f.at(0, 1.0, 0.45), f.face, { name: 'Тарілка', mod: 'beauty-56w', power: -2, stand: 'boom' })
+      const key = light('mono400', f.at(0, 1.0, 0.45), f.face, { name: 'Тарілка', mod: 'beauty-56w', power: -2, stand: 'boom', arm: f.sideArm })
       const s1 = light('mono200', f.at(130, 1.6, -0.2), f.face, { name: 'Стрип лівий', mod: 'strip-30x120', power: -3, group: 'B' })
       const s2 = light('mono200', f.at(-130, 1.6, -0.2), f.face, { name: 'Стрип правий', mod: 'strip-30x120', power: -3, group: 'B' })
       const m = ctx.model
-      const clam = panel('clamshell', [0, 0, 0], f.face, m)
-      const cp = f.at(0, 0.55, -0.6)
+      const clam = panel('clamshell', [0, 0, 0], f.face, m, 'silver')
+      const cp = f.at(0, 0.5, -0.55)
       clam.position = cp
       Object.assign(clam, panelFacing(cp, f.face))
-      return { lights: [key, s1, s2], panels: [clam] }
+      return { lights: [key, s1, s2], panels: [clam], bounce: [clam.id], camera: headshot(ctx, f) }
     },
   },
 ]

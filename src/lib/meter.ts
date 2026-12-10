@@ -86,8 +86,10 @@ function sourceName(id: string, st: SceneState) {
 /**
  * Освітленість у точці на площадку з нормаллю n (лк).
  * occlusion: перевіряти перекриття променями.
+ * dome: відгук купола інцидентного експонометра (≈ (1 + cos θ) / 2) замість плоскої площадки —
+ * бокове світло купол «бачить» наполовину, як справжній замір із куполом до камери.
  */
-export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3, n: THREE.Vector3, occlusion = true): Omit<MeterReading, 'fstop' | 'deltaEv'> {
+export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3, n: THREE.Vector3, occlusion = true, dome = false): Omit<MeterReading, 'fstop' | 'deltaEv'> {
   const occ = occlusion ? occluders(scene) : []
   const parts = new Map<string, MeterPart>()
   const add = (id: string, lux: number, blocked: number) => {
@@ -101,6 +103,7 @@ export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3
   const origin = point.clone().addScaledVector(n, 0.03)
   const lp = new THREE.Vector3()
   const ld = new THREE.Vector3()
+  const resp = (c: number) => (dome ? (1 + c) / 2 : c)
 
   scene.traverse((o) => {
     const light = o as THREE.Light
@@ -134,7 +137,7 @@ export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3
           const d2 = Math.max(ld.lengthSq(), 0.0025)
           ld.normalize()
           const cl = ld.dot(nl)
-          const cr = -ld.dot(n)
+          const cr = resp(-ld.dot(n))
           if (cl <= 0 || cr <= 0) continue
           E += (L * cl * cr * dA) / d2
           samples.push(s)
@@ -150,7 +153,7 @@ export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3
     ld.subVectors(point, lp)
     const d2 = Math.max(ld.lengthSq(), 0.0025)
     ld.normalize()
-    const cr = -ld.dot(n)
+    const cr = resp(-ld.dot(n))
     if (cr <= 0) return
     let I = I0
     if ((light as THREE.SpotLight).isSpotLight) {
@@ -185,7 +188,7 @@ export function fstopFor(lux: number, t: number, iso: number) {
 export function meterAt(scene: THREE.Scene, st: SceneState, point: THREE.Vector3): MeterReading {
   const cam = new THREE.Vector3(...st.camera.position)
   const n = cam.sub(point).normalize()
-  const m = measure(scene, st, point, n, true)
+  const m = measure(scene, st, point, n, true, true)
   const fstop = fstopFor(m.lux, st.camera.shutter, st.camera.iso)
   const deltaEv = 2 * Math.log2(fstop / st.camera.aperture)
   return { ...m, fstop, deltaEv }
@@ -226,7 +229,7 @@ export function keyFillRatio(scene: THREE.Scene, st: SceneState): RatioReading |
   const n = cam.clone().sub(face).normalize()
   // точка трохи перед обличчям, щоб голова не перекривала саму себе
   const p = face.clone().addScaledVector(n, 0.13)
-  const r = measure(scene, st, p, n, true)
+  const r = measure(scene, st, p, n, true, true)
   const key = r.parts[0] ?? null
   const keyLux = key?.lux ?? 0
   const fillLux = Math.max(1e-3, r.lux - keyLux)
@@ -243,7 +246,7 @@ export function autoExposure(scene: THREE.Scene, st: SceneState, apertures: numb
   if (!m) return null
   const face = new THREE.Vector3(m.position[0], m.position[1] + m.height * 0.93 - (m.hipDrop ?? 0) * (m.height / 1.7), m.position[2])
   const n = new THREE.Vector3(...st.camera.position).sub(face).normalize()
-  const r = measure(scene, st, face.clone().addScaledVector(n, 0.13), n, true)
+  const r = measure(scene, st, face.clone().addScaledVector(n, 0.13), n, true, true)
   if (r.lux < 0.5) return null
   let iso = st.camera.iso
   // спершу ISO 100, якщо світла вистачає

@@ -790,7 +790,24 @@ export const useScene = create<SceneState>()(
             if (!pr) return
             const s = get()
             const model = s.models.find((m) => m.visible) ?? s.models[0]
-            const r = pr.build({ model, camera: s.camera })
+            // Після портретного пресета камера стоїть близько; решта схем розрахована на зріст
+            // у повний ріст — відсуваємо камеру назад по тій самій осі.
+            let cam = s.camera
+            if (model) {
+              const dx = cam.position[0] - model.position[0]
+              const dz = cam.position[2] - model.position[2]
+              const d = Math.hypot(dx, dz)
+              if (d < 2.6) {
+                const k = 4.2 / Math.max(d, 1e-3)
+                const def = defaultCamera()
+                cam = {
+                  ...cam,
+                  position: [model.position[0] + dx * k, def.position[1], model.position[2] + dz * k],
+                  target: [model.position[0], def.target[1], model.position[2]],
+                }
+              }
+            }
+            const r = pr.build({ model, camera: cam })
             let models = s.models
             if (model && r.modelTurn !== undefined) {
               const camYaw = (Math.atan2(s.camera.position[0] - model.position[0], s.camera.position[2] - model.position[2]) * 180) / Math.PI
@@ -802,7 +819,7 @@ export const useScene = create<SceneState>()(
               lights: r.lights.map((l) => clampToStand(l, s.studio.roomHeight)),
               panels: r.panels,
               studio: { ...s.studio, haze: 0, ...r.studio },
-              camera: { ...s.camera, wbK: 5500, ...r.camera },
+              camera: { ...cam, wbK: 5500, ...r.camera },
               selection: null,
               soloId: null,
               groupsOff: [],
