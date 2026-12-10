@@ -795,6 +795,8 @@ Rigged, морфи | Rigged, morphs
 Параметри | Settings
 Плівка | Film
 Меню | Menu
+Встановити застосунок | Install app
+Окреме вікно, іконка на робочому столі, працює без інтернету | Own window, desktop icon, works offline
 з | with
 й | and
 і | and

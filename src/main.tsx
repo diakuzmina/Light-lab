@@ -14,6 +14,7 @@ import { useScene } from './store/scene'
 import { computeMirrors } from './lib/mirrors'
 import { takeShot } from './ui/capture'
 import { useShot } from './three/shot/engine'
+import { setupInstall } from './lib/install'
 import { computeBounce } from './lib/bounce'
 
 // Доступ до стану сцени з консолі браузера — лише в режимі розробки
@@ -26,6 +27,8 @@ if (import.meta.env.DEV) {
   ;(window as unknown as { __tools: unknown }).__tools = useTools
   w.__bounce = () => computeBounce(useScene.getState())
 }
+
+setupInstall()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages віддає сайт з /<репозиторій>/ — шлях задає workflow через BASE_PATH
+  base: process.env.BASE_PATH || '/',
   plugins: [react()],
   build: {
     chunkSizeWarningLimit: 900,

@@ -3,6 +3,7 @@ import { useUI } from '../store/ui'
 import { useTools } from '../store/tools'
 import { importSetupFile } from './Setups'
 import { PRESETS } from '../data/presets'
+import { install, useInstall } from '../lib/install'
 import { applyPreset } from './Presets'
 
 /** Чи є збережена з минулого разу сцена (persist у localStorage). */
@@ -21,6 +22,7 @@ export function StartScreen() {
   const name = useScene((s) => s.setupName)
   const lights = useScene((s) => s.lights.length)
   const lang = useTools((s) => s.lang)
+  const canInstall = useInstall((s) => !!s.prompt && !s.installed)
   const setLang = useTools((s) => s.setLang)
   const saved = hasSaved()
 
@@ -71,6 +73,11 @@ export function StartScreen() {
           >
             Імпорт JSON
           </button>
+          {canInstall && (
+            <button className="btn big ghost" onClick={() => install()} title="Окреме вікно, іконка на робочому столі, працює без інтернету">
+              Встановити застосунок
+            </button>
+          )}
         </div>
         <div className="start-quick">
           <span className="label">Швидкий старт</span>
