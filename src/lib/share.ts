@@ -2,12 +2,80 @@
  * Поширення посиланням: сетап або профіль обладнання стискається (deflate) і кладеться
  * в хеш адреси — #s=… чи #kit=…. Сервер не потрібен, хеш не йде на сервер узагалі.
  */
-import type { SetupDoc } from '../store/scene'
+import { defaultCamera, defaultModel, defaultStudio, makeLight, makePanel, makeProp, type SetupDoc } from '../store/scene'
 import { currentDoc, parseDoc } from './setups'
 import { useUI } from '../store/ui'
 
-/** округлення чисел до 4 знаків — у кілька разів коротше посилання */
-const round = (_k: string, v: unknown) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v)
+/** округлення чисел до 3 знаків (мм, тисячні стопа) — коротше посилання */
+const round = (_k: string, v: unknown) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e3) / 1e3 : v)
+
+/* ───────── Лише відмінності від стандартних значень ───────── */
+
+type Obj = Record<string, unknown>
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+const same = (a: unknown, b: unknown) => JSON.stringify(a, round) === JSON.stringify(b, round)
+
+/** Прибрати поля, що збігаються зі зразком (рекурсивно для вкладених обʼєктів). */
+function strip(v: unknown, t: unknown): unknown {
+  if (!isObj(v) || !isObj(t)) return v
+  const out: Obj = {}
+  for (const [k, x] of Object.entries(v)) {
+    if (x === undefined || same(x, t[k])) continue
+    out[k] = isObj(x) && isObj(t[k]) ? strip(x, t[k]) : x
+  }
+  return out
+}
+/** Зворотне: доповнити відсутні поля зі зразка. */
+function fill(v: unknown, t: unknown): unknown {
+  if (!isObj(v) || !isObj(t)) return v ?? t
+  const out: Obj = { ...t }
+  for (const [k, x] of Object.entries(v)) out[k] = isObj(x) && isObj(t[k]) ? fill(x, t[k]) : x
+  return out
+}
+
+const O: [number, number, number] = [0, 0, 0]
+type Tpl = (x: Obj) => unknown
+const LISTS: [keyof SetupDoc, Tpl][] = [
+  ['lights', (x) => makeLight(String(x.fixtureId), O, O, (x.group as never) ?? 'A')],
+  ['models', () => defaultModel()],
+  ['panels', (x) => makePanel(String(x.typeId), O, undefined)],
+  ['props', (x) => makeProp(x.type as never, O, undefined)],
+]
+
+export function compact(doc: SetupDoc): Obj {
+  const d = doc as unknown as Obj
+  const out: Obj = { ...d, z: 1, app: undefined, studio: strip(d.studio, defaultStudio()), camera: strip(d.camera, defaultCamera()) }
+  for (const [k, tpl] of LISTS) {
+    const list = d[k]
+    if (Array.isArray(list)) out[k] = list.map((x: Obj) => {
+      try {
+        const t = tpl(x) as Obj
+        // ці поля потрібні, щоб на іншому боці зібрати зразок
+        return { ...(strip(x, t) as Obj), fixtureId: x.fixtureId, typeId: x.typeId, type: x.type, group: x.group }
+      } catch {
+        return x
+      }
+    })
+  }
+  return out
+}
+
+export function expand(raw: Obj): Obj {
+  if (raw.z !== 1) return raw
+  const out: Obj = { ...raw, studio: fill(raw.studio, defaultStudio()), camera: fill(raw.camera, defaultCamera()) }
+  delete out.z
+  for (const [k, tpl] of LISTS) {
+    const list = raw[k]
+    if (Array.isArray(list)) out[k] = list.map((x: Obj) => {
+      try {
+        return fill(x, tpl(x))
+      } catch {
+        return x
+      }
+    })
+  }
+  return out
+}
 
 function b64url(bytes: Uint8Array) {
   let s = ''
@@ -43,7 +111,7 @@ const base = () => window.location.origin + window.location.pathname
 const MAX_CODE = 12000
 
 export async function setupLink(doc: SetupDoc = currentDoc()): Promise<{ url: string; droppedGobos: boolean; glb: boolean }> {
-  const lean = { ...doc, app: undefined }
+  const lean = compact(doc)
   let code = await packJson(lean)
   let droppedGobos = false
   if (code.length > MAX_CODE && doc.customGobos?.length) {
@@ -68,7 +136,7 @@ export async function readSharedHash(): Promise<SharedPayload | null> {
   try {
     const raw = await unpackJson(m[2])
     if (m[1] === 'kit') return { kind: 'kit', data: raw }
-    return { kind: 'setup', doc: parseDoc(JSON.stringify(raw)) }
+    return { kind: 'setup', doc: parseDoc(JSON.stringify(expand(raw as Obj))) }
   } catch {
     return { kind: 'error', message: 'Посилання пошкоджене або обрізане' }
   }

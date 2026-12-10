@@ -351,7 +351,7 @@ export function clampToStand(l: LightItem, roomHeight: number): LightItem {
   return { ...l, position: [l.position[0], y, l.position[2]] }
 }
 
-const defaultStudio = (): Studio => ({
+export const defaultStudio = (): Studio => ({
   cycShape: 'L',
   cycWidth: 8,
   cycDepth: 7,
@@ -377,7 +377,7 @@ export const defaultModelFields = () => ({
   clothColor: '#1b1b1d',
 })
 
-const defaultModel = (): ModelItem => ({
+export const defaultModel = (): ModelItem => ({
   id: 'model-1',
   kind: 'mannequin',
   name: 'Манекен',
@@ -393,7 +393,7 @@ const defaultModel = (): ModelItem => ({
 
 export const defaultPrism = (): CameraPrism => ({ enabled: false, strength: 0.6, angle: 20, coverage: 0.28, dispersion: 0.6 })
 
-const defaultCamera = (): PhysCamera => ({
+export const defaultCamera = (): PhysCamera => ({
   bodyId: 'generic-apsc',
   sensorId: 'apsc',
   lensId: 'l56',
