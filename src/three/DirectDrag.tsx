@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
-import { useScene, type Vec3 } from '../store/scene'
+import { useScene, headHeightRange, type Vec3 } from '../store/scene'
 import { useTools } from '../store/tools'
 import { gizmoState, overlayRoots, useEditor } from './editorObjects'
 
@@ -26,6 +26,17 @@ function itemPos(type: DragType, id: string): { pos: Vec3; locked: boolean } | n
   return it ? { pos: it.position, locked: it.locked } : null
 }
 
+/** Межі висоти: для приладу — що дозволяє стійка, для решти — від підлоги до стелі. */
+function heightRange(type: DragType, id: string): [number, number] {
+  const s = useScene.getState()
+  const room = s.studio.roomHeight
+  if (type === 'light') {
+    const l = s.lights.find((x) => x.id === id)
+    if (l) return headHeightRange(l.stand, room)
+  }
+  return [0, room - 0.05]
+}
+
 function setPos(type: DragType, id: string, pos: Vec3) {
   const s = useScene.getState()
   if (type === 'light') s.updateLight(id, { position: pos })
@@ -36,7 +47,9 @@ function setPos(type: DragType, id: string, pos: Vec3) {
 /**
  * Перетягування пальцем чи мишкою: натиснув на прилад, прапор, відбивач чи реквізит —
  * і тягнеш його по підлозі (висота не змінюється). У режимі «По колу» (або з Alt)
- * обʼєкт ходить навколо моделі на сталій відстані. Короткий тап, як і раніше, лише вибирає.
+ * обʼєкт ходить навколо моделі на сталій відстані. Режим «Висота» (або Shift) піднімає й опускає
+ * обʼєкт, не зсуваючи його по підлозі; Shift можна натиснути й відпустити посеред руху.
+ * Короткий тап, як і раніше, лише вибирає.
  */
 export function DirectDrag() {
   const gl = useThree((s) => s.gl)
@@ -55,6 +68,10 @@ export function DirectDrag() {
       pointer: number
       y: number
       offset: THREE.Vector3
+      vertical: boolean
+      range: [number, number]
+      anchorY: number
+      scale: number
       center: [number, number]
       radius: number
       startX: number
@@ -66,18 +83,49 @@ export function DirectDrag() {
       const r = el.getBoundingClientRect()
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     }
-    const floorHit = (e: PointerEvent) => {
+    const planeHit = (e: PointerEvent) => {
       toNdc(e)
       ray.setFromCamera(ndc, camera)
       return ray.ray.intersectPlane(plane, hit)
+    }
+    const tmp = new THREE.Vector3()
+    /** Скільки метрів по висоті дає один піксель руху пальця біля обʼєкта. */
+    const metersPerPx = (x: number, y: number, z: number) => {
+      const h = el.getBoundingClientRect().height || 1
+      const cam = camera as THREE.PerspectiveCamera & THREE.OrthographicCamera
+      if (cam.isOrthographicCamera) return (cam.top - cam.bottom) / cam.zoom / h
+      const d = tmp.set(x, y, z).distanceTo(cam.position)
+      return (2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / h
+    }
+    /** Перейти між рухом по підлозі та по висоті, зберігши поточне положення обʼєкта під пальцем. */
+    const rebase = (e: PointerEvent, vertical: boolean) => {
+      if (!drag) return
+      const it = itemPos(drag.tag.type, drag.tag.id)
+      if (!it) return
+      const [x, y, z] = it.pos
+      drag.vertical = vertical
+      drag.y = y
+      if (vertical) {
+        // висота йде за вертикальним рухом пальця по екрану — однаково в будь-якому виді
+        drag.anchorY = e.clientY
+        drag.scale = metersPerPx(x, y, z)
+        return
+      } else {
+        plane.set(new THREE.Vector3(0, 1, 0), -y)
+        const [cx, cz] = drag.center
+        drag.radius = Math.hypot(x - cx, z - cz)
+      }
+      if (planeHit(e)) drag.offset.set(x - hit.x, y - hit.y, z - hit.z)
     }
 
     const down = (e: PointerEvent) => {
       if (drag || e.button !== 0 || !e.isPrimary || gizmoState.hot || useTools.getState().meter) return
       toNdc(e)
       ray.setFromCamera(ndc, camera)
-      // хендли гізмо (стрілки, кільця) мають пріоритет
-      for (const root of overlayRoots) {
+      const heightMode = useTools.getState().heightDrag || e.shiftKey
+      // хендли гізмо (стрілки, кільця) мають пріоритет — крім режиму висоти,
+      // де центр гізмо закриває сам прилад і має працювати як звичайне перетягування
+      if (!heightMode) for (const root of overlayRoots) {
         if (!root.visible) continue
         if (ray.intersectObject(root, true).some((h) => /^(X|Y|Z|XY|YZ|XZ|XYZ|XYZE|E)$/.test(h.object.name))) return
       }
@@ -101,6 +149,10 @@ export function DirectDrag() {
           pointer: e.pointerId,
           y: it.pos[1],
           offset: new THREE.Vector3(it.pos[0] - h.point.x, 0, it.pos[2] - h.point.z),
+          vertical: false,
+          range: heightRange(tag.type, tag.id),
+          anchorY: 0,
+          scale: 0,
           center: c,
           radius: Math.hypot(it.pos[0] - c[0], it.pos[2] - c[1]),
           startX: e.clientX,
@@ -110,6 +162,11 @@ export function DirectDrag() {
         // вимикаємо орбіту камери до того, як її обробник побачить цей pointerdown
         if (controls) controls.enabled = false
         el.setPointerCapture(e.pointerId)
+        if (heightMode) {
+          // гізмо не повинне підхопити цей самий дотик
+          e.stopImmediatePropagation()
+          rebase(e, true)
+        }
         return
       }
     }
@@ -124,10 +181,21 @@ export function DirectDrag() {
         useEditor.getState().setDragging(drag.tag.id)
         useScene.getState().select({ type: drag.tag.type, id: drag.tag.id } as never)
       }
-      if (!floorHit(e)) return
+      const snap = useScene.getState().snap
+      const vertical = useTools.getState().heightDrag || e.shiftKey
+      if (vertical !== drag.vertical) rebase(e, vertical)
+      if (drag.vertical) {
+        const it = itemPos(drag.tag.type, drag.tag.id)
+        if (!it) return
+        let y = drag.y + (drag.anchorY - e.clientY) * drag.scale
+        if (snap) y = Math.round(y * 20) / 20
+        y = THREE.MathUtils.clamp(y, drag.range[0], drag.range[1])
+        setPos(drag.tag.type, drag.tag.id, [it.pos[0], y, it.pos[2]])
+        return
+      }
+      if (!planeHit(e)) return
       let x = hit.x + drag.offset.x
       let z = hit.z + drag.offset.z
-      const snap = useScene.getState().snap
       if (useTools.getState().orbitDrag || e.altKey) {
         const [cx, cz] = drag.center
         let a = Math.atan2(x - cx, z - cz)

@@ -199,6 +199,8 @@ export function Viewport() {
   const setMeter = useTools((s) => s.setMeter)
   const orbitDrag = useTools((s) => s.orbitDrag)
   const setOrbitDrag = useTools((s) => s.setOrbitDrag)
+  const heightDrag = useTools((s) => s.heightDrag)
+  const setHeightDrag = useTools((s) => s.setHeightDrag)
   // Adaptive resolution: start at up to 1.5× device pixels, drop toward 1×
   // when the frame rate sags and climb back when there is headroom.
   const maxDpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -288,6 +290,13 @@ export function Viewport() {
         >
           По колу<span className="kbd">Alt</span>
         </button>
+        <button
+          className={'chip' + (heightDrag ? ' active' : '')}
+          onClick={() => setHeightDrag(!heightDrag)}
+          title="Перетягування вгору-вниз змінює висоту обʼєкта (на ПК — також утримуючи Shift)"
+        >
+          Висота<span className="kbd">Shift</span>
+        </button>
         <button className={'chip' + (snap ? ' active' : '')} onClick={() => setSnap(!snap)} title="Прилипання: сітка 10 см, кут 15°">
           10 см · 15°
         </button>
@@ -309,7 +318,7 @@ function ViewHint() {
     view === 'camera'
       ? 'Вид через обʼєктив. Параметри камери — в інспекторі.'
       : hasSel
-        ? 'Тягни обʼєкт або стрілки гізмо. «По колу» чи Alt — рух навколо моделі. G — рух, R — поворот, F — фокус.'
-        : 'Тягни прилад чи відбивач, щоб пересунути. Клік — вибрати. ЛКМ по порожньому — обертати, ПКМ — зсунути, колесо — наблизити.'
+        ? 'Тягни обʼєкт або стрілки гізмо. Alt — по колу, Shift — висота. G — рух, R — поворот, F — фокус.'
+        : 'Тягни прилад чи відбивач, щоб пересунути (Shift — висота). Клік — вибрати. ЛКМ по порожньому — обертати, ПКМ — зсунути, колесо — наблизити.'
   return <div className="vp-hint mono">{text}</div>
 }

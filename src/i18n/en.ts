@@ -16,10 +16,11 @@ export default `
 Прилади й насадки | Heads and modifiers
 Видошукач і експонометр | Viewfinder and light meter
 Схема й lighting sheet | Diagram and lighting sheet
-Тягни обʼєкт або стрілки гізмо. «По колу» чи Alt — рух навколо моделі. G — рух, R — поворот, F — фокус | Drag the object or the gizmo arrows. «Orbit» or Alt moves around the model. G — move, R — rotate, F — focus
-Тягни прилад чи відбивач, щоб пересунути. Клік — вибрати. ЛКМ по порожньому — обертати, ПКМ — зсунути, колесо — наблизити | Drag a light or reflector to move it. Click to select. Left-drag on empty space to orbit, right-drag to pan, wheel to zoom
+Тягни обʼєкт або стрілки гізмо. Alt — по колу, Shift — висота. G — рух, R — поворот, F — фокус | Drag the object or the gizmo arrows. Alt — orbit, Shift — height. G — move, R — rotate, F — focus
+Тягни прилад чи відбивач, щоб пересунути (Shift — висота). Клік — вибрати. ЛКМ по порожньому — обертати, ПКМ — зсунути, колесо — наблизити | Drag a light or reflector to move it (Shift — height). Click to select. Left-drag on empty space to orbit, right-drag to pan, wheel to zoom
 Перетягування по колу навколо моделі на тій самій відстані (на ПК — також утримуючи Alt) | Drag around the model at the same distance (on desktop you can also hold Alt)
 По колу | Orbit
+Перетягування вгору-вниз змінює висоту обʼєкта (на ПК — також утримуючи Shift) | Dragging up and down changes the object's height (on desktop you can also hold Shift)
 Короткий тур по інтерфейсу | Quick interface tour
 Як користуватись | How to use
 Тур по інтерфейсу | Interface tour
@@ -31,7 +32,7 @@ export default `
 Хапай прилад, відбивач чи предмет мишею й тягни по підлозі. Клік — вибрати. ЛКМ по порожньому — обертати камеру, ПКМ — зсунути, колесо — наблизити | Grab a light, reflector or prop with the mouse and drag it across the floor. Click to select. Left-drag on empty space to orbit the camera, right-drag to pan, wheel to zoom
 Тягни прилад чи відбивач пальцем — він їде по підлозі. Тап — вибрати. Одним пальцем по порожньому — обертати, двома — зсунути й наблизити | Drag a light or reflector with your finger — it slides across the floor. Tap to select. One finger on empty space orbits, two fingers pan and zoom
 Види й режими | Views and modes
-«Зверху» — схема як на плані, «З камери» — що бачить фотограф. «По колу» — тягнеш прилад навколо моделі на тій самій відстані (на ПК — також утримуючи Alt) | «Top» is the floor-plan view, «Camera» is what the photographer sees. «Orbit» drags a light around the model at the same distance (on desktop you can also hold Alt)
+«Зверху» — схема як на плані, «З камери» — що бачить фотограф. «По колу» (Alt) — тягнеш прилад навколо моделі на тій самій відстані, «Висота» (Shift) — піднімаєш чи опускаєш | «Top» is the floor-plan view, «Camera» is what the photographer sees. «Orbit» (Alt) drags a light around the model at the same distance, «Height» (Shift) raises or lowers it
 Точні параметри | Precise controls
 У параметрах вибраного приладу: відстань, кут навколо моделі, висота, потужність і модифікатор. Кнопка «На обличчя» розверне світло на модель | The selected light's settings: distance, angle around the model, height, power and modifier. «At face» turns the light toward the model
 Тут живий кадр з камери. Увімкни експонометр (M) і клікни по обличчю — побачиш f-число та співвідношення key:fill | This is the live camera frame. Turn on the light meter (M) and click the face to see the f-number and the key:fill ratio

@@ -13,6 +13,9 @@ interface ToolsState {
   /** перетягування обʼєктів по колу навколо моделі (замість вільного руху по підлозі) */
   orbitDrag: boolean
   setOrbitDrag: (v: boolean) => void
+  /** перетягування змінює висоту (те саме, що утримувати Shift) */
+  heightDrag: boolean
+  setHeightDrag: (v: boolean) => void
   lang: Lang
   setAssist: (a: AssistMode) => void
   setGrid: (g: GridMode) => void
@@ -27,11 +30,13 @@ export const useTools = create<ToolsState>()(
       grid: 'thirds',
       meter: false,
       orbitDrag: false,
+      heightDrag: false,
       lang: 'uk',
       setAssist: (assist) => set({ assist }),
       setGrid: (grid) => set({ grid }),
       setMeter: (meter) => set({ meter }),
-      setOrbitDrag: (orbitDrag) => set({ orbitDrag }),
+      setOrbitDrag: (orbitDrag) => set({ orbitDrag, heightDrag: false }),
+      setHeightDrag: (heightDrag) => set({ heightDrag, orbitDrag: false }),
       setLang: (lang) => set({ lang }),
     }),
     { name: 'dina-light-studio/tools', partialize: (s) => ({ assist: s.assist, grid: s.grid, lang: s.lang }) },
