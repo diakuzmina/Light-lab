@@ -14,6 +14,7 @@ import { computeEmission } from '../lib/lightPhysics'
 import { PhysicalCamera } from './PhysicalCamera'
 import { Panel } from './Panel'
 import { RenderPipeline } from './RenderPipeline'
+import { DirectDrag } from './DirectDrag'
 import { Gizmo, JointGizmo } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 import { MeterLayer } from '../ui/Assist'
@@ -196,6 +197,8 @@ export function Viewport() {
   const wrap = useRef<HTMLDivElement>(null)
   const meter = useTools((s) => s.meter)
   const setMeter = useTools((s) => s.setMeter)
+  const orbitDrag = useTools((s) => s.orbitDrag)
+  const setOrbitDrag = useTools((s) => s.setOrbitDrag)
   // Adaptive resolution: start at up to 1.5× device pixels, drop toward 1×
   // when the frame rate sags and climb back when there is headroom.
   const maxDpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -252,6 +255,7 @@ export function Viewport() {
         <Cameras />
         <SceneContent />
         <Gizmo />
+        <DirectDrag />
         <JointGizmo />
         <RenderPipeline />
       </Canvas>
@@ -276,6 +280,14 @@ export function Viewport() {
         <button className={'chip' + (gizmoMode === 'rotate' ? ' active' : '')} onClick={() => setGizmoMode('rotate')} title="Обертання (R)">
           Поворот<span className="kbd">R</span>
         </button>
+        <button
+          className={'chip' + (orbitDrag ? ' active' : '')}
+          data-tour="orbit"
+          onClick={() => setOrbitDrag(!orbitDrag)}
+          title="Перетягування по колу навколо моделі на тій самій відстані (на ПК — також утримуючи Alt)"
+        >
+          По колу<span className="kbd">Alt</span>
+        </button>
         <button className={'chip' + (snap ? ' active' : '')} onClick={() => setSnap(!snap)} title="Прилипання: сітка 10 см, кут 15°">
           10 см · 15°
         </button>
@@ -297,7 +309,7 @@ function ViewHint() {
     view === 'camera'
       ? 'Вид через обʼєктив. Параметри камери — в інспекторі.'
       : hasSel
-        ? 'Гізмо: G — рух, R — поворот. Alt + перетягування — по колу навколо моделі. F — фокус на обʼєкті.'
-        : 'Клік по обʼєкту — вибрати. ЛКМ — обертати, ПКМ — зсунути, колесо — наблизити.'
+        ? 'Тягни обʼєкт або стрілки гізмо. «По колу» чи Alt — рух навколо моделі. G — рух, R — поворот, F — фокус.'
+        : 'Тягни прилад чи відбивач, щоб пересунути. Клік — вибрати. ЛКМ по порожньому — обертати, ПКМ — зсунути, колесо — наблизити.'
   return <div className="vp-hint mono">{text}</div>
 }

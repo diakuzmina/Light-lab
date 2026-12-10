@@ -30,7 +30,7 @@ export function Prop({ prop: p, selected, onSelect }: Props) {
   const isMirror = !!p.mirror
   return (
     <group visible={p.visible}>
-      <group position={p.position} rotation={rot} onClick={onSelect}>
+      <group position={p.position} rotation={rot} onClick={onSelect} userData={{ drag: { type: 'prop', id: p.id } }}>
         {isMirror ? <Mirror p={p} /> : <PropBody p={p} />}
         {showHelpers && !isMirror && (
           <mesh rotation-x={-Math.PI / 2} position-y={0.004} {...editorOnly} renderOrder={10}>

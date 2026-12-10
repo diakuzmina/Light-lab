@@ -75,7 +75,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
 
   return (
     <group visible={p.visible}>
-      <group position={p.position} rotation={rot} onClick={onSelect}>
+      <group position={p.position} rotation={rot} onClick={onSelect} userData={{ drag: { type: 'panel', id: p.id } }}>
         {/* Полотно */}
         {isScrim ? (
           <mesh material={scrimMat} castShadow userData={{ scrim: SURFACES[p.surface].transmit ?? 0.5 }}>

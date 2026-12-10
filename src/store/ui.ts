@@ -11,6 +11,8 @@ interface UIState {
   presetsOpen: boolean
   setupsOpen: boolean
   startOpen: boolean
+  tourOpen: boolean
+  setTourOpen: (v: boolean) => void
   /** вкладка нижньої панелі на телефоні (null — лише вʼюпорт) */
   mobileTab: MobileTab | null
   setMobileTab: (t: MobileTab | null) => void
@@ -41,6 +43,8 @@ export const useUI = create<UIState>()((set) => ({
   // стартовий екран — при кожному відкритті (у DEV можна пропустити ?nostart)
   startOpen: !new URLSearchParams(window.location.search).has('nostart'),
   mobileTab: 'viewfinder',
+  tourOpen: false,
+  setTourOpen: (tourOpen) => set({ tourOpen }),
   setMobileTab: (mobileTab) => set({ mobileTab }),
   openPresets: () => set({ presetsOpen: true, startOpen: false }),
   closePresets: () => set({ presetsOpen: false }),

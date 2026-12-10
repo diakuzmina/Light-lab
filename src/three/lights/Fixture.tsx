@@ -181,10 +181,10 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
 
   return (
     <group visible={l.visible}>
-      <group onClick={onSelect}>
+      <group onClick={onSelect} userData={{ drag: { type: 'light', id: l.id } }}>
         <StandMesh head={l.position} target={l.target} stand={l.stand} roomHeight={roomHeight} />
       </group>
-      <group ref={head} position={l.position} onClick={onSelect}>
+      <group ref={head} position={l.position} onClick={onSelect} userData={{ drag: { type: 'light', id: l.id } }}>
         <group rotation-z={(l.roll * Math.PI) / 180}>
           <group position-z={headZ} rotation-y={reversed ? Math.PI : 0}>
             <Head type={fx.head} faceColor={faceColor} length={fx.length} showBulb={mod.kind === 'bare' || reversed} />

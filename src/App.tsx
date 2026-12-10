@@ -20,6 +20,7 @@ import { useTools } from './store/tools'
 import { saveCurrent } from './lib/setups'
 import { applyLang } from './i18n/translate'
 import { MobileTabs } from './ui/MobileTabs'
+import { Tour, tourSeen } from './ui/Tour'
 
 export default function App() {
   const [flash, setFlash] = useState(0)
@@ -29,6 +30,19 @@ export default function App() {
   const presetsOpen = useUI((s) => s.presetsOpen)
   const setupsOpen = useUI((s) => s.setupsOpen)
   const startOpen = useUI((s) => s.startOpen)
+
+  // Перший запуск: після стартового екрана (і пресетів, якщо пішли туди) — показати тур.
+  useEffect(() => {
+    if (tourSeen()) return
+    let done = false
+    return useUI.subscribe((s, p) => {
+      const busy = (u: typeof s) => u.startOpen || u.presetsOpen || u.setupsOpen
+      if (!done && busy(p) && !busy(s)) {
+        done = true
+        setTimeout(() => useUI.getState().setTourOpen(true), 350)
+      }
+    })
+  }, [])
   const mobileTab = useUI((s) => s.mobileTab)
   const [presentation, setPresentation] = useState(false)
 
@@ -42,7 +56,7 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
       const ui = useUI.getState()
-      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen) return
+      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen) return
       const st = useScene.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyZ') {
@@ -123,6 +137,7 @@ export default function App() {
       {presetsOpen && <PresetsDialog />}
       {setupsOpen && <SetupsDialog />}
       {startOpen && <StartScreen />}
+      <Tour />
     </div>
   )
 }

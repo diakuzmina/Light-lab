@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useUI, type MobileTab } from '../store/ui'
 import { useScene } from '../store/scene'
+import { useEditor } from '../three/editorObjects'
 
 const TABS: { id: MobileTab; label: string; icon: React.ReactNode }[] = [
   {
@@ -64,7 +65,7 @@ export function MobileTabs() {
   useEffect(
     () =>
       useScene.subscribe((s, p) => {
-        if (s.selection && s.selection !== p.selection && window.matchMedia('(max-width: 900px)').matches) {
+        if (s.selection && s.selection !== p.selection && !useEditor.getState().draggingId && window.matchMedia('(max-width: 900px)').matches) {
           const cur = useUI.getState().mobileTab
           if (cur !== 'inspector' && cur !== 'library') useUI.getState().setMobileTab('inspector')
         }

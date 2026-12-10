@@ -30,13 +30,13 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         </button>
       </div>
       <div className="header-spacer" />
-      <button className="btn icon ghost m-only" onClick={() => setMenu((v) => !v)} aria-label="Меню" title="Меню">
+      <button className="btn icon ghost m-only" data-tour="menu" onClick={() => setMenu((v) => !v)} aria-label="Меню" title="Меню">
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.6" fill="none">
           <path d={menu ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
         </svg>
       </button>
       <div className={'header-group header-menu' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
-        <button className="btn ghost" onClick={() => useUI.getState().openPresets()} title="Готові схеми світла з поясненнями">
+        <button className="btn ghost" data-tour="presets" onClick={() => useUI.getState().openPresets()} title="Готові схеми світла з поясненнями">
           Пресети
         </button>
         <button className="btn ghost" onClick={() => useUI.getState().openSetups()} title="Збережені сетапи, імпорт і експорт JSON">
@@ -47,6 +47,10 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
         </button>
         <button className="btn ghost" onClick={onExport} title="Кадр PNG/JPG, схема світла, lighting sheet">
           Експорт
+        </button>
+        <button className="btn ghost" onClick={() => useUI.getState().setTourOpen(true)} title="Короткий тур по інтерфейсу">
+          <span className="m-only">Як користуватись</span>
+          <span className="d-only">?</span>
         </button>
         <button className="btn ghost lang m-only" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')}>
           <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
@@ -65,7 +69,7 @@ export function Header({ onShot, onSave, onExport }: { onShot: () => void; onSav
       <button className="btn ghost lang d-only" onClick={() => setLang(lang === 'uk' ? 'en' : 'uk')} title="Мова інтерфейсу / Interface language">
         <span className={lang === 'uk' ? 'on' : ''}>UA</span>/<span className={lang === 'en' ? 'on' : ''}>EN</span>
       </button>
-      <button className="btn primary" onClick={onShot} title="Зробити кадр (Space / P)">
+      <button className="btn primary" data-tour="shot" onClick={onShot} title="Зробити кадр (Space / P)">
         {Icon.shutter}
         <span className="lbl">Зробити кадр</span>
       </button>

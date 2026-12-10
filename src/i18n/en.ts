@@ -16,6 +16,36 @@ export default `
 Прилади й насадки | Heads and modifiers
 Видошукач і експонометр | Viewfinder and light meter
 Схема й lighting sheet | Diagram and lighting sheet
+Тягни обʼєкт або стрілки гізмо. «По колу» чи Alt — рух навколо моделі. G — рух, R — поворот, F — фокус | Drag the object or the gizmo arrows. «Orbit» or Alt moves around the model. G — move, R — rotate, F — focus
+Тягни прилад чи відбивач, щоб пересунути. Клік — вибрати. ЛКМ по порожньому — обертати, ПКМ — зсунути, колесо — наблизити | Drag a light or reflector to move it. Click to select. Left-drag on empty space to orbit, right-drag to pan, wheel to zoom
+Перетягування по колу навколо моделі на тій самій відстані (на ПК — також утримуючи Alt) | Drag around the model at the same distance (on desktop you can also hold Alt)
+По колу | Orbit
+Короткий тур по інтерфейсу | Quick interface tour
+Як користуватись | How to use
+Тур по інтерфейсу | Interface tour
+Ласкаво просимо до студії | Welcome to the studio
+Тут ти ставиш світло навколо моделі й одразу бачиш результат у кадрі. Пройдімо коротко по головному — це хвилина | Here you place lights around the model and see the result in the frame right away. Let's walk through the basics — it takes a minute
+Бібліотека приладів | Fixture library
+Клікни прилад, модифікатор, відбивач чи фон — він зʼявиться на сцені й одразу буде вибраний | Click a head, modifier, reflector or backdrop — it appears in the scene and gets selected
+Тягни просто в сцені | Drag right in the scene
+Хапай прилад, відбивач чи предмет мишею й тягни по підлозі. Клік — вибрати. ЛКМ по порожньому — обертати камеру, ПКМ — зсунути, колесо — наблизити | Grab a light, reflector or prop with the mouse and drag it across the floor. Click to select. Left-drag on empty space to orbit the camera, right-drag to pan, wheel to zoom
+Тягни прилад чи відбивач пальцем — він їде по підлозі. Тап — вибрати. Одним пальцем по порожньому — обертати, двома — зсунути й наблизити | Drag a light or reflector with your finger — it slides across the floor. Tap to select. One finger on empty space orbits, two fingers pan and zoom
+Види й режими | Views and modes
+«Зверху» — схема як на плані, «З камери» — що бачить фотограф. «По колу» — тягнеш прилад навколо моделі на тій самій відстані (на ПК — також утримуючи Alt) | «Top» is the floor-plan view, «Camera» is what the photographer sees. «Orbit» drags a light around the model at the same distance (on desktop you can also hold Alt)
+Точні параметри | Precise controls
+У параметрах вибраного приладу: відстань, кут навколо моделі, висота, потужність і модифікатор. Кнопка «На обличчя» розверне світло на модель | The selected light's settings: distance, angle around the model, height, power and modifier. «At face» turns the light toward the model
+Тут живий кадр з камери. Увімкни експонометр (M) і клікни по обличчю — побачиш f-число та співвідношення key:fill | This is the live camera frame. Turn on the light meter (M) and click the face to see the f-number and the key:fill ratio
+Пресети й збереження | Presets and saving
+«Пресети» — 15 класичних схем з поясненнями. «Сетапи» і «Зберегти» — твої схеми, «Експорт» — кадр, схема світла й lighting sheet | «Presets» are 15 classic setups with explanations. «Setups» and «Save» keep your own, «Export» gives the frame, the lighting diagram and a lighting sheet
+У меню ☰ — пресети (15 класичних схем), збережені сетапи, експорт кадру й схеми, мова і цей тур | The ☰ menu holds presets (15 classic setups), saved setups, frame and diagram export, language and this tour
+Зроби кадр | Take the shot
+Кнопка або Space — і кадр летить у плівку внизу. У режимі Shot він рахується реалістично, з мʼякими тінями й відбиттями. Тур можна повторити кнопкою «?» вгорі | Press the button or Space and the frame lands in the film strip below. In Shot mode it is rendered realistically, with soft shadows and reflections. Replay the tour with the «?» button at the top
+Кнопка вгорі — і кадр летить у плівку. Тур можна повторити в меню ☰ → «Як користуватись» | Tap the button at the top and the frame lands in the film strip. Replay the tour from ☰ → «How to use»
+Пропустити | Skip
+Назад | Back
+Далі | Next
+Почати | Start
+ТУР | TOUR
 
 Збережено | Saved
 у сетапах | to setups
