@@ -60,6 +60,8 @@ export const PANELS: PanelDef[] = [
   { id: 'flag-45x60', name: 'Прапор 45×60', kind: 'flag', shape: 'rect', w: 0.45, h: 0.6, surfaces: ['black'], mount: 'cstand', y: 1.7 },
   { id: 'flag-60x90', name: 'Прапор 60×90', kind: 'flag', shape: 'rect', w: 0.6, h: 0.9, surfaces: ['black'], mount: 'cstand', y: 1.7 },
   { id: 'flag-120', name: 'Прапор 120×120', kind: 'flag', shape: 'rect', w: 1.2, h: 1.2, surfaces: ['black'], mount: 'cstand', y: 1.8 },
+  { id: 'floppy', name: 'Флопі 1.2×1.2 (складений)', kind: 'flag', shape: 'rect', w: 1.2, h: 1.2, surfaces: ['black'], mount: 'cstand', y: 1.8 },
+  { id: 'floppy-open', name: 'Флопі розкритий 1.2×2.4', kind: 'flag', shape: 'rect', w: 1.2, h: 2.4, surfaces: ['black'], mount: 'cstand', y: 1.8 },
   { id: 'cutter', name: 'Катер 25×120', kind: 'flag', shape: 'rect', w: 0.25, h: 1.2, surfaces: ['black'], mount: 'cstand', y: 1.8 },
   { id: 'finger', name: 'Палець 10×45', kind: 'flag', shape: 'rect', w: 0.1, h: 0.45, surfaces: ['black'], mount: 'cstand', y: 1.7 },
   { id: 'dot-15', name: 'Дот Ø15', kind: 'flag', shape: 'disc', w: 0.15, h: 0.15, surfaces: ['black'], mount: 'cstand', y: 1.7 },
@@ -78,6 +80,9 @@ export const PANELS: PanelDef[] = [
   // Дифузія
   { id: 'scrim-1x1', name: 'Рама дифузії 1×1', kind: 'scrim', shape: 'rect', w: 1, h: 1, surfaces: FABRICS, mount: 'stand', y: 1.6 },
   { id: 'scrim-12x18', name: 'Рама дифузії 1.2×1.8', kind: 'scrim', shape: 'rect', w: 1.2, h: 1.8, surfaces: FABRICS, mount: 'stand', y: 1.6 },
+  { id: 'over-18', name: 'Рама над головою 1.8×1.8', kind: 'scrim', shape: 'rect', w: 1.8, h: 1.8, surfaces: FABRICS, mount: 'stand', y: 2.6 },
+  { id: 'over-36', name: 'Рама над головою 3.6×3.6 (батерфляй)', kind: 'scrim', shape: 'rect', w: 3.6, h: 3.6, surfaces: FABRICS, mount: 'stand', y: 3 },
+  { id: 'over-6', name: 'Рама 6×6 м (сонце надворі)', kind: 'scrim', shape: 'rect', w: 6, h: 6, surfaces: FABRICS, mount: 'stand', y: 3.4 },
   { id: 'scrim-24x24', name: 'Рама дифузії 2.4×2.4', kind: 'scrim', shape: 'rect', w: 2.4, h: 2.4, surfaces: FABRICS, mount: 'stand', y: 1.7 },
 ]
 

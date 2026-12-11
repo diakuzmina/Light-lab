@@ -1096,4 +1096,55 @@ LED майже не гріється — гель можна кріпити пр
 Клік — замінить насадку на оптичний спот | Click to swap the modifier for an optical spot
 Потрібен моноблок або COB з оптичним спотом | Needs a monolight or COB with an optical spot
 Гобо — металевий або скляний диск із візерунком. Його вставляють у гобо-тримач оптичного спота (проєкційної насадки) на моноблоку чи COB, лінза фокусує малюнок. На софтбокс, рефлектор чи френель гобо не ставлять. | A gobo is a metal or glass disc with a pattern. It goes into the gobo holder of an optical spot (projection attachment) on a monolight or COB, and the lens focuses the pattern. Gobos don't go on softboxes, reflectors or Fresnels.
+Локація | Location
+Студія / кімната | Studio / room
+Надворі | Outdoors
+Готова локація | Preset location
+Сонце, небо й погода — з освітленістю в люксах, як на справжньому знімальному майданчику. | Sun, sky and weather — with illuminance in lux, like on a real location.
+Сонце | Sun
+Час доби | Time of day
+Звідки світить | Sun direction
+Пряме сонце | Direct sun
+Небо | Sky
+Колір сонця | Sun colour
+Погода | Weather
+Серпанок / дим | Haze / smoke
+Місце | Place
+Земля | Ground
+Обстановка | Surroundings
+Світла земля (пісок, сніг, бетон) працює як великий відбивач знизу, трава й асфальт майже не підсвічують. | Bright ground (sand, snow, concrete) works as a big reflector from below; grass and asphalt barely bounce.
+Ясно | Clear
+Легкий серпанок | Light haze
+Мінлива хмарність | Partly cloudy
+Хмарно | Overcast
+Густі хмари | Heavy clouds
+Туман | Fog
+Дощ | Rain
+Сніг | Snow
+Трава | Grass
+Асфальт | Asphalt
+Бетон / плитка | Concrete / tiles
+Пісок | Sand
+Відкрите поле | Open field
+Парк, дерева | Park, trees
+Місто, будинки | City, buildings
+Надворі | Outdoors
+Парк у золоту годину | Park at golden hour
+Місто, полудень | City at noon
+Хмарний день у парку | Overcast day in the park
+Синя година | Blue hour
+Туман у парку | Foggy park
+Дощ у місті | Rain in the city
+Зима, сніг | Winter, snow
+Пляж, контрове сонце | Beach, backlit sun
+Асистент | Assistant
+Опиши кадр — я зберу світло | Describe the shot — I'll build the light
+Зібрати | Build
+ГОТОВО | DONE
+Асистент: зібрати сцену з опису | Assistant: build a scene from a description
+Флопі 1.2×1.2 (складений) | Floppy 1.2×1.2 (folded)
+Флопі розкритий 1.2×2.4 | Floppy open 1.2×2.4
+Рама над головою 1.8×1.8 | Overhead frame 1.8×1.8
+Рама над головою 3.6×3.6 (батерфляй) | Overhead frame 3.6×3.6 (butterfly)
+Рама 6×6 м (сонце надворі) | 6×6 m frame (sun outdoors)
 `
