@@ -7,6 +7,7 @@ import { whiteBalanceGain } from '../lib/color'
 import { createDevelopPass, createHdrTarget, hdrType, createLdrTarget, type AssistParams, type HazeParams, type PrismParams } from './develop'
 import { computeBounce } from '../lib/bounce'
 import { shotFrame } from './shot/engine'
+import { outdoorWorkLight } from './outdoor/scenery'
 import { useTools } from '../store/tools'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
 import { FRAME_FILL, hideEditorObjects, overlayRoots, rig } from './editorObjects'
@@ -135,6 +136,7 @@ export function RenderPipeline() {
     if (work > 0) {
       scene.environment = workEnv
       scene.environmentIntensity = (work * 0.5) / Math.max(exposure, 1e-9)
+      if (st.studio.outdoor) outdoorWorkLight(true)
     }
     gl.setRenderTarget(mainRT)
     gl.clear()
@@ -142,6 +144,7 @@ export function RenderPipeline() {
     if (work > 0) {
       scene.environment = prevEnv
       scene.environmentIntensity = prevEnvI
+      if (st.studio.outdoor) outdoorWorkLight(false)
     }
     restoreEditor?.()
     restoreOverlay.forEach((o) => (o.visible = true))

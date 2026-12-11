@@ -33,8 +33,8 @@ export const WEATHER: Weather[] = [
   { id: 'overcast', name: 'Хмарно', meta: 'Небо — величезний софтбокс', direct: 0, sky: 0.32, skyK: 6800, fog: 0.004 },
   { id: 'heavy', name: 'Густі хмари', meta: 'Темно, плоско, холодно', direct: 0, sky: 0.13, skyK: 7200, fog: 0.008 },
   { id: 'fog', name: 'Туман', meta: 'Фон тоне в молоці', direct: 0.08, sky: 0.25, skyK: 7000, fog: 0.09 },
-  { id: 'rain', name: 'Дощ', meta: 'Мокрі відблиски, мало світла', direct: 0, sky: 0.1, skyK: 7500, fog: 0.025, wet: true, precip: 'rain' },
-  { id: 'snow', name: 'Сніг', meta: 'Сніг відбиває світло знизу', direct: 0, sky: 0.25, skyK: 7000, fog: 0.03, precip: 'snow' },
+  { id: 'rain', name: 'Дощ', meta: 'Мокрі відблиски, мало світла', direct: 0, sky: 0.1, skyK: 7500, fog: 0.012, wet: true, precip: 'rain' },
+  { id: 'snow', name: 'Сніг', meta: 'Сніг відбиває світло знизу', direct: 0, sky: 0.25, skyK: 7000, fog: 0.016, precip: 'snow' },
 ]
 export const getWeather = (id?: string) => WEATHER.find((w) => w.id === id) ?? WEATHER[0]
 

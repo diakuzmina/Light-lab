@@ -49,7 +49,7 @@ export function PhysicalCamera({ selected, onSelect }: { selected: boolean; onSe
       pcam.current.fov = fov
       pcam.current.aspect = aspect
       pcam.current.near = 0.05
-      pcam.current.far = 60
+      pcam.current.far = 700
       pcam.current.updateProjectionMatrix()
       rig.physCamera = pcam.current
     }

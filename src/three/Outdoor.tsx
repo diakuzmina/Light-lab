@@ -3,53 +3,44 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useScene } from '../store/scene'
 import { computeBounce } from '../lib/bounce'
-import { skyState, type SkyState } from '../lib/sky'
-import { concreteTexture } from './textures'
+import { skyState, type GroundId, type SceneryId, type SkyState } from '../lib/sky'
+import { makeSkyTexture } from './outdoor/skyTex'
+import { buildScenery, groundGeometry, groundTexture, patchMaterial, type Part } from './outdoor/scenery'
 
-const SKY_R = 50
+// Phones: a 4096² shadow map costs too much memory and fill rate.
+const SHADOW_RES = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2048 : 4096
 
-/** Небо: півсфера з градієнтом зеніт → горизонт і сяйвом навколо сонця. Яскравість — справжня, кд/м². */
-function SkyDome({ s }: { s: SkyState }) {
-  const geom = useMemo(() => {
-    const g = new THREE.SphereGeometry(SKY_R, 64, 32)
-    const pos = g.attributes.position
-    const col = new Float32Array(pos.count * 3)
-    const sun = new THREE.Vector3(...s.dir)
-    const v = new THREE.Vector3()
-    const clear = s.weather.direct > 0.5
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).normalize()
-      const t = v.y
-      let c: [number, number, number]
-      let L: number
-      if (t >= 0) {
-        const k = Math.pow(t, 0.45)
-        c = [s.horizon[0] + (s.zenith[0] - s.horizon[0]) * k, s.horizon[1] + (s.zenith[1] - s.horizon[1]) * k, s.horizon[2] + (s.zenith[2] - s.horizon[2]) * k]
-        // ясне небо темніше в зеніті, хмарне — навпаки (закон Муна–Спенсер)
-        L = s.skyL * (clear ? 1.6 - 0.9 * k : (1 + 2 * t) / 2.2)
-        if (clear) {
-          const cosA = Math.max(0, v.dot(sun))
-          const glow = Math.pow(cosA, 24) * 6 + Math.pow(cosA, 4) * 0.6
-          c = [c[0] + s.sunColor[0] * glow, c[1] + s.sunColor[1] * glow, c[2] + s.sunColor[2] * glow]
-        }
-      } else {
-        c = s.horizon
-        L = s.skyL * 0.35
-      }
-      col[i * 3] = c[0] * L
-      col[i * 3 + 1] = c[1] * L
-      col[i * 3 + 2] = c[2] * L
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    return g
-  }, [s])
+const SKY_R = 600
+
+/** Небо: сфера з HDR-текстурою (градієнт, сяйво сонця, хмари). Яскравість — справжня, кд/м². */
+function SkyDome({ s, tex }: { s: SkyState; tex: THREE.DataTexture }) {
+  const geom = useMemo(() => new THREE.SphereGeometry(SKY_R, 64, 32), [])
   useEffect(() => () => geom.dispose(), [geom])
+  // для точного кадру небо — рівномірне світіння середньої яскравості
   const avg = useMemo(() => new THREE.Color(...s.zenith).lerp(new THREE.Color(...s.horizon), 0.5).multiplyScalar(s.skyL), [s])
   return (
     <mesh geometry={geom} userData={{ hdr: avg, sky: true }} renderOrder={-1}>
-      <meshBasicMaterial vertexColors side={THREE.BackSide} toneMapped={false} fog={false} depthWrite={false} />
+      <meshBasicMaterial map={tex} side={THREE.BackSide} toneMapped={false} fog={false} depthWrite={false} />
     </mesh>
   )
+}
+
+/** Відбиття неба (PMREM) — для скла, мокрого асфальту й води. */
+function useSkyEnv(tex: THREE.DataTexture) {
+  const gl = useThree((t) => t.gl)
+  const env = useMemo(() => {
+    const pm = new THREE.PMREMGenerator(gl)
+    const sc = new THREE.Scene()
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false }))
+    sc.add(dome)
+    const rt = pm.fromScene(sc, 0, 0.1, 50)
+    dome.geometry.dispose()
+    ;(dome.material as THREE.Material).dispose()
+    pm.dispose()
+    return rt
+  }, [gl, tex])
+  useEffect(() => () => env.dispose(), [env])
+  return env.texture
 }
 
 /** Сонце: спрямоване світло (освітленість у лк) з тінями навколо площадки. */
@@ -57,7 +48,7 @@ function Sun({ s }: { s: SkyState }) {
   const ref = useRef<THREE.DirectionalLight>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
   const on = s.sunLux > 1 && s.elev > 0
-  const p: [number, number, number] = [s.dir[0] * 40, s.dir[1] * 40, s.dir[2] * 40]
+  const p: [number, number, number] = [s.dir[0] * 60, s.dir[1] * 60, s.dir[2] * 60]
   const color = useMemo(() => new THREE.Color(...s.sunColor), [s])
   useEffect(() => {
     if (ref.current) ref.current.target = target
@@ -72,21 +63,21 @@ function Sun({ s }: { s: SkyState }) {
         color={color}
         intensity={s.sunLux}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={9}
-        shadow-camera-bottom={-9}
-        shadow-camera-near={10}
-        shadow-camera-far={80}
+        shadow-mapSize={[SHADOW_RES, SHADOW_RES]}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={22}
+        shadow-camera-bottom={-22}
+        shadow-camera-near={5}
+        shadow-camera-far={120}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
         userData={{ meter: 'sun', shotIntensity: s.sunLux, shotRadius: 0.25 }}
       />
       {/* диск сонця (лише у видошукачі: у точному кадрі світить саме джерело) */}
       {s.weather.direct > 0.5 && (
-        <mesh position={[s.dir[0] * (SKY_R - 2), s.dir[1] * (SKY_R - 2), s.dir[2] * (SKY_R - 2)]} userData={{ editorOnly: true }}>
-          <sphereGeometry args={[0.9, 16, 8]} />
+        <mesh position={[s.dir[0] * (SKY_R - 10), s.dir[1] * (SKY_R - 10), s.dir[2] * (SKY_R - 10)]} userData={{ editorOnly: true }}>
+          <sphereGeometry args={[SKY_R * 0.0075, 16, 8]} />
           <meshBasicMaterial color={color.clone().multiplyScalar(s.sunLux / 20)} toneMapped={false} fog={false} />
         </mesh>
       )}
@@ -103,71 +94,55 @@ function SkyAmbient({ s }: { s: SkyState }) {
   return <hemisphereLight args={[sky, ground, s.skyLux * factor]} />
 }
 
-function Ground({ s }: { s: SkyState }) {
-  const tex = useMemo(() => {
-    const t = concreteTexture().clone()
-    t.repeat.set(40, 40)
-    t.needsUpdate = true
-    return t
-  }, [])
-  const color = useMemo(() => {
-    const c = new THREE.Color(...s.ground)
-    // текстура бетону світла: компенсуємо, щоб альбедо відповідало типу поверхні
-    return c.convertLinearToSRGB().multiplyScalar(s.weather.wet ? 0.6 : 1)
-  }, [s])
+function Ground({ s, ground, env }: { s: SkyState; ground: GroundId; env: THREE.Texture }) {
+  const geom = useMemo(() => groundGeometry(ground), [ground])
+  useEffect(() => () => geom.dispose(), [geom])
+  const wet = !!s.weather.wet
+  const mat = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      map: groundTexture(ground),
+      // мокра поверхня темніша й дзеркальніша
+      color: new THREE.Color(wet ? 0.62 : 1, wet ? 0.62 : 1, wet ? 0.64 : 1),
+      roughness: wet ? (ground === 'grass' ? 0.6 : 0.14) : ground === 'snow' ? 0.8 : 0.95,
+      envMap: env,
+    })
+    return patchMaterial(m, { macro: ground === 'grass' ? 0.4 : ground === 'snow' ? 0.05 : ground === 'concrete' ? 0.1 : 0.22, specOnly: true })
+  }, [ground, wet, env])
+  useEffect(() => () => mat.dispose(), [mat])
   const select = useScene((st) => st.select)
-  return (
-    <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={(e) => (e.stopPropagation(), select({ type: 'studio' }))}>
-      <planeGeometry args={[110, 110]} />
-      <meshStandardMaterial map={tex} color={color} roughness={s.weather.wet ? 0.18 : 0.95} metalness={s.weather.wet ? 0.15 : 0} />
-    </mesh>
-  )
+  return <mesh geometry={geom} material={mat} receiveShadow onClick={(e) => (e.stopPropagation(), select({ type: 'studio' }))} />
 }
 
-/** Проста обстановка: дерева парку або будинки міста — дають тіні, фон і відбите світло. */
-function Scenery({ kind, snow }: { kind: string; snow: boolean }) {
-  const items = useMemo(() => {
-    let seed = 7
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-    const out: { x: number; z: number; s: number; h: number }[] = []
-    const n = kind === 'park' ? 26 : kind === 'city' ? 14 : 0
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.3
-      const r = (kind === 'park' ? 9 : 16) + rnd() * (kind === 'park' ? 16 : 14)
-      out.push({ x: Math.sin(a) * r, z: Math.cos(a) * r - 3, s: 0.7 + rnd() * 0.8, h: 8 + rnd() * 22 })
+/** Обстановка: парк, вулиця, поле чи пляж. Вікна й ліхтарі світять у справжніх кд/м² — помітні в сутінках. */
+function Scenery({ kind, ground, snow, s, env }: { kind: SceneryId; ground: GroundId; snow: boolean; s: SkyState; env: THREE.Texture }) {
+  const parts = useMemo<Part[]>(() => buildScenery(kind, ground, snow), [kind, ground, snow])
+  useEffect(
+    () => () =>
+      parts.forEach((p) => {
+        p.geom.dispose()
+        p.mat.dispose()
+      }),
+    [parts],
+  )
+  const dusk = s.skyLux < 2500
+  useEffect(() => {
+    for (const p of parts) {
+      const m = p.mat as THREE.MeshStandardMaterial
+      if (m.isMeshStandardMaterial && p.emissiveRole !== 'lamp') {
+        m.envMap = env
+        m.needsUpdate = true
+      }
+      if (p.emissiveRole === 'window') m.emissiveIntensity = 28
+      if (p.emissiveRole === 'lamp') (p.mat as THREE.MeshBasicMaterial).color.set('#fff0d4').multiplyScalar(dusk ? 2500 : 0.15)
     }
-    // не закривати камеру (вона з боку +z)
-    return out.filter((t) => !(t.z > 2 && Math.abs(t.x) < 6))
-  }, [kind])
-  if (kind === 'park')
-    return (
-      <group>
-        {items.map((t, i) => (
-          <group key={i} position={[t.x, 0, t.z]} scale={t.s}>
-            <mesh position={[0, 1.6, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.16, 0.24, 3.2, 8]} />
-              <meshStandardMaterial color="#4a3b2c" roughness={0.95} />
-            </mesh>
-            <mesh position={[0, 4.6, 0]} castShadow receiveShadow>
-              <icosahedronGeometry args={[2.1, 1]} />
-              <meshStandardMaterial color={snow ? '#dfe4e6' : '#3d5a2a'} roughness={0.95} flatShading />
-            </mesh>
-          </group>
-        ))}
-      </group>
-    )
-  if (kind === 'city')
-    return (
-      <group>
-        {items.map((t, i) => (
-          <mesh key={i} position={[t.x, t.h / 2, t.z]} rotation-y={Math.atan2(t.x, t.z)} castShadow receiveShadow>
-            <boxGeometry args={[7 * t.s, t.h, 6]} />
-            <meshStandardMaterial color={['#9a948b', '#7d7a76', '#b7a995', '#6b6f75'][i % 4]} roughness={0.9} />
-          </mesh>
-        ))}
-      </group>
-    )
-  return null
+  }, [parts, env, dusk])
+  return (
+    <group userData={{ scenery: true }}>
+      {parts.map((p, i) => (
+        <mesh key={i} geometry={p.geom} material={p.mat} castShadow={!!p.castShadow} receiveShadow={!!p.receiveShadow} frustumCulled={false} />
+      ))}
+    </group>
+  )
 }
 
 /** Дощ або сніг (лише у видошукачі). */
@@ -209,9 +184,9 @@ function Precip({ kind }: { kind: 'rain' | 'snow' }) {
 function Fog({ s }: { s: SkyState }) {
   const scene = useThree((t) => t.scene)
   useEffect(() => {
-    if (s.weather.fog <= 0) return
-    const c = new THREE.Color(...s.horizon).multiplyScalar(s.skyL * 0.9)
-    scene.fog = new THREE.FogExp2(c, s.weather.fog)
+    // легкий повітряний серпанок є завжди: далечінь тоне в кольорі горизонту, як на справжньому фото
+    const c = new THREE.Color(...s.horizon).multiplyScalar(s.skyL * 0.95)
+    scene.fog = new THREE.FogExp2(c, Math.max(s.weather.fog, 0.0035))
     return () => {
       scene.fog = null
     }
@@ -223,16 +198,21 @@ export function Outdoor() {
   const sunTime = useScene((st) => st.studio.sunTime)
   const sunAz = useScene((st) => st.studio.sunAz)
   const weather = useScene((st) => st.studio.weather)
-  const ground = useScene((st) => st.studio.ground)
+  const groundSel = useScene((st) => st.studio.ground)
   const scenery = useScene((st) => st.studio.scenery ?? 'park')
-  const s = useMemo(() => skyState({ sunTime, sunAz, weather, ground }), [sunTime, sunAz, weather, ground])
+  const s = useMemo(() => skyState({ sunTime, sunAz, weather, ground: groundSel }), [sunTime, sunAz, weather, groundSel])
+  const tex = useMemo(() => makeSkyTexture(s), [s])
+  useEffect(() => () => tex.dispose(), [tex])
+  const env = useSkyEnv(tex)
+  const snow = s.weather.id === 'snow'
+  const ground: GroundId = snow ? 'snow' : (groundSel ?? 'grass')
   return (
     <group>
-      <SkyDome s={s} />
+      <SkyDome s={s} tex={tex} />
       <Sun s={s} />
       <SkyAmbient s={s} />
-      <Ground s={s} />
-      <Scenery kind={scenery} snow={s.weather.id === 'snow'} />
+      <Ground s={s} ground={ground} env={env} />
+      <Scenery kind={scenery} ground={ground} snow={snow} s={s} env={env} />
       {s.weather.precip && <Precip kind={s.weather.precip} />}
       <Fog s={s} />
     </group>

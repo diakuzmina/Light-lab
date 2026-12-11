@@ -149,7 +149,7 @@ function CameraViewSync() {
     cam.fov = (fov * 180) / Math.PI
     cam.aspect = vpA
     cam.near = 0.05
-    cam.far = 80
+    cam.far = 700
     cam.updateProjectionMatrix()
   }, -1)
   return <PerspectiveCamera ref={ref} makeDefault={view === 'camera'} />
@@ -167,7 +167,7 @@ function Cameras() {
   const topZoom = Math.min(size.width / roomW, size.height / roomD) * 0.92
   return (
     <>
-      <PerspectiveCamera makeDefault={view === 'orbit'} position={[6.5, 3.6, 7.5]} fov={38} near={0.05} far={120} />
+      <PerspectiveCamera makeDefault={view === 'orbit'} position={[6.5, 3.6, 7.5]} fov={38} near={0.05} far={700} />
       <OrthographicCamera makeDefault={view === 'top'} position={[xc, 30, zc + 0.001]} zoom={topZoom} near={0.1} far={100} />
       <CameraViewSync />
       {view === 'orbit' && <OrbitControls key="orbit" makeDefault target={[0, 1.1, 0]} maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={30} enableDamping dampingFactor={0.12} />}
