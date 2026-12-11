@@ -73,7 +73,7 @@ export interface Studio {
   set?: SetId
 }
 
-export type SetId = 'lab' | 'skylight' | 'hoop' | 'rain' | 'parlor' | 'overgrown' | 'classic' | 'tulle'
+export type SetId = 'lab' | 'skylight' | 'hoop' | 'rain' | 'parlor' | 'overgrown' | 'classic' | 'tulle' | 'gothic' | 'gothic-hall' | 'cemetery'
 
 export type BackWallId = 'paint' | 'metal' | 'mesh' | 'brick' | 'curtain'
 
@@ -678,7 +678,7 @@ export const useScene = create<SceneState>()(
             set((s) => {
               const room = ROOMS.find((r) => r.id === id)
               if (!room) return {}
-              const studio: Studio = room.outdoor ? { ...s.studio, ...room.studio, roomId: id } : { ...defaultStudio(), haze: s.studio.haze, ...room.studio, outdoor: false, roomId: id }
+              const studio: Studio = room.outdoor ? { ...s.studio, set: undefined, ...room.studio, roomId: id } : { ...defaultStudio(), haze: s.studio.haze, ...room.studio, outdoor: false, roomId: id }
               if (room.outdoor) return { studio }
               const zc = roomCenterZ(studio)
               const m = 0.35

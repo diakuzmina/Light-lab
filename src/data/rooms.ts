@@ -172,6 +172,19 @@ export const ROOMS: RoomPreset[] = [
     meta: '6 × 6 × 4 м · драпірування зі стелі, тюль по підлозі, вікно',
     studio: { cyc: false, floor: 'wood', roomWidth: 6, roomDepth: 6, roomHeight: 4, wallColor: '#ebe2d4', ceilingColor: '#ebe2d4', ambientLux: 50, daylight: 3500, daylightK: 5200, set: 'tulle', windows: [win('left', -0.6, 1.2, 2.4, 0.9)] },
   },
+  {
+    id: 'gothic',
+    name: 'Готична сцена з підвісним ліжком',
+    meta: '9 × 8 × 4.5 м · коване ліжко на ланцюгах, гілки, свічки, чорна плівка, тюль',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 9, roomDepth: 8, roomHeight: 4.5, wallColor: '#0b0b0c', ceilingColor: '#080808', ambientLux: 1, haze: 0.15, set: 'gothic', windows: [] },
+    lights: [{ fixtureId: 'cob150', position: [-2.6, 2.6, 1.6], target: [0.5, 1.0, -0.6], patch: { modifierId: 'refl-std', power: 18, cct: 3000 } }],
+  },
+  {
+    id: 'gothic-hall',
+    name: 'Готична зала зі стрілчастими вікнами',
+    meta: '12 × 10 × 8 м · пучкові колони, стрілчасті арки, канделябри',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 12, roomDepth: 10, roomHeight: 8, wallColor: '#5a564e', ceilingColor: '#3a3833', ambientLux: 20, daylight: 4000, daylightK: 7500, haze: 0.08, set: 'gothic-hall', windows: [win('back', 0, 2.4, 3.6, 1.4), win('left', -1.4, 1.4, 3.0, 1.6), win('left', 1.6, 1.4, 3.0, 1.6)] },
+  },
   // ── Надворі
   { id: 'out-golden', outdoor: true, name: 'Парк у золоту годину', meta: '19:40 · низьке тепле сонце збоку-ззаду', studio: { outdoor: true, sunTime: 19.7, sunAz: 135, weather: 'clear', ground: 'grass', scenery: 'park', haze: 0.04 } },
   { id: 'out-golden-clouds', outdoor: true, name: 'Золота година, хмари', meta: '20:15 · сонце між хмар, теплі відсвіти', studio: { outdoor: true, sunTime: 20.25, sunAz: 150, weather: 'partly', ground: 'grass', scenery: 'open', haze: 0.03 } },
@@ -185,5 +198,6 @@ export const ROOMS: RoomPreset[] = [
   { id: 'out-fog', outdoor: true, name: 'Туман у парку', meta: 'Ранок, фон тоне в молоці', studio: { outdoor: true, sunTime: 7, sunAz: 160, weather: 'fog', ground: 'grass', scenery: 'park', haze: 0.1 } },
   { id: 'out-rain', outdoor: true, name: 'Дощ у місті', meta: 'Мокрий асфальт, відблиски', studio: { outdoor: true, sunTime: 17, sunAz: 40, weather: 'rain', ground: 'asphalt', scenery: 'city', haze: 0.05 } },
   { id: 'out-snow', outdoor: true, name: 'Зима, сніг', meta: 'Сніг підсвічує знизу', studio: { outdoor: true, sunTime: 12, sunAz: 40, weather: 'snow', ground: 'snow', scenery: 'park', haze: 0.03 } },
+  { id: 'out-cemetery', outdoor: true, name: 'Старе кладовище в парку', meta: 'Хмарно · кам\'яні хрести, надгробки, папороть, склеп', studio: { outdoor: true, sunTime: 15, sunAz: 60, weather: 'overcast', ground: 'grass', scenery: 'park', haze: 0.03, set: 'cemetery' } },
   { id: 'out-beach', outdoor: true, name: 'Пляж, контрове сонце', meta: '18:30 · сонце за моделлю, пісок відбиває', studio: { outdoor: true, sunTime: 18.5, sunAz: 175, weather: 'haze', ground: 'sand', scenery: 'open', haze: 0.03 } },
 ]

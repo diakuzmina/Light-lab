@@ -526,13 +526,13 @@ function PlasterWalls({ st, zb, hex }: { st: Studio; zb: number; hex: string }) 
   useDispose(useMemo(() => [mat, side, mat.map!, side.map!], [mat, side]))
   return (
     <group>
-      <mesh position={[0, H / 2, zb + 0.01]} material={mat} receiveShadow userData={{ room: true }}>
+      <mesh position={[0, H / 2, zb + 0.004]} material={mat} receiveShadow userData={{ room: true }}>
         <planeGeometry args={[W, H]} />
       </mesh>
-      <mesh position={[-W / 2 + 0.01, H / 2, zc]} rotation-y={Math.PI / 2} material={side} receiveShadow userData={{ room: true }}>
+      <mesh position={[-W / 2 + 0.004, H / 2, zc]} rotation-y={Math.PI / 2} material={side} receiveShadow userData={{ room: true }}>
         <planeGeometry args={[D, H]} />
       </mesh>
-      <mesh position={[W / 2 - 0.01, H / 2, zc]} rotation-y={-Math.PI / 2} material={side} receiveShadow userData={{ room: true }}>
+      <mesh position={[W / 2 - 0.004, H / 2, zc]} rotation-y={-Math.PI / 2} material={side} receiveShadow userData={{ room: true }}>
         <planeGeometry args={[D, H]} />
       </mesh>
     </group>
@@ -1034,9 +1034,475 @@ function Tulle({ st, zb }: { st: Studio; zb: number }) {
 
 // ─────────────────────────
 
+// ───────────────────────── спільне для готики й кладовища
+
+/** Гілки: рекурсивні вигнуті трубки. Повертає геометрію і кінчики (для свічок). */
+function branches(roots: { p: THREE.Vector3; d: THREE.Vector3; len: number; r: number }[], seed: number, depth = 3) {
+  const rnd = rng(seed)
+  const geos: THREE.BufferGeometry[] = []
+  const tips: THREE.Vector3[] = []
+  const grow = (p: THREE.Vector3, d: THREE.Vector3, len: number, r: number, lvl: number) => {
+    const bend = V((rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.9).multiplyScalar(len)
+    const mid = p.clone().addScaledVector(d, len * 0.5).add(bend.clone().multiplyScalar(0.5))
+    const end = p.clone().addScaledVector(d, len).add(bend)
+    end.y = Math.max(0.02, end.y)
+    const c = new THREE.CatmullRomCurve3([p, mid, end])
+    const tube = new THREE.TubeGeometry(c, 8, r, 6)
+    // звуження до кінця
+    const pos = tube.attributes.position as THREE.BufferAttribute
+    const pt = new THREE.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      const seg = Math.floor(i / 7) / 8
+      c.getPoint(seg, pt)
+      const v = V(pos.getX(i), pos.getY(i), pos.getZ(i)).sub(pt).multiplyScalar(1 - seg * 0.45)
+      pos.setXYZ(i, pt.x + v.x, pt.y + v.y, pt.z + v.z)
+    }
+    geos.push(tube)
+    if (lvl >= depth) {
+      tips.push(end)
+      return
+    }
+    const nd = end.clone().sub(mid).normalize()
+    const kids = 1 + (rnd() < 0.6 ? 1 : 0)
+    for (let k = 0; k < kids; k++) {
+      const q = new THREE.Quaternion().setFromAxisAngle(V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 0.6 + rnd() * 0.8)
+      grow(end, nd.clone().applyQuaternion(q).normalize(), len * (0.6 + rnd() * 0.25), r * 0.62, lvl + 1)
+    }
+  }
+  for (const o of roots) grow(o.p, o.d.clone().normalize(), o.len, o.r, 0)
+  return { geo: mergeGeos(geos), tips }
+}
+
+const FLAME = new THREE.Color('#ffb25c').multiplyScalar(4500)
+
+/** Свічки: стовпчики різної висоти з полум'ям. */
+function Candles({ spots }: { spots: { p: THREE.Vector3; h: number }[] }) {
+  const data = useMemo(() => {
+    const body = spots.map((c) => m4(c.p.clone().add(V(0, c.h / 2, 0)), undefined, V(1, c.h, 1)))
+    const flame = spots.map((c) => m4(c.p.clone().add(V(0, c.h + 0.022, 0)), undefined, V(0.6, 1.6, 0.6)))
+    return { body, flame }
+  }, [spots])
+  const geos = useMemo(() => ({ body: new THREE.CylinderGeometry(0.018, 0.02, 1, 10), flame: new THREE.SphereGeometry(0.011, 8, 6) }), [])
+  const mats = useMemo(() => ({ body: new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 0.6, emissive: '#3a2410', emissiveIntensity: 1 }), flame: new THREE.MeshBasicMaterial({ color: FLAME, toneMapped: false }) }), [])
+  useDispose(useMemo(() => [geos.body, geos.flame, mats.body, mats.flame], [geos, mats]))
+  return (
+    <>
+      <Instances geo={geos.body} mat={mats.body} items={data.body} castShadow />
+      <Instances geo={geos.flame} mat={mats.flame} items={data.flame} />
+    </>
+  )
+}
+
+/** Стрілчаста арка (рівностороння): контур від лівої п'яти до правої. */
+function pointedShape(r: number) {
+  const s = new THREE.Shape()
+  s.moveTo(-r, 0)
+  s.absarc(r, 0, 2 * r, Math.PI, (2 * Math.PI) / 3, true)
+  s.absarc(-r, 0, 2 * r, Math.PI / 3, 0, true)
+  s.lineTo(-r, 0)
+  return s
+}
+
+/** Стрілчаста фрамуга над вікном з ажурними імпостами. */
+function PointedTop({ st, w }: { st: Studio; w: StudioWindow }) {
+  const o = openingPlace(st, w)
+  const R = w.width / 2
+  const glass = useMemo(() => skyColor(st), [st])
+  const geo = useMemo(() => new THREE.ShapeGeometry(pointedShape(R), 24), [R])
+  const frame = useMemo(() => {
+    const pts = pointedShape(R).getPoints(40).map((p) => V(p.x, p.y, 0))
+    const parts: THREE.BufferGeometry[] = [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 80, 0.035, 6, true)]
+    // ажур: коло і вертикальний імпост
+    const ring = new THREE.TorusGeometry(R * 0.42, 0.025, 6, 32)
+    ring.translate(0, R * 0.8, 0)
+    parts.push(ring)
+    const bar = new THREE.BoxGeometry(0.04, R * 1.7, 0.04)
+    bar.translate(0, R * 0.85, 0)
+    parts.push(bar)
+    return mergeGeos(parts)
+  }, [R])
+  useDispose(useMemo(() => [geo, frame], [geo, frame]))
+  return (
+    <group position={[o.c[0] + o.inward[0] * 0.012, w.sill + w.height, o.c[1] + o.inward[1] * 0.012]} rotation-y={Math.atan2(o.inward[0], o.inward[1])}>
+      <mesh geometry={geo}>
+        <meshBasicMaterial color={glass} toneMapped={false} />
+      </mesh>
+      <mesh geometry={frame} position-z={0.015}>
+        <meshStandardMaterial color="#2a2826" roughness={0.8} />
+      </mesh>
+    </group>
+  )
+}
+
+// ───────────────────────── 9. готична сцена з підвісним ліжком
+
+function Gothic({ st, zb }: { st: Studio; zb: number }) {
+  const W = st.roomWidth
+  const H = st.roomHeight
+  const bx = 0.6
+  const by = 0.8
+  const bz = zb + 1.8
+  const data = useMemo(() => {
+    const rnd = rng(66)
+    // чорна глянцева плівка на стінах
+    const film: THREE.BufferGeometry[] = []
+    for (let x = -W / 2 + 0.6; x < W / 2; x += 1.1) film.push(hangingCloth({ x, z: zb + 0.12, top: H, width: 1.25, run: 0.3, yaw: 0, folds: 2.5, amp: 0.12, seed: Math.round(x * 31) + 100 }))
+    for (const sx of [-1, 1])
+      for (let z = zb + 0.8; z < zb + st.roomDepth - 1; z += 1.2) film.push(hangingCloth({ x: sx * (W / 2 - 0.12), z, top: H, width: 1.3, run: 0.25, yaw: -sx * (Math.PI / 2), folds: 2.5, amp: 0.1, seed: Math.round(z * 17) + sx * 5 }))
+    // тюль клаптями зі стелі
+    const tulle: THREE.BufferGeometry[] = []
+    for (const [x, z, run] of [
+      [-2.6, zb + 2.0, 0.6],
+      [-1.6, zb + 3.4, 0.4],
+      [2.4, zb + 1.6, 0.8],
+      [2.9, zb + 3.2, 0.5],
+      [-0.4, zb + 1.0, 0.3],
+    ] as const)
+      tulle.push(hangingCloth({ x, z, top: H, width: 0.9 + rnd() * 0.4, run, yaw: (rnd() - 0.5) * 1.2, folds: 3, amp: 0.09, seed: Math.round(x * 13 + z), spread: 0.4 }))
+    tulle.push(swag([-3, H - 0.05, zb + 1.2], [1.2, H - 0.05, zb + 0.9], 1.1, 0.4, 3, 0.08, 9))
+    // гілки навколо ліжка і по підлозі
+    const roots = [] as { p: THREE.Vector3; d: THREE.Vector3; len: number; r: number }[]
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2
+      if (Math.sin(a) > 0.5) continue // спереду — прохід до ліжка
+      roots.push({ p: V(bx + Math.cos(a) * 1.25, 0, bz + Math.sin(a) * 0.8), d: V(Math.cos(a) * 0.9, 0.6 + rnd() * 0.5, Math.sin(a) * 0.6), len: 0.6 + rnd() * 0.5, r: 0.07 })
+    }
+    for (let i = 0; i < 5; i++) roots.push({ p: V(bx - 1.8 + rnd() * 3.6, 0.03, bz + 0.9 + rnd() * 0.8), d: V(rnd() - 0.5, 0.12, rnd() * 0.6), len: 0.7 + rnd() * 0.5, r: 0.045 })
+    // «дерево»-канделябр ліворуч
+    roots.push({ p: V(bx - 2.0, 0, bz - 0.2), d: V(0.1, 1, 0.05), len: 1.2, r: 0.07 })
+    const br = branches(roots, 7, 3)
+    // свічки: на кінчиках гілок, купками на підлозі
+    const spots: { p: THREE.Vector3; h: number }[] = []
+    br.tips.forEach((t, i) => {
+      if (i % 2 === 0 && t.y > 0.3) spots.push({ p: t.clone(), h: 0.06 + rnd() * 0.08 })
+    })
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * Math.PI * 2
+      const r = 1.2 + rnd() * 1.6
+      spots.push({ p: V(bx + Math.cos(a) * r * 1.3, 0, bz + 0.4 + Math.abs(Math.sin(a)) * r * 0.9), h: 0.06 + rnd() * 0.22 })
+    }
+    return { film: mergeGeos(film), tulle: mergeGeos(tulle), branch: br.geo, spots }
+  }, [W, H, zb, st.roomDepth, bz])
+  const bed = useMemo(() => {
+    // кована спинка: вертикальні прути, верхня дуга, завитки
+    const parts: THREE.BufferGeometry[] = []
+    const rod = (a: THREE.Vector3, b: THREE.Vector3, r = 0.012) => {
+      const d = b.clone().sub(a)
+      const g = new THREE.CylinderGeometry(r, r, d.length(), 6)
+      g.applyQuaternion(qAlong(d))
+      g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+      parts.push(g)
+    }
+    const L = 1.95
+    const Wd = 0.95
+    for (const sx of [-1, 1]) {
+      const x = (sx * L) / 2
+      const hgt = sx < 0 ? 1.0 : 0.7
+      for (const sz of [-1, 1]) rod(V(x, -0.35, (sz * Wd) / 2), V(x, hgt, (sz * Wd) / 2), 0.02)
+      for (let k = 1; k < 8; k++) {
+        const z = -Wd / 2 + (k / 8) * Wd
+        rod(V(x, 0.05, z), V(x, hgt * (0.75 + 0.2 * Math.sin((k / 8) * Math.PI)), z), 0.008)
+      }
+      const arc = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => V(x, hgt * (0.8 + 0.2 * Math.sin((i / 8) * Math.PI)), -Wd / 2 + (i / 8) * Wd)))
+      parts.push(new THREE.TubeGeometry(arc, 24, 0.014, 6))
+      for (const z of [-0.25, 0, 0.25]) {
+        const t = new THREE.TorusGeometry(0.08, 0.007, 5, 20)
+        t.rotateY(Math.PI / 2)
+        t.translate(x, hgt * 0.55, z)
+        parts.push(t)
+      }
+      rod(V(x, 0.05, -Wd / 2), V(x, 0.05, Wd / 2))
+    }
+    for (const sz of [-1, 1]) rod(V(-L / 2, 0.05, (sz * Wd) / 2), V(L / 2, 0.05, (sz * Wd) / 2), 0.016)
+    return mergeGeos(parts)
+  }, [])
+  const links = useMemo(() => {
+    const items: THREE.Matrix4[] = []
+    for (const [dx, dz] of [
+      [-0.95, -0.47],
+      [-0.95, 0.47],
+      [0.95, -0.47],
+      [0.95, 0.47],
+    ]) {
+      const p = V(bx + dx, by + 0.1, bz + dz)
+      const q = V(bx + dx * 1.1, H, bz + dz * 1.2)
+      const d = q.clone().sub(p)
+      const n = Math.round(d.length() / 0.05)
+      for (let i = 0; i < n; i++) items.push(m4(p.clone().addScaledVector(d, (i + 0.5) / n), qAlong(d).multiply(qEuler(0, (i % 2) * (Math.PI / 2), 0))))
+    }
+    return items
+  }, [H, bz])
+  const link = useMemo(() => {
+    const g = new THREE.TorusGeometry(0.02, 0.006, 6, 12)
+    g.scale(1, 1.6, 1)
+    g.rotateY(Math.PI / 2)
+    return g
+  }, [])
+  const mats = useMemo(
+    () => ({
+      film: new THREE.MeshPhysicalMaterial({ color: '#08080a', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }),
+      tulle: sheerMat('#cfcfcf', 0.3),
+      branch: new THREE.MeshStandardMaterial({ color: '#141210', roughness: 0.85 }),
+      iron: new THREE.MeshStandardMaterial({ color: '#2b2a28', roughness: 0.5, metalness: 0.7 }),
+      chain: new THREE.MeshStandardMaterial({ color: '#b9bcc0', roughness: 0.3, metalness: 1 }),
+      bedding: new THREE.MeshStandardMaterial({ color: '#0d0d0e', roughness: 0.8 }),
+      mirror: new THREE.MeshStandardMaterial({ color: '#c8cacc', roughness: 0.04, metalness: 1 }),
+      rim: new THREE.MeshStandardMaterial({ color: '#8a857c', roughness: 0.5, metalness: 0.4 }),
+    }),
+    [],
+  )
+  useDispose(useMemo(() => [data.film, data.tulle, data.branch, bed, link, ...Object.values(mats)], [data, bed, link, mats]))
+  return (
+    <group>
+      <mesh geometry={data.film} material={mats.film} receiveShadow />
+      <mesh geometry={data.tulle} material={mats.tulle} />
+      <mesh geometry={data.branch} material={mats.branch} castShadow receiveShadow />
+      {/* підвісне ліжко */}
+      <group position={[bx, by, bz]} rotation-z={0.05}>
+        <mesh geometry={bed} material={mats.iron} castShadow />
+        <mesh position-y={0.12} material={mats.bedding} castShadow receiveShadow>
+          <boxGeometry args={[1.9, 0.14, 0.92]} />
+        </mesh>
+        <mesh position={[-0.7, 0.24, 0]} scale={[0.22, 0.08, 0.38]} material={mats.bedding} castShadow>
+          <sphereGeometry args={[1, 16, 10]} />
+        </mesh>
+      </group>
+      <Instances geo={link} mat={mats.chain} items={links} />
+      {/* овальне дзеркало на підлозі */}
+      <group position={[bx - 0.4, 0.012, bz + 1.7]} rotation-x={-Math.PI / 2} scale={[1, 0.62, 1]}>
+        <mesh material={mats.mirror}>
+          <circleGeometry args={[0.42, 40]} />
+        </mesh>
+        <mesh material={mats.rim}>
+          <torusGeometry args={[0.44, 0.035, 8, 48]} />
+        </mesh>
+      </group>
+      <Candles spots={data.spots} />
+      <pointLight position={[bx, 0.35, bz + 1.6]} color="#ffae5a" intensity={14} decay={2} />
+      <pointLight position={[bx - 1.9, 1.4, bz]} color="#ffae5a" intensity={8} decay={2} />
+    </group>
+  )
+}
+
+// ───────────────────────── 10. кам'яна готична зала
+
+function GothicHall({ st, zb }: { st: Studio; zb: number }) {
+  const W = st.roomWidth
+  const H = st.roomHeight
+  const geo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = []
+    const colX = W / 2 - 1.6
+    const zs = [zb + 1.6, zb + 4.2, zb + 6.8]
+    for (const sx of [-1, 1])
+      for (const z of zs) {
+        // пучкова колона: центральний стовп + 4 тонші, база й капітель
+        const c = new THREE.CylinderGeometry(0.28, 0.3, H - 2.2, 16)
+        c.translate(sx * colX, (H - 2.2) / 2, z)
+        parts.push(c)
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + Math.PI / 4
+          const t = new THREE.CylinderGeometry(0.09, 0.09, H - 2.2, 8)
+          t.translate(sx * colX + Math.cos(a) * 0.3, (H - 2.2) / 2, z + Math.sin(a) * 0.3)
+          parts.push(t)
+        }
+        const base = new THREE.BoxGeometry(0.95, 0.35, 0.95)
+        base.translate(sx * colX, 0.175, z)
+        parts.push(base)
+        const cap = new THREE.CylinderGeometry(0.5, 0.36, 0.3, 16)
+        cap.translate(sx * colX, H - 2.2 + 0.15, z)
+        parts.push(cap)
+      }
+    // стрілчасті арки між колонами (вздовж зали) і через залу
+    const archBand = (r: number, y: number, x: number, z: number, along: 'x' | 'z', maxH = 99) => {
+      const outer = new THREE.Shape(pointedShape(r + 0.05).getPoints(40))
+      outer.holes.push(new THREE.Path(pointedShape(r - 0.25).getPoints(40).map((p) => new THREE.Vector2(p.x, p.y + 0.001))))
+      const g = new THREE.ExtrudeGeometry(outer, { depth: 0.5, bevelEnabled: false, curveSegments: 24 })
+      g.translate(0, 0, -0.25)
+      // нижчий за рівносторонній — щоб вершина не вийшла за стелю
+      const k = Math.min(1, maxH / (r * Math.sqrt(3)))
+      g.scale(1, k, 1)
+      if (along === 'z') g.rotateY(Math.PI / 2)
+      g.translate(x, y, z)
+      parts.push(g)
+    }
+    for (const sx of [-1, 1]) for (let i = 0; i < zs.length - 1; i++) archBand((zs[i + 1] - zs[i]) / 2 - 0.2, H - 1.9, sx * colX, (zs[i] + zs[i + 1]) / 2, 'z', 1.75)
+    for (const z of zs) archBand(colX - 0.2, H - 1.9, 0, z, 'x', 1.75)
+    return mergeGeos(parts)
+  }, [W, H, zb])
+  const stone = useMemo(() => {
+    const t = concreteTexture().clone()
+    t.repeat.set(2, 3)
+    t.needsUpdate = true
+    return new THREE.MeshStandardMaterial({ color: '#8c867c', map: t, roughness: 0.92 })
+  }, [])
+  useDispose(useMemo(() => [geo, stone, stone.map!], [geo, stone]))
+  // ковані канделябри з п'ятьма свічками
+  const stands = useMemo(() => {
+    const out: { x: number; z: number }[] = [
+      { x: -2.2, z: zb + 3.2 },
+      { x: 2.2, z: zb + 3.2 },
+      { x: -1.4, z: zb + 5.6 },
+      { x: 1.4, z: zb + 5.6 },
+    ]
+    const spots: { p: THREE.Vector3; h: number }[] = []
+    for (const s of out) for (let k = 0; k < 5; k++) spots.push({ p: V(s.x + (k - 2) * 0.12, 1.75 - Math.abs(k - 2) * 0.06, s.z), h: 0.18 })
+    const rnd = rng(4)
+    for (let i = 0; i < 40; i++) spots.push({ p: V((rnd() - 0.5) * 5, 0, zb + 0.6 + rnd() * 1.4), h: 0.08 + rnd() * 0.3 })
+    return { out, spots }
+  }, [zb])
+  return (
+    <group>
+      <PlasterWalls st={st} zb={zb} hex="#6e695f" />
+      <mesh geometry={geo} material={stone} castShadow receiveShadow />
+      {(st.windows ?? []).map((w, i) => (w.kind === 'door' ? null : <PointedTop key={i} st={st} w={w} />))}
+      {stands.out.map((s, i) => (
+        <group key={i} position={[s.x, 0, s.z]}>
+          <mesh position-y={0.85} material={darkMetal} castShadow>
+            <cylinderGeometry args={[0.02, 0.03, 1.7, 8]} />
+          </mesh>
+          <mesh position-y={0.03} material={darkMetal}>
+            <cylinderGeometry args={[0.18, 0.22, 0.06, 12]} />
+          </mesh>
+          <mesh position-y={1.72} rotation-z={Math.PI / 2} material={darkMetal}>
+            <cylinderGeometry args={[0.012, 0.012, 0.52, 6]} />
+          </mesh>
+        </group>
+      ))}
+      <Candles spots={stands.spots} />
+      <pointLight position={[0, 1.9, zb + 4.4]} color="#ffae5a" intensity={20} decay={2} />
+    </group>
+  )
+}
+
+// ───────────────────────── 11. старе кладовище (надворі)
+
+function Cemetery() {
+  const data = useMemo(() => {
+    const rnd = rng(13)
+    const stone: THREE.BufferGeometry[] = []
+    const dark: THREE.BufferGeometry[] = []
+    const box = (arr: THREE.BufferGeometry[], w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
+      const g = new THREE.BoxGeometry(w, h, d)
+      g.rotateY(ry)
+      g.translate(x, y, z)
+      arr.push(g)
+    }
+    // хрести на постаментах
+    const cross = (x: number, z: number, s: number, ry: number) => {
+      box(stone, 0.9 * s, 0.7 * s, 0.6 * s, x, 0.35 * s, z, ry)
+      box(stone, 0.6 * s, 0.25 * s, 0.42 * s, x, 0.82 * s, z, ry)
+      box(stone, 0.2 * s, 1.9 * s, 0.2 * s, x, 0.95 * s + 0.95 * s, z, ry)
+      box(stone, 0.95 * s, 0.18 * s, 0.2 * s, x, 2.35 * s, z, ry)
+    }
+    cross(-3.2, -4.2, 1.1, 0.05)
+    cross(-1.0, -5.6, 1.25, -0.04)
+    cross(2.6, -4.6, 1.15, 0.08)
+    cross(-5.2, -3.0, 0.9, 0.12)
+    cross(0.9, -7.5, 1.0, 0)
+    // низькі кам'яні огорожі родинних ділянок
+    box(stone, 3.2, 0.55, 0.3, -2.4, 0.275, -3.4)
+    box(stone, 2.8, 0.55, 0.3, 2.9, 0.275, -3.8)
+    box(stone, 0.3, 0.55, 1.6, 4.3, 0.275, -4.6)
+    // плита, на якій можна сидіти
+    box(stone, 1.05, 0.42, 2.1, 0.9, 0.21, -1.4, 0.04)
+    box(stone, 0.5, 0.02, 0.16, 0.85, 0.43, -1.5, 0.04)
+    box(stone, 0.16, 0.02, 0.8, 0.85, 0.43, -1.5, 0.04)
+    // темні гранітні надгробки з заокругленим верхом
+    const slab = (x: number, z: number, w: number, h: number, ry: number, tilt: number) => {
+      const sh = new THREE.Shape()
+      sh.moveTo(-w / 2, 0)
+      sh.lineTo(-w / 2, h - w / 2)
+      sh.absarc(0, h - w / 2, w / 2, Math.PI, 0, true)
+      sh.lineTo(w / 2, 0)
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 16 })
+      g.translate(0, 0, -0.07)
+      g.rotateX(tilt)
+      g.rotateY(ry)
+      g.translate(x, 0, z)
+      dark.push(g)
+    }
+    slab(2.1, -1.9, 0.75, 1.05, -0.3, -0.04)
+    slab(-2.3, -2.0, 0.6, 0.9, 0.25, 0.05)
+    slab(3.4, -2.6, 0.55, 0.8, -0.2, 0.08)
+    slab(-4.0, -1.6, 0.7, 1.1, 0.4, -0.06)
+    box(dark, 0.9, 0.08, 1.4, 3.0, 0.04, -1.2, -0.2)
+    // склеп на задньому плані
+    box(stone, 3.0, 2.6, 2.4, 4.6, 1.3, -9.5, -0.2)
+    box(stone, 3.3, 0.25, 2.7, 4.6, 2.72, -9.5, -0.2)
+    box(dark, 0.9, 1.8, 0.05, 4.4, 0.9, -8.28, -0.2)
+    // папороть і плющ
+    const leaf: THREE.Matrix4[] = []
+    const leafC: THREE.Color[] = []
+    const fern = (x: number, z: number, s: number) => {
+      const fr = 7 + Math.floor(rnd() * 4)
+      for (let f = 0; f < fr; f++) {
+        const a = (f / fr) * Math.PI * 2 + rnd() * 0.4
+        const len = (0.6 + rnd() * 0.4) * s
+        const lift = 0.7 + rnd() * 0.4
+        for (let k = 1; k < 16; k++) {
+          const t = k / 16
+          const r = t * len
+          const p = V(x + Math.cos(a) * r, Math.sin(t * Math.PI * 0.8) * lift * len * 0.7 + 0.02, z + Math.sin(a) * r)
+          const size = (1 - t * 0.8) * s
+          for (const side of [-1, 1]) {
+            const sa = a + side * 1.3
+            leaf.push(m4(p.clone().add(V(Math.cos(sa) * 0.05 * size, 0, Math.sin(sa) * 0.05 * size)), qEuler(-1.2 + t, -sa + Math.PI / 2, 0), V(size, size, size)))
+            leafC.push(new THREE.Color(GREEN[Math.floor(rnd() * GREEN.length)]).multiplyScalar(0.9 + rnd() * 0.4))
+          }
+        }
+      }
+    }
+    for (const [x, z, s] of [
+      [-1.6, -1.8, 1.2],
+      [-2.9, -1.0, 1.0],
+      [-0.6, -3.0, 0.9],
+      [1.8, -3.0, 1.1],
+      [3.8, -3.6, 1.0],
+      [-4.4, -2.6, 1.2],
+      [-3.6, -4.9, 1.1],
+      [0.2, -4.4, 1.0],
+      [3.3, -5.4, 1.2],
+      [-1.8, -6.2, 1.0],
+    ] as const)
+      fern(x, z, s)
+    for (let i = 0; i < 2400; i++) {
+      const x = (rnd() - 0.5) * 11
+      const z = -0.6 - rnd() * 8
+      if (Math.abs(x - 0.9) < 0.6 && Math.abs(z + 1.4) < 1.1) continue
+      leaf.push(m4(V(x, 0.02 + rnd() * 0.08, z), qEuler(-Math.PI / 2 + (rnd() - 0.5) * 0.8, rnd() * 6, 0), V(0.9, 0.9, 0.9)))
+      leafC.push(new THREE.Color(GREEN[Math.floor(rnd() * GREEN.length)]).multiplyScalar(0.5 + rnd() * 0.4))
+    }
+    return { stone: mergeGeos(stone), dark: mergeGeos(dark), leaf, leafC }
+  }, [])
+  const geos = useMemo(() => {
+    const l = new THREE.CircleGeometry(0.035, 6)
+    l.scale(0.55, 1.4, 1)
+    return { leaf: l }
+  }, [])
+  const mats = useMemo(() => {
+    const t = concreteTexture().clone()
+    t.repeat.set(1.5, 1.5)
+    t.needsUpdate = true
+    return {
+      stone: new THREE.MeshStandardMaterial({ color: '#9a978f', map: t, roughness: 0.95 }),
+      dark: new THREE.MeshStandardMaterial({ color: '#1c1d1f', roughness: 0.35, metalness: 0.1 }),
+      leaf: new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }),
+    }
+  }, [])
+  useDispose(useMemo(() => [data.stone, data.dark, geos.leaf, mats.stone, mats.dark, mats.leaf, mats.stone.map!], [data, geos, mats]))
+  return (
+    <group>
+      <mesh geometry={data.stone} material={mats.stone} castShadow receiveShadow />
+      <mesh geometry={data.dark} material={mats.dark} castShadow receiveShadow />
+      <Instances geo={geos.leaf} mat={mats.leaf} items={data.leaf} colors={data.leafC} castShadow />
+    </group>
+  )
+}
+
 export function LocationSet() {
   const st = useScene((s) => s.studio)
-  if (!st.set || st.outdoor || st.cyc !== false || (st.plan?.length ?? 0) >= 3) return null
+  if (st.outdoor) return st.set === 'cemetery' ? <Cemetery /> : null
+  if (!st.set || st.cyc !== false || (st.plan?.length ?? 0) >= 3) return null
   const zb = roomCenterZ(st) - st.roomDepth / 2
   switch (st.set) {
     case 'lab':
@@ -1055,5 +1521,11 @@ export function LocationSet() {
       return <Classic st={st} zb={zb} />
     case 'tulle':
       return <Tulle st={st} zb={zb} />
+    case 'gothic':
+      return <Gothic st={st} zb={zb} />
+    case 'gothic-hall':
+      return <GothicHall st={st} zb={zb} />
+    default:
+      return null
   }
 }

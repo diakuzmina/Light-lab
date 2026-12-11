@@ -1357,4 +1357,10 @@ Sci-fi лабораторія з капсулою | Sci-fi lab with a capsule
 Латекс | Latex
 Латекс з подіумом | Latex with riser
 Бордо | Burgundy
+Готична сцена з підвісним ліжком | Gothic set with a hanging bed
+9 × 8 × 4.5 м · коване ліжко на ланцюгах, гілки, свічки, чорна плівка, тюль | 9 × 8 × 4.5 m · wrought-iron bed on chains, branches, candles, black film, tulle
+Готична зала зі стрілчастими вікнами | Gothic hall with pointed windows
+12 × 10 × 8 м · пучкові колони, стрілчасті арки, канделябри | 12 × 10 × 8 m · clustered columns, pointed arches, candelabras
+Старе кладовище в парку | Old cemetery in a park
+Хмарно · кам'яні хрести, надгробки, папороть, склеп | Overcast · stone crosses, headstones, ferns, a crypt
 `
