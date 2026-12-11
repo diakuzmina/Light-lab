@@ -125,6 +125,8 @@ export interface DiagramOptions {
   /** заголовок і підпис бренду всередині схеми */
   title?: boolean
   legend?: boolean
+  /** мініатюра (пресети): короткі підписи, без назв панелей і реквізиту */
+  compact?: boolean
 }
 
 /** Малює схему у прямокутнику (x, y, w, h) контексту. */
@@ -150,17 +152,18 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   const outdoor = !!studio.outdoor
   const cycOn = studio.cyc !== false && !outdoor
   const hw = studio.cycWidth / 2
-  for (const w of outdoor ? [] : (studio.windows ?? [])) pts.push(windowXZ(studio, w, 0), windowXZ(studio, w, 1))
-  if (cycOn) pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
+  const tight = !!opts.compact // мініатюра: лише сама схема, без усієї кімнати
+  for (const w of outdoor || tight ? [] : (studio.windows ?? [])) pts.push(windowXZ(studio, w, 0), windowXZ(studio, w, 1))
+  if (cycOn && !tight) pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
   // без циклорами стіни — частина світла (відбиття, вікна): план охоплює всю кімнату
-  else if (!outdoor) {
+  else if (!outdoor && !tight) {
     const bb = bbox(roomPolygon(studio))
     pts.push([bb.minX + 0.6, bb.minZ + 0.6], [bb.maxX - 0.6, bb.maxZ - 1.4])
   }
   let minX = Math.min(...pts.map((p) => p[0])) - 0.6
   let maxX = Math.max(...pts.map((p) => p[0])) + 0.6
-  let minZ = Math.min(cycOn ? CYC_Z_BACK - 0.3 : Infinity, ...pts.map((p) => p[1])) - 0.6
-  let maxZ = Math.max(...pts.map((p) => p[1])) + 1.4
+  let minZ = Math.min(cycOn && !tight ? CYC_Z_BACK - 0.3 : Infinity, ...pts.map((p) => p[1])) - 0.6
+  let maxZ = Math.max(...pts.map((p) => p[1])) + (tight ? 0.6 : 1.4)
   // обмеження кімнатою
   if (!outdoor) {
     const bb = bbox(roomPolygon(studio))
@@ -240,6 +243,20 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.moveTo(X(a[0]), Y(a[1]))
     ctx.lineTo(X(b[0]), Y(b[1]))
     ctx.stroke()
+    // блекаут: темні половини від країв до центру
+    const bo = w.kind === 'door' ? 0 : Math.min(1, w.blackout ?? 0)
+    if (bo > 0.01) {
+      ctx.strokeStyle = '#2a2b30'
+      const lerp = (t: number) => [X(a[0] + (b[0] - a[0]) * t), Y(a[1] + (b[1] - a[1]) * t)] as const
+      for (const [t0, t1] of [[0, bo / 2], [1 - bo / 2, 1]]) {
+        const p0 = lerp(t0)
+        const p1 = lerp(t1)
+        ctx.beginPath()
+        ctx.moveTo(p0[0], p0[1])
+        ctx.lineTo(p1[0], p1[1])
+        ctx.stroke()
+      }
+    }
   }
   // ── циклорама
   if (cycOn) {
@@ -276,19 +293,92 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.fillText(`ЦИКЛОРАМА ${f1(studio.cycWidth)} × ${f1(studio.cycDepth)} × ${f1(studio.cycHeight)} М`, X(-hw) + u, Y(zb) - u * 0.6)
   }
 
-  const label = (lines: { t: string; c?: string; s?: number; font?: string }[], x: number, y: number, align: CanvasTextAlign) => {
-    ctx.textAlign = align
+  type Line = { t: string; c?: string; s?: number; font?: string }
+  const compact = !!opts.compact
+  const fs = compact ? 1.35 : 1 // мініатюри: відносно більший шрифт
+  /** Підписи розставляються наприкінці: кожен шукає вільне місце навколо свого обʼєкта. */
+  const reqs: { lines: Line[]; ax: number; ay: number; pref: number; r0: number; swatch?: string; prio: number }[] = []
+  const obstacles: Box[] = []
+  const obstacle = (x: number, y: number, rx: number, ry = rx) => obstacles.push({ x: x - rx, y: y - ry, w: rx * 2, h: ry * 2 })
+  const queue = (prio: number, lines: Line[], ax: number, ay: number, pref: number, r0 = u * 1.2, swatch?: string) => reqs.push({ lines, ax, ay, pref, r0, swatch, prio })
+  const lineFont = (ln: Line) => {
+    const sz = (ln.s ?? 1.55) * u * fs
+    ctx.font = `${sz}px ${ln.font ?? MONO}`
+    ctx.letterSpacing = `${sz * 0.12}px`
+    return sz
+  }
+  const measure = (lines: Line[]) => {
+    let w = 0
+    let h = 0
+    for (const ln of lines) {
+      const sz = lineFont(ln)
+      w = Math.max(w, ctx.measureText(ln.t).width)
+      h += sz * 1.35
+    }
+    return { w, h: h - (lines.length ? (lines[lines.length - 1].s ?? 1.55) * u * fs * 0.35 : 0) }
+  }
+  const drawLines = (lines: Line[], x: number, y: number) => {
+    ctx.textAlign = 'left'
     ctx.textBaseline = 'top'
     let yy = y
     for (const ln of lines) {
-      const s = (ln.s ?? 1.55) * u
-      ctx.font = `${s}px ${ln.font ?? MONO}`
-      ctx.letterSpacing = `${s * 0.12}px`
+      const sz = lineFont(ln)
       ctx.fillStyle = ln.c ?? C.text2
       ctx.fillText(ln.t, x, yy)
-      yy += s * 1.35
+      yy += sz * 1.35
     }
-    return yy - y
+  }
+  const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+  const placeLabels = () => {
+    const placed: Box[] = []
+    const pad = u * 0.5
+    const bounds = { x: box.x + u, y: box.y + (opts.title ? 8 * u : u), w: box.w - 2 * u, h: box.h - (opts.title ? 8 * u : u) - (opts.legend ? 7 * u : u) }
+    for (const r of [...reqs].sort((a, b) => a.prio - b.prio)) {
+      const m = measure(r.lines)
+      const sw = r.swatch ? u * 1.7 * fs : 0
+      const w = m.w + sw + pad * 2
+      const h = m.h + pad * 2
+      let best: { b: Box; score: number; dist: number } | null = null
+      const angs = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, 2.8, -2.8, Math.PI]
+      for (const dist of [r.r0, r.r0 + 2 * u, r.r0 + 5 * u, r.r0 + 9 * u, r.r0 + 15 * u, r.r0 + 22 * u]) {
+        for (const da of angs) {
+          const a = r.pref + da
+          const cx = Math.cos(a)
+          const cy = Math.sin(a)
+          const ext = Math.abs(cx) * (w / 2) + Math.abs(cy) * (h / 2)
+          const b = { x: r.ax + cx * (dist + ext) - w / 2, y: r.ay + cy * (dist + ext) - h / 2, w, h }
+          const area = w * h
+          let score = (dist / u) * 0.6 + Math.abs(da) * 3
+          for (const p of placed) score += (overlap(b, p) / area) * 400
+          for (const o of obstacles) score += (overlap(b, o) / Math.min(area, o.w * o.h + 1)) * 120
+          const out = area - overlap(b, bounds)
+          score += (out / area) * 1000
+          if (!best || score < best.score) best = { b, score, dist }
+        }
+        if (best && best.score < (best.dist / u) * 0.6 + 6) break
+      }
+      if (!best) continue
+      const b = best.b
+      placed.push(b)
+      // виносна лінія, якщо підпис відсунуто від обʼєкта
+      if (best.dist > r.r0 + u) {
+        const nx = Math.min(Math.max(r.ax, b.x), b.x + b.w)
+        const ny = Math.min(Math.max(r.ay, b.y), b.y + b.h)
+        ctx.strokeStyle = 'rgba(239,232,218,0.35)'
+        ctx.lineWidth = Math.max(1, u * 0.1)
+        ctx.beginPath()
+        ctx.moveTo(r.ax, r.ay)
+        ctx.lineTo(nx, ny)
+        ctx.stroke()
+      }
+      ctx.fillStyle = 'rgba(8,9,12,0.78)'
+      ctx.fillRect(b.x, b.y, b.w, b.h)
+      if (r.swatch) {
+        ctx.fillStyle = r.swatch
+        ctx.fillRect(b.x + pad, b.y + pad + u * 0.25, u * 1.1 * fs, u * 1.1 * fs)
+      }
+      drawLines(r.lines, b.x + pad + sw, b.y + pad)
+    }
   }
 
   // ── камера: клин поля зору
@@ -332,17 +422,21 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.fillRect(-bw * 0.22, 0, bw * 0.44, bh * 0.55)
     ctx.restore()
     const cl = cameraLines(setup)
+    obstacle(cx, cy, Math.max(bw, bh) * 0.7)
     // підпис з протилежного боку від напрямку зйомки
-    const below = Math.cos(camDir) < 0.3
-    label(
-      [
-        { t: 'КАМЕРА', c: C.accent, s: 1.7 },
-        { t: `${cl.focal} · ${cl.exposure}` },
-        { t: `h ${cl.height} · до моделі ${cl.dist}`, c: C.text3 },
-      ],
+    queue(
+      1,
+      compact
+        ? [{ t: 'КАМЕРА', c: C.accent, s: 1.5 }, { t: cl.focal, c: C.text3, s: 1.3 }]
+        : [
+            { t: 'КАМЕРА', c: C.accent, s: 1.7 },
+            { t: `${cl.focal} · ${cl.exposure}` },
+            { t: `h ${cl.height} · до моделі ${cl.dist}`, c: C.text3 },
+          ],
       cx,
-      below ? cy + bh + u * 1.2 : cy - bh - u * 6.5,
-      'center',
+      cy,
+      Math.atan2(-Math.cos(camDir), -Math.sin(camDir)),
+      Math.max(bw, bh) * 0.7,
     )
   }
 
@@ -375,7 +469,8 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.lineTo(sh * 0.12, sh * 0.3)
     ctx.fill()
     ctx.restore()
-    label([{ t: m.name.toUpperCase(), c: C.text, s: 1.5 }, { t: `${f1(m.height)} м`, c: C.text3, s: 1.3 }], mx + sh + u, my - u * 1.2, 'left')
+    obstacle(mx, my, sh, sh * 0.6)
+    queue(2, compact ? [{ t: m.name.toUpperCase(), c: C.text, s: 1.4 }] : [{ t: m.name.toUpperCase(), c: C.text, s: 1.5 }, { t: `${f1(m.height)} м`, c: C.text3, s: 1.3 }], mx, my, 0, sh + u * 0.4)
   }
 
   // ── панелі
@@ -411,15 +506,15 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.moveTo(X(p.position[0]), Y(p.position[2]))
     ctx.lineTo(X(p.position[0] + nx * 0.18), Y(p.position[2] + nz * 0.18))
     ctx.stroke()
-    label(
-      [
-        { t: def.name.toUpperCase(), c: C.text2, s: 1.35 },
-        { t: sf.name, c: C.text3, s: 1.25 },
-      ],
-      X(p.position[0] - nx * 0.25),
-      Y(p.position[2] - nz * 0.25) - u,
-      'center',
-    )
+    {
+      const x1 = X(p.position[0] - dx)
+      const y1 = Y(p.position[2] - dz)
+      const x2 = X(p.position[0] + dx)
+      const y2 = Y(p.position[2] + dz)
+      // лінію панелі ділимо на шматки — підписи не лягають на неї
+      for (let k = 0; k <= 4; k++) obstacle(x1 + ((x2 - x1) * k) / 4, y1 + ((y2 - y1) * k) / 4, u * 0.8)
+      if (!compact) queue(3, [{ t: (p.name || def.name).toUpperCase(), c: C.text2, s: 1.3 }, { t: sf.name, c: C.text3, s: 1.2 }], X(p.position[0]), Y(p.position[2]), Math.atan2(-nz, -nx), u * 1.2)
+    }
   }
 
   // ── реквізит
@@ -440,11 +535,11 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
       ctx.stroke()
     } else ctx.strokeRect(-s / 2, -s / 2, s, s)
     ctx.restore()
-    label([{ t: p.name.toUpperCase(), c: C.text3, s: 1.25 }], X(p.position[0]), Y(p.position[2]) + s * 0.7 + u * 0.4, 'center')
+    obstacle(X(p.position[0]), Y(p.position[2]), s * 0.7)
+    if (!compact) queue(4, [{ t: (p.name || def.name).toUpperCase(), c: C.text3, s: 1.2 }], X(p.position[0]), Y(p.position[2]), Math.PI / 2, s * 0.7 + u * 0.3)
   }
 
   // ── прилади
-  const placed: Box[] = []
   const visibleLights = lights.filter((l) => l.visible)
   visibleLights.forEach((l) => {
     const n = lights.indexOf(l) + 1
@@ -557,32 +652,23 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.fillText(pad2(n), bx, by + u * 0.05)
     // підпис: з боку, протилежного напрямку світла
     const d = lightDistance(setup, l)
-    const lines = [
-      { t: `${pad2(n)} · ${lightName(l).toUpperCase()}`, c: on ? C.text : C.text3, s: 1.6 },
-      { t: `${fx.short} · ${mod.name}`, c: C.text2, s: 1.35 },
-      { t: on ? powerText(l) : 'ВИМКНЕНО', c: on ? C.text2 : C.accent, s: 1.35 },
-      { t: `d ${f1(d)} м · h ${f1(l.position[1])} м`, c: C.text3, s: 1.35 },
-    ]
-    ctx.font = `${u * 1.6}px ${MONO}`
-    const lw = Math.max(...lines.map((ln) => ln.t.length)) * u * 1.1
-    const lh = u * 8.2
-    const side = Math.sin(dir) > 0.15 ? 'right' : Math.sin(dir) < -0.15 ? 'left' : lx < X(0) ? 'right' : 'left'
-    let tx = side === 'right' ? bx - u * 2.4 - lw : bx + u * 2.4
-    let ty = by - u * 1.4 - Math.cos(dir) * u * 3
-    tx = Math.min(Math.max(tx, box.x + u), box.x + box.w - lw - u)
-    ty = Math.min(Math.max(ty, box.y + top - u * 2), box.y + box.h - lh - u)
-    for (let guard = 0; guard < 12; guard++) {
-      const hit = placed.find((b) => tx < b.x + b.w && tx + lw > b.x && ty < b.y + b.h && ty + lh > b.y)
-      if (!hit) break
-      ty = hit.y + hit.h + u * 0.6
-    }
-    placed.push({ x: tx, y: ty, w: lw, h: lh })
-    // колір світла
-    const col = toHex(lightColor(l, fx, mod))
-    ctx.fillStyle = col
-    ctx.fillRect(tx, ty + u * 0.25, u * 1.1, u * 1.1)
-    label(lines, tx + u * 1.7, ty, 'left')
+    const lines: Line[] = compact
+      ? [
+          { t: `${pad2(n)} · ${(l.name || mod.name).toUpperCase()}`, c: on ? C.text : C.text3, s: 1.45 },
+        ]
+      : [
+          { t: `${pad2(n)} · ${lightName(l).toUpperCase()}`, c: on ? C.text : C.text3, s: 1.6 },
+          ...(l.name ? [{ t: `${fx.short} · ${mod.name}`, c: C.text2, s: 1.35 }] : []),
+          { t: on ? powerText(l) : 'ВИМКНЕНО', c: on ? C.text2 : C.accent, s: 1.35 },
+          { t: `d ${f1(d)} м · h ${f1(l.position[1])} м`, c: C.text3, s: 1.35 },
+        ]
+    obstacle(lx, ly, u * 2.4)
+    obstacle(bx, by, u * 1.6)
+    queue(0, lines, bx, by, Math.atan2(-Math.cos(dir), -Math.sin(dir)), u * 1.8, toHex(lightColor(l, fx, mod)))
   })
+
+  // світло першим (найважливіше), далі камера, модель, панелі, реквізит; на мініатюрах — лише номери приладів
+  if (!compact) placeLabels()
 
   // ── заголовок
   if (opts.title) {

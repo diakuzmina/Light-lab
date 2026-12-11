@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
@@ -275,6 +276,20 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
               <meshBasicMaterial color={faceColor} toneMapped={false} side={THREE.DoubleSide} />
             </mesh>
           )}
+          {g && (
+            <>
+              <rectAreaLight
+                position={[0, 0, em.emitOffset]}
+                rotation-y={Math.PI}
+                width={g.w}
+                height={g.h}
+                color={color}
+                intensity={0}
+                userData={{ shotIntensity: (spotI * lit) / (g.w * g.h) }}
+              />
+              <GridLattice w={g.w} h={g.h} half={g.half} z={em.emitOffset} />
+            </>
+          )}
           {em.mode === 'area' && (
             <rectAreaLight
               ref={rect}
@@ -312,8 +327,8 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
             em.mode === 'area'
               ? { haze: true, virtual: true, meterSkip: true }
               : g
-                ? // трасувальник: диск розміром із фронт просто перед ним, конус сот
-                  { haze: true, meter: l.id, shotIntensity: spotI * lit, shotRadius: em.sizeM / 2, shotPos: facePos.clone().addScaledVector(dir, 0.02).toArray(), shotAngle: g.half * 1.15, shotPenumbra: 0.6, noPlate: true }
+                ? // у точному кадрі світить фронт крізь фізичні соти (GridLattice), спот лише для живого перегляду
+                  { haze: true, virtual: true, meter: l.id }
                 : { haze: true, meter: l.id, shotIntensity: em.spotI * lit, shotRadius: goboOn ? 0.004 + (1 - gobo.focus) * 0.02 : Math.max(0.01, em.sizeM / 2) }
           }
         />
@@ -364,4 +379,38 @@ function DistanceLabel({ l, facePos, dist, lux, shutter, iso }: { l: LightItem; 
       </div>
     </Html>
   )
+}
+
+const latticeMat = new THREE.MeshStandardMaterial({ color: '#050505', roughness: 1, side: THREE.DoubleSide })
+
+/**
+ * Фізичні соти для точного кадру: решітка тонких чорних стінок перед світною поверхнею.
+ * Комірка c і глибина t задають кут: tg(півкута) = c / t. В живому перегляді схована.
+ */
+function GridLattice({ w, h, half, z }: { w: number; h: number; half: number; z: number }) {
+  const geo = useMemo(() => {
+    const c = Math.max(0.025, Math.min(w, h) / 10, Math.max(w, h) / 40)
+    const t = c / Math.tan(half)
+    const parts: THREE.BufferGeometry[] = []
+    const nx = Math.max(1, Math.round(w / c))
+    const ny = Math.max(1, Math.round(h / c))
+    for (let i = 0; i <= nx; i++) {
+      const g = new THREE.PlaneGeometry(t, h)
+      g.rotateY(Math.PI / 2)
+      g.translate(-w / 2 + (i * w) / nx, 0, t / 2)
+      parts.push(g)
+    }
+    for (let j = 0; j <= ny; j++) {
+      const g = new THREE.PlaneGeometry(w, t)
+      g.rotateX(Math.PI / 2)
+      g.translate(0, -h / 2 + (j * h) / ny, t / 2)
+      parts.push(g)
+    }
+    const merged = mergeGeometries(parts)
+    parts.forEach((p) => p.dispose())
+    return merged
+  }, [w, h, half])
+  useEffect(() => () => geo?.dispose(), [geo])
+  if (!geo) return null
+  return <mesh geometry={geo} material={latticeMat} position-z={z + 0.002} visible={false} userData={{ shotOnly: true }} />
 }

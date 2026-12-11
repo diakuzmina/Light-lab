@@ -84,6 +84,16 @@ export interface StudioWindow {
   height: number
   /** висота підвіконня, м */
   sill: number
+  /** блекаут-штора: 0 — відкрито, 1 — повністю закрито */
+  blackout?: number
+}
+
+/** Частка відкритої площі вікон (1 — усі відкриті, 0 — усі закриті блекаутом; null — вікон нема). */
+export function windowOpenShare(windows: StudioWindow[] | undefined): number | null {
+  const ws = (windows ?? []).filter((w) => w.kind !== 'door')
+  const total = ws.reduce((a, w) => a + w.width * w.height, 0)
+  if (!total) return null
+  return ws.reduce((a, w) => a + w.width * w.height * (1 - (w.blackout ?? 0)), 0) / total
 }
 
 export interface ModelItem {

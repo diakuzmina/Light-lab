@@ -206,7 +206,8 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
       break
     }
     case 'optical': {
-      beam = mod.beam * (0.25 + 0.75 * o.iris)
+      const base = mod.zoomRange ? mod.zoomRange[0] + (mod.zoomRange[1] - mod.zoomRange[0]) * o.zoom : mod.beam
+      beam = base * (0.25 + 0.75 * o.iris)
       penumbra = 0.4 - 0.38 * o.edge
       masked = o.blades.some((b) => b > 0.01)
       break

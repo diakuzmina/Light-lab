@@ -695,8 +695,43 @@ function StudioInspector() {
                   onChange={(v) => setWin(i, { sill: v })}
                 />
               )}
+              {w.kind !== "door" && (
+                <Slider
+                  label="Блекаут-штора"
+                  value={w.blackout ?? 0}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  format={(v) =>
+                    v < 0.01 ? "відкрита" : v > 0.99 ? "закрита" : `${Math.round(v * 100)}%`
+                  }
+                  onChange={(v) =>
+                    up({ windows: wins.map((x, j) => (j === i ? { ...x, blackout: v } : x)) })
+                  }
+                />
+              )}
             </div>
           ))}
+          {wins.some((w) => w.kind !== "door") && (
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                className="btn"
+                onClick={() =>
+                  up({ windows: wins.map((w) => (w.kind === "door" ? w : { ...w, blackout: 1 })) })
+                }
+              >
+                Закрити всі блекаутом
+              </button>
+              <button
+                className="btn ghost"
+                onClick={() =>
+                  up({ windows: wins.map((w) => (w.kind === "door" ? w : { ...w, blackout: 0 })) })
+                }
+              >
+                Відкрити
+              </button>
+            </div>
+          )}
           <button
             className="btn ghost"
             onClick={() =>

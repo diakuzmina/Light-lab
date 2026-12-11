@@ -42,7 +42,7 @@ function useRoomEnv(W: number, H: number, z: number) {
     // точка огляду — 2 м перед стіною на висоті 1.5 м
     const eye = new THREE.Vector3(0, 1.5, z + 2)
     // освітленість стін: розсіяне світло + денне світло з вікон (грубо, з урахуванням перевідбиттів)
-    const winArea = (st.windows ?? []).filter((w) => w.kind !== 'door').reduce((a, w) => a + w.width * w.height, 0)
+    const winArea = (st.windows ?? []).filter((w) => w.kind !== 'door').reduce((a, w) => a + w.width * w.height * (1 - (w.blackout ?? 0)), 0)
     const surf = 2 * (W * D + W * H + D * H)
     const E = st.ambientLux + (2 * Math.PI * (st.daylight ?? 3000) * winArea) / surf
     const L = (E * 0.75) / Math.PI

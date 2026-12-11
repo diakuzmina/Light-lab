@@ -8,7 +8,7 @@ import { concreteTexture, woodTexture } from './textures'
 
 import { CYC_Z_BACK, openingPlace, roomCenterZ, wallSeg } from '../lib/room'
 import { kelvinToLinearRGB } from '../lib/color'
-import type { StudioWindow } from '../store/scene'
+import { windowOpenShare, type StudioWindow } from '../store/scene'
 import { Outdoor } from './Outdoor'
 import { FeatureWall } from './featureWall'
 export { CYC_Z_BACK }
@@ -158,7 +158,11 @@ function PlanRoom() {
  */
 function Ambient() {
   // чорні панелі поруч із моделлю «зʼїдають» частину розсіяного світла
-  const lux = useScene((s) => s.studio.ambientLux * computeBounce(s).ambientFactor)
+  // закриті блекаутом вікна прибирають і денне розсіяне світло кімнати
+  const lux = useScene((s) => {
+    const open = windowOpenShare(s.studio.windows)
+    return s.studio.ambientLux * computeBounce(s).ambientFactor * (open === null ? 1 : 0.08 + 0.92 * open)
+  })
   const wall = useScene((s) => s.studio.wallColor)
   const ceil = useScene((s) => s.studio.ceilingColor)
   const sky = useMemo(() => new THREE.Color(ceil).lerp(new THREE.Color('#ffffff'), 0.65), [ceil])
@@ -182,6 +186,10 @@ function Window({ w, idx }: { w: StudioWindow; idx: number }) {
   }, [K])
   const glass = useMemo(() => sky.clone().multiplyScalar(L), [sky, L])
   const bar = 0.05
+  // штори сходяться від країв до центру: відкрита щілина посередині
+  const closed = Math.min(1, Math.max(0, w.blackout ?? 0))
+  const openW = w.width * (1 - closed)
+  const gapX = 0
   return (
     <group position={place.p} rotation-y={place.ry}>
       <mesh userData={{ window: idx }}>
@@ -202,7 +210,50 @@ function Window({ w, idx }: { w: StudioWindow; idx: number }) {
           <meshStandardMaterial color="#e9e6df" roughness={0.6} />
         </mesh>
       ))}
-      <rectAreaLight position={[0, 0, 0.02]} rotation-y={Math.PI} width={w.width} height={w.height} color={sky} intensity={L} userData={{ shotIntensity: L }} />
+      {openW > 0.01 && (
+        <rectAreaLight position={[gapX, 0, 0.02]} rotation-y={Math.PI} width={openW} height={w.height} color={sky} intensity={L} userData={{ shotIntensity: L }} />
+      )}
+      {closed > 0 || w.blackout !== undefined ? <Blackout w={w.width} h={w.height} closed={closed} /> : null}
+    </group>
+  )
+}
+
+const blackoutMat = new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.95, side: THREE.DoubleSide })
+
+/** Блекаут-штори на карнизі: дві половини з м'якими складками; closed — частка закритої ширини. */
+function Blackout({ w, h, closed }: { w: number; h: number; closed: number }) {
+  const H = h + 0.35
+  const half = (w / 2) * closed + 0.12 // штора трохи заходить за край прорізу
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(1, H, 40, 1)
+    const pos = g.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i) + 0.5
+      pos.setZ(i, 0.035 * Math.sin(u * Math.PI * 2 * 7) * (0.6 + 0.4 * (1 - closed)))
+    }
+    g.computeVertexNormals()
+    return g
+  }, [H, closed])
+  useEffect(() => () => geo.dispose(), [geo])
+  const zc = 0.12
+  const y = 0.12
+  return (
+    <group>
+      {[-1, 1].map((sx) => (
+        <mesh
+          key={sx}
+          geometry={geo}
+          material={blackoutMat}
+          position={[sx * (w / 2 + 0.12 - half / 2), y, zc]}
+          scale-x={half}
+          castShadow
+          receiveShadow
+        />
+      ))}
+      <mesh position={[0, h / 2 + 0.3, zc]} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.012, 0.012, w + 0.5, 8]} />
+        <meshStandardMaterial color="#222" metalness={0.6} roughness={0.4} />
+      </mesh>
     </group>
   )
 }

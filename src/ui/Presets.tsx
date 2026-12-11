@@ -23,7 +23,7 @@ function presetThumb(p: Preset, base: SetupSnapshot) {
   const c = document.createElement('canvas')
   c.width = 640
   c.height = 440
-  drawDiagram(c.getContext('2d')!, { x: 0, y: 0, w: 640, h: 440 }, setup, {})
+  drawDiagram(c.getContext('2d')!, { x: 0, y: 0, w: 640, h: 440 }, setup, { compact: true })
   return c.toDataURL('image/jpeg', 0.82)
 }
 

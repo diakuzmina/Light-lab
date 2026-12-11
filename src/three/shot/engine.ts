@@ -107,6 +107,13 @@ function prepareScene(scene: THREE.Scene) {
   const disposables: { dispose: () => void }[] = []
   const swapped = new Map<THREE.Material, THREE.Material>()
 
+  // обʼєкти лише для точного кадру (фізичні соти перед світною поверхнею)
+  scene.traverse((o) => {
+    if (o.userData.shotOnly && !o.visible) {
+      o.visible = true
+      undo.push(() => (o.visible = false))
+    }
+  })
   const lights: THREE.Light[] = []
   const meshes: THREE.Mesh[] = []
   scene.traverse((o) => {

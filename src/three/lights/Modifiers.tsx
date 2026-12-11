@@ -259,24 +259,7 @@ export function ModifierMesh({ mod, o, faceColor }: P) {
       )
 
     case 'optical':
-      return (
-        <group>
-          <mesh position={[0, 0, 0.1]} material={M.metal} castShadow>
-            <boxGeometry args={[0.16, 0.16, 0.2]} />
-          </mesh>
-          <mesh position={[0, 0, 0.2 + (mod.depth - 0.2) / 2]} rotation-x={Math.PI / 2} material={M.metal} castShadow>
-            <cylinderGeometry args={[0.055, 0.055, mod.depth - 0.2, 32]} />
-          </mesh>
-          {[0, 1, 2, 3].map((i) => (
-            <mesh key={i} position={[Math.cos((i * Math.PI) / 2) * 0.09, Math.sin((i * Math.PI) / 2) * 0.09, 0.12]} material={M.chrome}>
-              <sphereGeometry args={[0.012, 12, 8]} />
-            </mesh>
-          ))}
-          <Face cap={gridOn} color={faceColor.clone().multiplyScalar(0.2)} z={mod.depth + 0.001}>
-            <circleGeometry args={[0.045, 32]} />
-          </Face>
-        </group>
-      )
+      return <Projector mod={mod} faceColor={faceColor} gridOn={gridOn} />
 
     case 'lantern': {
       const r = mod.w / 2
@@ -330,6 +313,124 @@ function BarnDoors({ size, z, doors }: { size: number; z: number; doors: [number
           </group>
         )
       })}
+    </group>
+  )
+}
+
+/** Проєкційні насадки: профільна з ножами, оптичний снут, міні-проєктор, класичний оптичний спот. */
+function Projector({ mod, faceColor, gridOn }: { mod: Modifier; faceColor: THREE.Color; gridOn: boolean }) {
+  const d = mod.depth
+  const face = faceColor.clone().multiplyScalar(0.2)
+  const sh = { castShadow: true }
+  if (mod.look === 'profile') {
+    // корпус із гобо-слотом і ручками ножів, далі довгий тубус лінзи
+    const r1 = 0.08
+    const r2 = 0.07
+    const body = d * 0.42
+    return (
+      <group>
+        <mesh position-z={0.04} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[0.07, 0.085, 0.08, 32]} />
+        </mesh>
+        <mesh position-z={0.08 + body / 2} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[r1, r1, body, 32]} />
+        </mesh>
+        {/* ножі: Т-подібні ручки зверху, знизу, з боків */}
+        {[0, 1, 2, 3].map((i) => {
+          const a = (i * Math.PI) / 2
+          return (
+            <group key={i} position-z={0.08 + body * 0.55} rotation-z={a}>
+              <mesh position-y={r1 + 0.035} material={M.metal}>
+                <boxGeometry args={[0.006, 0.07, 0.012]} />
+              </mesh>
+              <mesh position-y={r1 + 0.07} material={M.rubber}>
+                <boxGeometry args={[0.05, 0.012, 0.016]} />
+              </mesh>
+            </group>
+          )
+        })}
+        {/* слот гобо */}
+        <mesh position={[0, r1 + 0.01, 0.08 + body * 0.25]} material={M.chrome}>
+          <boxGeometry args={[0.06, 0.02, 0.006]} />
+        </mesh>
+        <mesh position-z={0.08 + body + (d - 0.08 - body) / 2} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[r2, r2 * 0.95, d - 0.08 - body, 32]} />
+        </mesh>
+        <mesh position-z={d - 0.01} material={M.metal}>
+          <torusGeometry args={[r2, 0.008, 8, 40]} />
+        </mesh>
+        <Face cap={gridOn} color={face} z={d + 0.001}>
+          <circleGeometry args={[r2 - 0.006, 32]} />
+        </Face>
+      </group>
+    )
+  }
+  if (mod.look === 'snoot') {
+    // перфорований корпус-радіатор і вузький тубус з лінзою
+    const body = d * 0.45
+    return (
+      <group>
+        <mesh position-z={body / 2} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[0.085, 0.085, body, 32, 1, true]} />
+        </mesh>
+        {Array.from({ length: 24 }, (_, i) => {
+          const a = (i / 24) * Math.PI * 2
+          return [0.3, 0.5, 0.7].map((t) => (
+            <mesh key={i + '-' + t} position={[Math.cos(a) * 0.086, Math.sin(a) * 0.086, body * t]} rotation-z={a} material={M.rubber}>
+              <boxGeometry args={[0.002, 0.012, body * 0.14]} />
+            </mesh>
+          ))
+        })}
+        <mesh position-z={body} material={M.metal}>
+          <torusGeometry args={[0.085, 0.006, 8, 40]} />
+        </mesh>
+        <mesh position-z={body + (d - body) / 2} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[0.058, 0.058, d - body, 32]} />
+        </mesh>
+        <Face cap={gridOn} color={face} z={d + 0.001}>
+          <circleGeometry args={[0.05, 32]} />
+        </Face>
+      </group>
+    )
+  }
+  if (mod.look === 'mini') {
+    // телескопічний тубус: широкий корпус, сріблясте кільце фокусу, вузька лінза
+    return (
+      <group>
+        <mesh position-z={0.08} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[0.07, 0.075, 0.16, 32]} />
+        </mesh>
+        <mesh position-z={0.17} rotation-x={Math.PI / 2} material={M.chrome}>
+          <cylinderGeometry args={[0.072, 0.072, 0.02, 32]} />
+        </mesh>
+        <mesh position-z={0.18 + (d - 0.18) / 2} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[0.042, 0.048, d - 0.18, 32]} />
+        </mesh>
+        <mesh position-z={d - 0.03} rotation-x={Math.PI / 2} material={M.chrome}>
+          <cylinderGeometry args={[0.044, 0.044, 0.02, 32]} />
+        </mesh>
+        <Face cap={gridOn} color={face} z={d + 0.001}>
+          <circleGeometry args={[0.036, 32]} />
+        </Face>
+      </group>
+    )
+  }
+  return (
+    <group>
+      <mesh position={[0, 0, 0.1]} material={M.metal} castShadow>
+        <boxGeometry args={[0.16, 0.16, 0.2]} />
+      </mesh>
+      <mesh position={[0, 0, 0.2 + (d - 0.2) / 2]} rotation-x={Math.PI / 2} material={M.metal} castShadow>
+        <cylinderGeometry args={[0.055, 0.055, d - 0.2, 32]} />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[Math.cos((i * Math.PI) / 2) * 0.09, Math.sin((i * Math.PI) / 2) * 0.09, 0.12]} material={M.chrome}>
+          <sphereGeometry args={[0.012, 12, 8]} />
+        </mesh>
+      ))}
+      <Face cap={gridOn} color={face} z={d + 0.001}>
+        <circleGeometry args={[0.045, 32]} />
+      </Face>
     </group>
   )
 }

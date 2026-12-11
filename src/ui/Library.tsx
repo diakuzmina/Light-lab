@@ -218,7 +218,8 @@ function modGroup(k: ModKind) {
   if (k === 'softbox' || k === 'octa' || k === 'strip') return 'Софтбокси'
   if (k === 'beauty') return 'Тарілки'
   if (k === 'umbrella' || k === 'para') return 'Парасолі й параболи'
-  if (k === 'reflector' || k === 'snoot' || k === 'barndoors' || k === 'fresnel' || k === 'optical') return 'Жорстке світло'
+  if (k === 'optical') return 'Проєкція · гобо'
+  if (k === 'reflector' || k === 'snoot' || k === 'barndoors' || k === 'fresnel') return 'Жорстке світло'
   return 'Інше'
 }
 
@@ -336,7 +337,7 @@ function useItems(tab: string): Item[] {
         )
     case 'modifiers': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
-      const order = ['Софтбокси', 'Тарілки', 'Парасолі й параболи', 'Жорстке світло', 'Інше']
+      const order = ['Софтбокси', 'Тарілки', 'Парасолі й параболи', 'Жорстке світло', 'Проєкція · гобо', 'Інше']
       const list = MODIFIERS.filter((m) => m.kind !== 'bare' || sel)
         .slice()
         .sort((a, b) => order.indexOf(modGroup(a.kind)) - order.indexOf(modGroup(b.kind)))

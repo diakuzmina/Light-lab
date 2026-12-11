@@ -131,6 +131,10 @@ export interface Modifier {
   options?: ('sock' | 'deflector' | 'skirt' | 'iris' | 'blades' | 'zoom' | 'doors')[]
   /** фокусна лінзи оптичного спота, мм */
   lensMm?: number
+  /** зум проєкційної насадки: повний кут від … до, ° */
+  zoomRange?: [number, number]
+  /** вигляд корпусу проєкційної насадки */
+  look?: 'profile' | 'snoot' | 'mini'
 }
 
 const allBowens: Mount[] = ['bowens', 'speed']
@@ -179,6 +183,12 @@ export const MODIFIERS: Modifier[] = [
   { id: 'snoot-cone', name: 'Тубус конічний', kind: 'snoot', mounts: ['bowens'], w: 0.1, h: 0.1, depth: 0.3, shape: 'disc', transmission: 0.6, beam: 20, emit: 'spot' },
   { id: 'barndoors', name: 'Шторки (4 стулки) на рефлекторі', kind: 'barndoors', mounts: ['bowens', 'fresnel', 'panel'], w: 0.2, h: 0.2, depth: 0.15, shape: 'disc', transmission: 0.88, beam: 60, emit: 'spot', options: ['doors'], grids: [20, 30, 40] },
   { id: 'fresnel-lens', name: 'Лінза Френеля spot ↔ flood', kind: 'fresnel', mounts: ['bowens', 'fresnel'], w: 0.18, h: 0.18, depth: 0.2, shape: 'disc', transmission: 0.8, beam: 40, emit: 'spot', options: ['zoom', 'doors'] },
+  { id: 'proj-19', name: 'Проєкційна насадка 19° (гобо, ножі, ірис)', kind: 'optical', mounts: ['bowens'], w: 0.15, h: 0.15, depth: 0.55, shape: 'disc', transmission: 0.36, beam: 19, emit: 'spot', options: ['iris', 'blades'], look: 'profile' },
+  { id: 'proj-26', name: 'Проєкційна насадка 26° (гобо, ножі, ірис)', kind: 'optical', mounts: ['bowens'], w: 0.15, h: 0.15, depth: 0.5, shape: 'disc', transmission: 0.38, beam: 26, emit: 'spot', options: ['iris', 'blades'], look: 'profile' },
+  { id: 'proj-36', name: 'Проєкційна насадка 36° (гобо, ножі, ірис)', kind: 'optical', mounts: ['bowens'], w: 0.15, h: 0.15, depth: 0.45, shape: 'disc', transmission: 0.4, beam: 36, emit: 'spot', options: ['iris', 'blades'], look: 'profile' },
+  { id: 'proj-zoom', name: 'Проєкційна насадка з зумом 15–30°', kind: 'optical', mounts: ['bowens'], w: 0.15, h: 0.15, depth: 0.6, shape: 'disc', transmission: 0.34, beam: 22, emit: 'spot', options: ['iris', 'blades', 'zoom'], zoomRange: [15, 30], look: 'profile' },
+  { id: 'proj-snoot', name: 'Оптичний снут з гобо-пластинами', kind: 'optical', mounts: ['bowens'], w: 0.12, h: 0.12, depth: 0.42, shape: 'disc', transmission: 0.4, beam: 30, emit: 'spot', options: ['iris'], look: 'snoot' },
+  { id: 'proj-mini', name: 'Міні-проєктор з фокусом 10–25°', kind: 'optical', mounts: ['bowens'], w: 0.08, h: 0.08, depth: 0.4, shape: 'disc', transmission: 0.3, beam: 18, emit: 'spot', options: ['iris', 'zoom'], zoomRange: [10, 25], look: 'mini' },
   { id: 'optical-50', name: 'Оптичний спот, лінза 50 мм', kind: 'optical', mounts: ['bowens'], w: 0.1, h: 0.1, depth: 0.45, shape: 'disc', transmission: 0.35, beam: 36, emit: 'spot', options: ['iris', 'blades'], lensMm: 50 },
   { id: 'optical-85', name: 'Оптичний спот, лінза 85 мм', kind: 'optical', mounts: ['bowens'], w: 0.1, h: 0.1, depth: 0.5, shape: 'disc', transmission: 0.35, beam: 21, emit: 'spot', options: ['iris', 'blades'], lensMm: 85 },
   { id: 'optical-150', name: 'Оптичний спот, лінза 150 мм', kind: 'optical', mounts: ['bowens'], w: 0.11, h: 0.11, depth: 0.6, shape: 'disc', transmission: 0.33, beam: 12, emit: 'spot', options: ['iris', 'blades'], lensMm: 150 },
@@ -196,7 +206,8 @@ export const MOD_GROUPS: { label: string; kinds: ModKind[] }[] = [
   { label: 'Софтбокси й октобокси', kinds: ['softbox', 'octa', 'strip'] },
   { label: 'Тарілки', kinds: ['beauty'] },
   { label: 'Парасолі й параболи', kinds: ['umbrella', 'para'] },
-  { label: 'Жорстке світло', kinds: ['reflector', 'snoot', 'barndoors', 'fresnel', 'optical'] },
+  { label: 'Жорстке світло', kinds: ['reflector', 'snoot', 'barndoors', 'fresnel'] },
+  { label: 'Проєкція · гобо', kinds: ['optical'] },
   { label: 'Інше', kinds: ['lantern', 'tubediff', 'paneldiff', 'bare'] },
 ]
 

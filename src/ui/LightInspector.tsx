@@ -255,7 +255,7 @@ export function LightInspector({ l }: { l: LightItem }) {
           {mod.options?.includes('deflector') && <Toggle label="Дефлектор" checked={l.mod.deflector} onChange={(deflector) => setMod({ deflector })} />}
           {mod.options?.includes('skirt') && <Toggle label={mod.kind === 'lantern' ? 'Юбка' : 'Юбка-прапор'} checked={l.mod.skirt} onChange={(skirt) => setMod({ skirt })} />}
           {(mod.options?.includes('zoom') || (fx.head === 'speedlight' && mod.kind === 'bare')) && (
-            <Slider label={fx.head === 'speedlight' ? 'Зум голови' : 'Spot ↔ flood'} value={l.mod.zoom} min={0} max={1} step={0.01} format={(v) => (fx.head === 'speedlight' ? `${Math.round(24 + v * 81)} мм` : v < 0.1 ? 'spot' : v > 0.9 ? 'flood' : `${Math.round(v * 100)}%`)} onChange={(zoom) => setMod({ zoom })} />
+            <Slider label={fx.head === 'speedlight' ? 'Зум голови' : mod.zoomRange ? 'Зум' : 'Spot ↔ flood'} value={l.mod.zoom} min={0} max={1} step={0.01} format={(v) => (fx.head === 'speedlight' ? `${Math.round(24 + v * 81)} мм` : mod.zoomRange ? `${Math.round(mod.zoomRange[0] + (mod.zoomRange[1] - mod.zoomRange[0]) * v)}°` : v < 0.1 ? 'spot' : v > 0.9 ? 'flood' : `${Math.round(v * 100)}%`)} onChange={(zoom) => setMod({ zoom })} />
           )}
           {mod.options?.includes('iris') && (
             <>

@@ -1278,4 +1278,17 @@ LED майже не гріється — гель можна кріпити пр
 Перевернути іншим боком | Flip to the other side
 білим до моделі | white side to the subject
 чорним до моделі | black side to the subject
+Блекаут-штора | Blackout curtain
+відкрита | open
+закрита | closed
+Закрити всі блекаутом | Close all with blackout
+Відкрити | Open
+Проєкція · гобо | Projection · gobo
+Проєкційна насадка 19° (гобо, ножі, ірис) | Projection attachment 19° (gobo, shutters, iris)
+Проєкційна насадка 26° (гобо, ножі, ірис) | Projection attachment 26° (gobo, shutters, iris)
+Проєкційна насадка 36° (гобо, ножі, ірис) | Projection attachment 36° (gobo, shutters, iris)
+Проєкційна насадка з зумом 15–30° | Zoom projection attachment 15–30°
+Оптичний снут з гобо-пластинами | Optical snoot with gobo plates
+Міні-проєктор з фокусом 10–25° | Mini focusing projector 10–25°
+Зум | Zoom
 `
