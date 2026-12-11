@@ -604,9 +604,9 @@ optgroup { background: var(--panel-2); color: var(--text-2); font-style: normal;
 .gobo-cell.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .gobo-cell .none { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); }
 .gobo-cell.upload { border-style: dashed; background: var(--panel-2); }
-.lib-upload { display: flex; align-items: center; gap: 10px; padding: 8px 14px 4px; }
+.lib-upload { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; grid-column: 1 / -1; }
 .lib-upload .gobo-cell { width: 46px; flex: none; }
-.lib-upload .note { margin: 0; }
+.lib-upload .note { margin: 0; font-size: 12px; line-height: 1.4; }
 .surface-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .surface {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--line-strong);

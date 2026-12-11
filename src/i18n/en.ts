@@ -1291,4 +1291,5 @@ LED майже не гріється — гель можна кріпити пр
 Оптичний снут з гобо-пластинами | Optical snoot with gobo plates
 Міні-проєктор з фокусом 10–25° | Mini focusing projector 10–25°
 Зум | Zoom
+Гобо вставляють у проєкційну насадку (група «Проєкція · гобо» в насадках), лінза фокусує малюнок. Свій PNG: прозоре й біле — світло, чорне — тінь. | A gobo goes into a projection attachment (the Projection · gobo group in modifiers); the lens focuses the pattern. Your own PNG: transparent and white are light, black is shadow.
 `
