@@ -259,9 +259,48 @@ export function PlasticBackdrop({ p }: { p: PropItem }) {
       uv.setXY(i, (x / PL_W + 0.5) * 7, (s / len) * 7 * (len / PL_W))
     }
     g.computeVertexNormals()
+    g.userData.base = Float32Array.from(pos.array as Float32Array)
     return g
   }, [])
   useEffect(() => () => geo.dispose(), [geo])
+
+  // вітер від вентилятора: плівка надувається й тріпоче, найсильніше внизу (вгорі тримає планка)
+  const wst = useRef({ w: 0, dir: 1, still: true })
+  useFrame(({ clock }, dt) => {
+    const world = new THREE.Vector3(p.position[0], p.position[1] + 1.4, p.position[2])
+    const wv = windAt(world, useScene.getState().props)
+    wv.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, p.yaw * DEG, 0)).invert())
+    const st = wst.current
+    const target = Math.min(1.3, wv.length())
+    st.w += (target - st.w) * (1 - Math.exp(-dt * 1.5))
+    if (Math.abs(wv.z) > 0.02) st.dir = Math.sign(wv.z)
+    if (st.w < 0.004) {
+      if (st.still) return
+      st.still = true
+    } else st.still = false
+    const base = geo.userData.base as Float32Array
+    const pos = geo.attributes.position as THREE.BufferAttribute
+    const arr = pos.array as Float32Array
+    const t = clock.elapsedTime
+    const W = st.w
+    for (let i = 0; i < pos.count; i++) {
+      const x = base[i * 3]
+      const y = base[i * 3 + 1]
+      const z = base[i * 3 + 2]
+      const s = Math.max(0, (PL_TOP - y) / PL_TOP) // 0 біля планки … 1 на підлозі
+      if (y <= 0.03) {
+        arr[i * 3 + 2] = z
+        continue
+      }
+      const k = Math.pow(s, 1.3) * (y < 0.25 ? y / 0.25 : 1)
+      const billow = 0.5 * st.dir + 0.18 * Math.sin(x * 2.1 - t * 2.6 + s * 1.7) + 0.06 * Math.sin(x * 6.3 + t * 6.1 - s * 4)
+      arr[i * 3 + 2] = z + W * k * billow
+      arr[i * 3] = x + W * k * 0.05 * Math.sin(t * 3.3 + s * 3 + x)
+    }
+    pos.needsUpdate = true
+    geo.computeVertexNormals()
+  })
+
   const mat = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
       color: p.color,

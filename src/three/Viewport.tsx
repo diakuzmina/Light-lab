@@ -18,7 +18,7 @@ import { RenderPipeline } from './RenderPipeline'
 import { PEOPLE } from '../data/people'
 import { saveSceneShot, saveSchemeShot } from '../ui/capture'
 import { DirectDrag } from './DirectDrag'
-import { Gizmo, JointGizmo } from './Gizmo'
+import { Gizmo, JointGizmo, TouchTwist } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 import { MeterLayer } from '../ui/Assist'
 import { GridOverlay, PipViewfinder } from '../ui/Viewfinder'
@@ -271,6 +271,7 @@ export function Viewport() {
         <Gizmo />
         <DirectDrag />
         <JointGizmo />
+        <TouchTwist />
         <RenderPipeline />
       </Canvas>
       <FrameMask />

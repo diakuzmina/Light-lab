@@ -8,6 +8,8 @@ import { create } from 'zustand'
 import type { ModelItem } from '../store/scene'
 import type { JointId } from '../data/poses'
 import { editorOnly, rig } from './editorObjects'
+import { windAt } from './effects'
+import { useScene } from '../store/scene'
 
 const DEG = Math.PI / 180
 
@@ -285,6 +287,41 @@ function applyPose(r: Rig, pose: ModelItem['pose'], headOverride: THREE.Euler | 
 
 type Props = { model: ModelItem; selected: boolean; onSelect: (e: ThreeEvent<MouseEvent>) => void }
 
+type WindUniforms = { uWind: { value: THREE.Vector3 }; uTime: { value: number }; uCrown: { value: number } }
+
+/**
+ * Вітер від вентилятора у волоссі: пасма зміщуються за вітром у вершинному шейдері.
+ * Біля маківки волосся тримається (брови й вії майже не рухаються), кінці довгого волосся — найсильніше.
+ */
+function addHairWind(m: THREE.Material, u: WindUniforms): THREE.Material {
+  const prev = m.onBeforeCompile
+  const prevKey = m.customProgramCacheKey()
+  m.onBeforeCompile = (sh, r) => {
+    prev?.call(m, sh, r)
+    Object.assign(sh.uniforms, u)
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uWind;\nuniform float uTime;\nuniform float uCrown;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+	{
+		float dvS = length( uWind );
+		if ( dvS > 0.002 ) {
+			vec4 dvWp = modelMatrix * vec4( transformed, 1.0 );
+			float dvK = smoothstep( 0.08, 0.5, uCrown - dvWp.y ) * 2.0;
+			float dvF = 0.7 + 0.45 * sin( uTime * 9.0 + dvWp.y * 17.0 + dvWp.x * 11.0 ) + 0.2 * sin( uTime * 23.0 + dvWp.z * 31.0 );
+			vec3 dvD = uWind * ( 0.05 * dvK * dvF );
+			dvD.y += dvS * 0.025 * dvK;
+			mvPosition.xyz += ( viewMatrix * vec4( dvD, 0.0 ) ).xyz;
+			gl_Position = projectionMatrix * mvPosition;
+		}
+	}`,
+      )
+  }
+  m.customProgramCacheKey = () => prevKey + '-wind'
+  return m
+}
+
 export function GlbModel({ model, selected, onSelect }: Props) {
   const gl = useThree((s) => s.gl)
   const [gltf, setGltf] = useState<GLTF | null>(null)
@@ -307,6 +344,7 @@ export function GlbModel({ model, selected, onSelect }: Props) {
   }, [r, model.assetId, setNames])
 
   // матеріали
+  const wind = useMemo<WindUniforms>(() => ({ uWind: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCrown: { value: 1.7 } }), [])
   useEffect(() => {
     if (!r) return
     const tr = modelTranslucency(model)
@@ -314,10 +352,12 @@ export function GlbModel({ model, selected, onSelect }: Props) {
     for (const m of r.meshes) {
       const orig = r.origMats.get(m)!
       if (model.glbMaterial === 'grey') m.material = greyMat
-      else if (tr <= 0) m.material = orig
       else {
         const one = (x: THREE.Material) => {
-          const t = translucentMaterial(x, { kind: transKindOf(x), strength: tr })
+          const hair = transKindOf(x) === 'hair'
+          if (tr <= 0 && !hair) return x
+          const t = tr > 0 ? translucentMaterial(x, { kind: transKindOf(x), strength: tr }) : x.clone()
+          if (hair) addHairWind(t, wind)
           made.push(t)
           return t
         }
@@ -339,7 +379,13 @@ export function GlbModel({ model, selected, onSelect }: Props) {
   const hasSkel = !!r && Object.keys(r.bones).length >= 6
   const group = useRef<THREE.Group>(null)
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
+    // вітер від вентиляторів на рівні голови
+    const crown = model.position[1] + model.height - model.hipDrop
+    wind.uCrown.value = crown
+    wind.uTime.value = clock.elapsedTime
+    const w = windAt(_v.set(model.position[0], crown - 0.25, model.position[2]), useScene.getState().props)
+    wind.uWind.value.lerp(w, 0.08)
     if (!r || !hasSkel) return
     let head: THREE.Euler | null = null
     const neck = r.bones.neck ?? r.bones.head

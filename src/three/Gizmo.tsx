@@ -9,6 +9,123 @@ import { useTools } from '../store/tools'
 
 type Pose = { position: Vec3; target?: Vec3; rotationY?: number; pitch?: number; yaw?: number; roll?: number; locked: boolean; key: string }
 const NONE = {} as Record<string, never>
+const COARSE = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+
+/** Поворот вибраного обʼєкта навколо вертикалі на кут da (рад, проти годинникової, якщо дивитися згори). */
+function twistSelected(da: number) {
+  const st = useScene.getState()
+  const sel = st.selection
+  if (!sel) return
+  const deg = THREE.MathUtils.radToDeg(da)
+  const wrap = (v: number) => Math.round((((v + 180) % 360 + 360) % 360 - 180) * 10) / 10
+  const turnTarget = (pos: Vec3, t: Vec3): Vec3 => {
+    const dx = t[0] - pos[0]
+    const dz = t[2] - pos[2]
+    const c = Math.cos(da)
+    const s = Math.sin(da)
+    return [pos[0] + dx * c + dz * s, t[1], pos[2] - dx * s + dz * c]
+  }
+  if (sel.type === 'model') {
+    const m = st.models.find((x) => x.id === sel.id)
+    if (m && !m.locked) st.updateModel(sel.id, { rotationY: wrap(m.rotationY + deg) })
+  } else if (sel.type === 'panel') {
+    const p = st.panels.find((x) => x.id === sel.id)
+    if (p && !p.locked) st.updatePanel(sel.id, { yaw: wrap(p.yaw + deg) })
+  } else if (sel.type === 'prop') {
+    const p = st.props.find((x) => x.id === sel.id)
+    if (p && !p.locked) st.updateProp(sel.id, { yaw: wrap(p.yaw + deg) })
+  } else if (sel.type === 'light') {
+    const l = st.lights.find((x) => x.id === sel.id)
+    if (l && !l.locked) st.updateLight(sel.id, { target: turnTarget(l.position, l.target), aimLock: false })
+  } else if (sel.type === 'camera') {
+    if (!st.camera.locked) st.updateCamera({ target: turnTarget(st.camera.position, st.camera.target) })
+  }
+}
+
+/**
+ * Два пальці на телефоні: якщо жест — поворот (а не щипок чи зсув), крутимо вибраний обʼєкт навколо вертикалі.
+ * Поки крутимо, орбіта камери вимкнена.
+ */
+export function TouchTwist() {
+  const gl = useThree((s) => s.gl)
+  const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null
+  useEffect(() => {
+    const el = gl.domElement
+    let a0 = 0
+    let d0 = 0
+    let c0: [number, number] = [0, 0]
+    let last = 0
+    let mode: 'none' | 'wait' | 'twist' | 'other' = 'none'
+    const info = (e: TouchEvent) => {
+      const [p, q] = [e.touches[0], e.touches[1]]
+      return { a: Math.atan2(q.clientY - p.clientY, q.clientX - p.clientX), d: Math.hypot(q.clientX - p.clientX, q.clientY - p.clientY), c: [(p.clientX + q.clientX) / 2, (p.clientY + q.clientY) / 2] as [number, number] }
+    }
+    const start = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !useScene.getState().selection || useScene.getState().view === 'camera') {
+        if (e.touches.length !== 2 && mode === 'twist') end()
+        return
+      }
+      const i = info(e)
+      a0 = last = i.a
+      d0 = i.d
+      c0 = i.c
+      mode = 'wait'
+    }
+    const move = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || mode === 'none' || mode === 'other') return
+      const i = info(e)
+      let da = i.a - last
+      if (da > Math.PI) da -= Math.PI * 2
+      if (da < -Math.PI) da += Math.PI * 2
+      if (mode === 'wait') {
+        let tot = i.a - a0
+        if (tot > Math.PI) tot -= Math.PI * 2
+        if (tot < -Math.PI) tot += Math.PI * 2
+        const pinch = Math.abs(i.d - d0)
+        const pan = Math.hypot(i.c[0] - c0[0], i.c[1] - c0[1])
+        // поворот пальців на дузі довжиною d/2·кут — порівнюємо з щипком і зсувом
+        const arc = (Math.abs(tot) * i.d) / 2
+        if (arc > 18 && arc > pinch * 1.2 && arc > pan * 1.2) {
+          mode = 'twist'
+          if (controls) controls.enabled = false
+          gizmoState.hot = true
+          const sel = useScene.getState().selection
+          if (sel && 'id' in sel) useEditor.getState().setDragging(sel.id)
+          da = tot
+        } else if (pinch > 30 || pan > 30) {
+          mode = 'other'
+          return
+        } else return
+      }
+      last = i.a
+      // екранний кут росте за годинниковою; згори це поворот проти знака yaw
+      twistSelected(-da)
+      e.preventDefault()
+    }
+    const end = () => {
+      if (mode === 'twist') {
+        if (controls) controls.enabled = true
+        window.setTimeout(() => (gizmoState.hot = false), 50)
+        useEditor.getState().setDragging(null)
+      }
+      mode = 'none'
+    }
+    const touchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) end()
+    }
+    el.addEventListener('touchstart', start, { passive: true })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', touchEnd)
+    el.addEventListener('touchcancel', touchEnd)
+    return () => {
+      el.removeEventListener('touchstart', start)
+      el.removeEventListener('touchmove', move)
+      el.removeEventListener('touchend', touchEnd)
+      el.removeEventListener('touchcancel', touchEnd)
+    }
+  }, [gl, controls])
+  return null
+}
 
 function selectedPose(s: SceneState): Pose | null {
   const sel = s.selection
@@ -65,7 +182,8 @@ export function Gizmo() {
   }, [])
 
   useEffect(() => {
-    tc.setSize(0.85)
+    // на телефоні стрілки більші — по них легше влучити пальцем
+    tc.setSize(COARSE ? 1.55 : 0.85)
     const helper = tc.getHelper()
     overlayRoots.add(helper)
     return () => {
@@ -217,7 +335,7 @@ export function JointGizmo() {
   const tc = useMemo(() => new TransformControls(camera, gl.domElement), [camera, gl])
 
   useEffect(() => {
-    tc.setSize(0.6)
+    tc.setSize(COARSE ? 1.05 : 0.6)
     tc.setMode('rotate')
     tc.setSpace('local')
     const helper = tc.getHelper()
