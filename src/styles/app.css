@@ -827,7 +827,8 @@ optgroup { background: var(--panel-2); color: var(--text-2); font-style: normal;
   .vp-toolbar .chip, .vp-toolbar button { white-space: nowrap; flex: none; }
   .modal-head .note { display: none; }
   .modal-head { padding: 12px 14px; }
-  .vp-toolbar { left: 8px; right: 8px; top: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .vp-toolbar { left: 8px; right: 8px; top: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .vp-toolbar > * { touch-action: pan-x; }
   .vp-toolbar::-webkit-scrollbar { display: none; }
   .vp-hint { display: none; }
 
