@@ -551,95 +551,150 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     let dir = Math.atan2(l.target[0] - l.position[0], l.target[2] - l.position[2])
     const planar = Math.hypot(l.target[0] - l.position[0], l.target[2] - l.position[2])
     if (planar < 0.05) dir = 0
-    // промінь
+    // нахил: прилад, що світить майже вертикально (над головою чи знизу), малюємо видом зверху
+    const vert = l.target[1] - l.position[1]
+    const tilt = Math.atan2(Math.abs(vert), planar)
+    const overhead = tilt > 55 * DEG
     const em = computeEmission(l, camera)
-    const beam = Math.min(140, mod.kind === 'bare' ? 120 : mod.beam) * DEG
-    const reach = Math.min(Math.hypot(l.target[0] - l.position[0], l.target[2] - l.position[2]) || 1.5, 4)
-    if (on) {
-      const grad = ctx.createRadialGradient(lx, ly, 0, lx, ly, reach * scale)
-      grad.addColorStop(0, 'rgba(239,232,218,0.16)')
-      grad.addColorStop(1, 'rgba(239,232,218,0)')
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      ctx.moveTo(lx, ly)
-      ctx.arc(lx, ly, reach * scale, Math.PI / 2 - dir - beam / 2, Math.PI / 2 - dir + beam / 2)
-      ctx.closePath()
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(239,232,218,0.28)'
-      ctx.lineWidth = u * 0.12
-      ctx.setLineDash([u * 0.4, u * 0.6])
-      ctx.beginPath()
-      ctx.moveTo(lx, ly)
-      ctx.lineTo(X(l.target[0]), Y(l.target[2]))
-      ctx.stroke()
-      ctx.setLineDash([])
-    }
-    // насадка у реальному масштабі (мінімум — читабельний розмір)
-    ctx.save()
-    ctx.translate(lx, ly)
-    ctx.rotate(-dir)
-    const fw = Math.max(u * 2.4, (mod.kind === 'bare' ? em.sizeM : mod.w) * scale)
-    const depth = Math.max(u * 1.2, Math.min(mod.depth || 0.1, 0.7) * scale)
-    ctx.fillStyle = on ? C.text : C.text3
-    ctx.strokeStyle = on ? C.text : C.text3
-    ctx.lineWidth = u * 0.35
-    switch (mod.kind) {
-      case 'softbox':
-      case 'octa':
-      case 'strip':
-      case 'lantern':
-      case 'paneldiff':
-      case 'tubediff':
+    if (overhead) {
+      // пляма світла на рівні цілі
+      if (on) {
+        const beamO = Math.min(140, mod.kind === 'bare' ? 120 : mod.beam) * DEG
+        const rr = Math.min(2.5, Math.max(0.4, Math.abs(vert) * Math.tan(beamO / 2))) * scale
+        const tx = X(l.target[0])
+        const ty = Y(l.target[2])
+        const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, rr)
+        g.addColorStop(0, 'rgba(239,232,218,0.2)')
+        g.addColorStop(1, 'rgba(239,232,218,0)')
+        ctx.fillStyle = g
         ctx.beginPath()
-        ctx.moveTo(-u * 0.6, -depth)
-        ctx.lineTo(u * 0.6, -depth)
-        ctx.lineTo(fw / 2, 0)
-        ctx.lineTo(-fw / 2, 0)
-        ctx.closePath()
-        ctx.globalAlpha = 0.25
+        ctx.arc(tx, ty, rr, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 1
-        ctx.stroke()
-        ctx.lineWidth = u * 0.7
+      }
+      ctx.save()
+      ctx.translate(lx, ly)
+      ctx.rotate(-dir)
+      const fw = Math.max(u * 2.4, (mod.kind === 'bare' ? em.sizeM : mod.w) * scale)
+      // уздовж напрямку фронт видно скорочено: h·sin(нахилу)
+      const fl = Math.max(u * 1.6, (mod.kind === 'bare' ? em.sizeM : mod.h || mod.w) * Math.sin(tilt) * scale)
+      ctx.fillStyle = on ? C.text : C.text3
+      ctx.strokeStyle = on ? C.text : C.text3
+      ctx.lineWidth = u * 0.35
+      ctx.beginPath()
+      if (mod.kind === 'octa') {
+        for (let i = 0; i < 8; i++) {
+          const a = ((i + 0.5) / 8) * Math.PI * 2
+          const px = (Math.cos(a) * fw) / 2
+          const py = (Math.sin(a) * fl) / 2
+          if (i) ctx.lineTo(px, py)
+          else ctx.moveTo(px, py)
+        }
+        ctx.closePath()
+      } else if (mod.kind === 'softbox' || mod.kind === 'strip' || mod.kind === 'paneldiff' || mod.kind === 'tubediff') {
+        ctx.rect(-fw / 2, -fl / 2, fw, fl)
+      } else {
+        ctx.ellipse(0, 0, fw / 2, fl / 2, 0, 0, Math.PI * 2)
+      }
+      ctx.globalAlpha = 0.22
+      ctx.fill()
+      ctx.globalAlpha = 1
+      ctx.stroke()
+      // центр приладу й позначка «вниз»/«вгору»
+      ctx.beginPath()
+      ctx.arc(0, 0, u * 0.55, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    } else {
+      // промінь
+      const beam = Math.min(140, mod.kind === 'bare' ? 120 : mod.beam) * DEG
+      const reach = Math.min(Math.hypot(l.target[0] - l.position[0], l.target[2] - l.position[2]) || 1.5, 4)
+      if (on) {
+        const grad = ctx.createRadialGradient(lx, ly, 0, lx, ly, reach * scale)
+        grad.addColorStop(0, 'rgba(239,232,218,0.16)')
+        grad.addColorStop(1, 'rgba(239,232,218,0)')
+        ctx.fillStyle = grad
         ctx.beginPath()
-        ctx.moveTo(-fw / 2, 0)
-        ctx.lineTo(fw / 2, 0)
-        ctx.stroke()
-        break
-      case 'umbrella':
-      case 'para':
-      case 'beauty':
-      case 'reflector': {
-        const r = fw / 2
+        ctx.moveTo(lx, ly)
+        ctx.arc(lx, ly, reach * scale, Math.PI / 2 - dir - beam / 2, Math.PI / 2 - dir + beam / 2)
+        ctx.closePath()
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(239,232,218,0.28)'
+        ctx.lineWidth = u * 0.12
+        ctx.setLineDash([u * 0.4, u * 0.6])
         ctx.beginPath()
-        ctx.moveTo(-r, 0)
-        ctx.quadraticCurveTo(0, -depth * 1.6, r, 0)
+        ctx.moveTo(lx, ly)
+        ctx.lineTo(X(l.target[0]), Y(l.target[2]))
         ctx.stroke()
-        if (mod.kind === 'beauty') {
+        ctx.setLineDash([])
+      }
+      // насадка у реальному масштабі (мінімум — читабельний розмір)
+      ctx.save()
+      ctx.translate(lx, ly)
+      ctx.rotate(-dir)
+      const fw = Math.max(u * 2.4, (mod.kind === 'bare' ? em.sizeM : mod.w) * scale)
+      const depth = Math.max(u * 1.2, Math.min(mod.depth || 0.1, 0.7) * scale)
+      ctx.fillStyle = on ? C.text : C.text3
+      ctx.strokeStyle = on ? C.text : C.text3
+      ctx.lineWidth = u * 0.35
+      switch (mod.kind) {
+        case 'softbox':
+        case 'octa':
+        case 'strip':
+        case 'lantern':
+        case 'paneldiff':
+        case 'tubediff':
           ctx.beginPath()
-          ctx.arc(0, -depth * 0.2, u * 0.4, 0, Math.PI * 2)
+          ctx.moveTo(-u * 0.6, -depth)
+          ctx.lineTo(u * 0.6, -depth)
+          ctx.lineTo(fw / 2, 0)
+          ctx.lineTo(-fw / 2, 0)
+          ctx.closePath()
+          ctx.globalAlpha = 0.25
           ctx.fill()
-        }
-        break
-      }
-      default: {
-        // голий прилад, тубус, шторки, френель, оптичний спот
-        ctx.fillRect(-u * 1.1, -u * 2, u * 2.2, u * 2)
-        if (mod.kind === 'barndoors') {
-          ctx.beginPath()
-          ctx.moveTo(-u * 1.1, 0)
-          ctx.lineTo(-u * 2, u * 1.2)
-          ctx.moveTo(u * 1.1, 0)
-          ctx.lineTo(u * 2, u * 1.2)
+          ctx.globalAlpha = 1
           ctx.stroke()
+          ctx.lineWidth = u * 0.7
+          ctx.beginPath()
+          ctx.moveTo(-fw / 2, 0)
+          ctx.lineTo(fw / 2, 0)
+          ctx.stroke()
+          break
+        case 'umbrella':
+        case 'para':
+        case 'beauty':
+        case 'reflector': {
+          const r = fw / 2
+          ctx.beginPath()
+          ctx.moveTo(-r, 0)
+          ctx.quadraticCurveTo(0, -depth * 1.6, r, 0)
+          ctx.stroke()
+          if (mod.kind === 'beauty') {
+            ctx.beginPath()
+            ctx.arc(0, -depth * 0.2, u * 0.4, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          break
         }
-        if (mod.kind === 'snoot' || mod.kind === 'optical') ctx.fillRect(-u * 0.5, 0, u, u * 1.6)
+        default: {
+          // голий прилад, тубус, шторки, френель, оптичний спот
+          ctx.fillRect(-u * 1.1, -u * 2, u * 2.2, u * 2)
+          if (mod.kind === 'barndoors') {
+            ctx.beginPath()
+            ctx.moveTo(-u * 1.1, 0)
+            ctx.lineTo(-u * 2, u * 1.2)
+            ctx.moveTo(u * 1.1, 0)
+            ctx.lineTo(u * 2, u * 1.2)
+            ctx.stroke()
+          }
+          if (mod.kind === 'snoot' || mod.kind === 'optical') ctx.fillRect(-u * 0.5, 0, u, u * 1.6)
+        }
       }
+      ctx.restore()
     }
-    ctx.restore()
     // номер
-    const bx = lx - Math.sin(dir) * (u * 2.6)
-    const by = ly - Math.cos(dir) * (u * 2.6)
+    const ovR = overhead ? Math.max(u * 2.4, (mod.kind === 'bare' ? em.sizeM : mod.w) * scale) / 2 : 0
+    const bx = overhead ? lx - ovR * 0.72 - u * 1.2 : lx - Math.sin(dir) * (u * 2.6)
+    const by = overhead ? ly - ovR * 0.72 - u * 1.2 : ly - Math.cos(dir) * (u * 2.6)
     ctx.fillStyle = on ? C.accent : '#3a3d44'
     ctx.beginPath()
     ctx.arc(bx, by, u * 1.45, 0, Math.PI * 2)
@@ -660,11 +715,11 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
           { t: `${pad2(n)} · ${lightName(l).toUpperCase()}`, c: on ? C.text : C.text3, s: 1.6 },
           ...(l.name ? [{ t: `${fx.short} · ${mod.name}`, c: C.text2, s: 1.35 }] : []),
           { t: on ? powerText(l) : 'ВИМКНЕНО', c: on ? C.text2 : C.accent, s: 1.35 },
-          { t: `d ${f1(d)} м · h ${f1(l.position[1])} м`, c: C.text3, s: 1.35 },
+          { t: `d ${f1(d)} м · h ${f1(l.position[1])} м${overhead ? (vert < 0 ? ' · згори ↓' : ' · знизу ↑') : ''}`, c: C.text3, s: 1.35 },
         ]
-    obstacle(lx, ly, u * 2.4)
+    obstacle(lx, ly, Math.max(u * 2.4, ovR))
     obstacle(bx, by, u * 1.6)
-    queue(0, lines, bx, by, Math.atan2(-Math.cos(dir), -Math.sin(dir)), u * 1.8, toHex(lightColor(l, fx, mod)))
+    queue(0, lines, bx, by, overhead ? -Math.PI * 0.75 : Math.atan2(-Math.cos(dir), -Math.sin(dir)), u * 1.8, toHex(lightColor(l, fx, mod)))
   })
 
   // світло першим (найважливіше), далі камера, модель, панелі, реквізит; на мініатюрах — лише номери приладів
