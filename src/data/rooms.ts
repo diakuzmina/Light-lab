@@ -69,6 +69,11 @@ export const ROOMS: RoomPreset[] = [
   },
   // ── Надворі
   { id: 'out-golden', outdoor: true, name: 'Парк у золоту годину', meta: '19:40 · низьке тепле сонце збоку-ззаду', studio: { outdoor: true, sunTime: 19.7, sunAz: 135, weather: 'clear', ground: 'grass', scenery: 'park', haze: 0.04 } },
+  { id: 'out-golden-clouds', outdoor: true, name: 'Золота година, хмари', meta: '20:15 · сонце між хмар, теплі відсвіти', studio: { outdoor: true, sunTime: 20.25, sunAz: 150, weather: 'partly', ground: 'grass', scenery: 'open', haze: 0.03 } },
+  { id: 'out-golden-wet', outdoor: true, name: 'Місто після дощу на заході', meta: '20:15 · мокрий асфальт горить золотом', studio: { outdoor: true, sunTime: 20.25, sunAz: 170, weather: 'after', ground: 'asphalt', scenery: 'city', haze: 0.04 } },
+  { id: 'out-golden-fog', outdoor: true, name: 'Світанок у тумані', meta: '5:45 · сонце просвічує крізь молоко', studio: { outdoor: true, sunTime: 5.75, sunAz: 140, weather: 'fog', ground: 'grass', scenery: 'park', haze: 0.08 } },
+  { id: 'out-golden-overcast', outdoor: true, name: 'Хмарний захід', meta: '20:30 · сонця нема, але тепле небо біля обрію', studio: { outdoor: true, sunTime: 20.5, sunAz: 160, weather: 'overcast', ground: 'concrete', scenery: 'city', haze: 0 } },
+  { id: 'out-golden-snow', outdoor: true, name: 'Зимова золота година', meta: '20:00 · низьке сонце по снігу', studio: { outdoor: true, sunTime: 20, sunAz: 120, weather: 'clear', ground: 'snow', scenery: 'park', haze: 0.03 } },
   { id: 'out-noon', outdoor: true, name: 'Місто, полудень', meta: '13:00 · жорстке сонце згори', studio: { outdoor: true, sunTime: 13, sunAz: 60, weather: 'clear', ground: 'concrete', scenery: 'city', haze: 0 } },
   { id: 'out-overcast', outdoor: true, name: 'Хмарний день у парку', meta: 'Мʼяке плоске світло без тіней', studio: { outdoor: true, sunTime: 14, sunAz: 40, weather: 'overcast', ground: 'grass', scenery: 'park', haze: 0 } },
   { id: 'out-blue', outdoor: true, name: 'Синя година', meta: '21:15 · сонце за обрієм, холодне небо', studio: { outdoor: true, sunTime: 21.25, sunAz: 200, weather: 'clear', ground: 'asphalt', scenery: 'city', haze: 0 } },

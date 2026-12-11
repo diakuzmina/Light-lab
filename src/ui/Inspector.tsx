@@ -85,6 +85,16 @@ function fromPolar(target: Vec3, dist: number, azDeg: number, y: number): Vec3 {
   return [target[0] + Math.sin(a) * dist, y, target[2] + Math.cos(a) * dist];
 }
 
+/** Швидкий вибір часу: працює з будь-якою погодою. */
+const SUN_TIMES: [string, number][] = [
+  ["Ранкова золота", 5.75],
+  ["Ранок", 8],
+  ["Полудень", 13],
+  ["Вечірня золота", 20.25],
+  ["Захід", 20.85],
+  ["Синя година", 21.25],
+];
+
 function OutdoorSections() {
   const st = useScene((s) => s.studio);
   const up = useScene((s) => s.updateStudio);
@@ -108,6 +118,17 @@ function OutdoorSections() {
       <div className="section">
         <SectionHead fr="FR.01" title="Сонце" />
         <div className="rows">
+          <div className="sun-times">
+            {SUN_TIMES.map(([name, h]) => (
+              <button
+                key={name}
+                className={"btn" + (Math.abs(t - h) < 0.1 ? " active" : "")}
+                onClick={() => up({ sunTime: h, roomId: undefined })}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
           <Slider
             label="Час доби"
             value={t}

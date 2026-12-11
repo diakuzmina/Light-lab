@@ -5,7 +5,7 @@ import type { Studio } from '../store/scene'
  * Природне світло під відкритим небом: сонце за часом доби, небо, погода.
  * Освітленість у люксах — як у справжнього експонометра.
  */
-export type WeatherId = 'clear' | 'haze' | 'partly' | 'overcast' | 'heavy' | 'fog' | 'rain' | 'snow'
+export type WeatherId = 'clear' | 'haze' | 'partly' | 'after' | 'overcast' | 'heavy' | 'fog' | 'rain' | 'snow'
 export type GroundId = 'grass' | 'asphalt' | 'concrete' | 'sand' | 'snow'
 export type SceneryId = 'open' | 'park' | 'city'
 
@@ -30,6 +30,7 @@ export const WEATHER: Weather[] = [
   { id: 'clear', name: 'Ясно', meta: 'Жорстке сонце, синє небо', direct: 1, sky: 1, skyK: 12000, fog: 0 },
   { id: 'haze', name: 'Легкий серпанок', meta: 'Сонце мʼякше, небо світліше', direct: 0.7, sky: 1.5, skyK: 9000, fog: 0.006 },
   { id: 'partly', name: 'Мінлива хмарність', meta: 'Сонце + світлі хмари', direct: 0.85, sky: 1.9, skyK: 8000, fog: 0 },
+  { id: 'after', name: 'Після дощу', meta: 'Сонце крізь розриви, мокрий блиск', direct: 0.8, sky: 1.7, skyK: 8500, fog: 0.005, wet: true },
   { id: 'overcast', name: 'Хмарно', meta: 'Небо — величезний софтбокс', direct: 0, sky: 0.32, skyK: 6800, fog: 0.004 },
   { id: 'heavy', name: 'Густі хмари', meta: 'Темно, плоско, холодно', direct: 0, sky: 0.13, skyK: 7200, fog: 0.008 },
   { id: 'fog', name: 'Туман', meta: 'Фон тоне в молоці', direct: 0.08, sky: 0.25, skyK: 7000, fog: 0.09 },
@@ -78,6 +79,8 @@ export interface SkyState {
   horizon: [number, number, number]
   /** яскравість неба в зеніті, кд/м² */
   skyL: number
+  /** 0…1: наскільки зараз «золота година» (сонце низько) — і для хмарної погоди */
+  dusk: number
   ground: [number, number, number]
   groundAlbedo: number
   weather: Weather
@@ -118,15 +121,17 @@ export function skyState(st: Pick<Studio, 'sunTime' | 'sunAz' | 'weather' | 'gro
   const sunLux = sunN * w.direct
   const skyLux = w.direct > 0 ? skyClear * w.sky : Math.max(0.3, totalClear * w.sky)
 
-  const sunK = elev <= 0 ? 2000 : Math.min(5600, 2000 + 4200 * (1 - Math.exp(-elev / 12)))
+  const sunK = elev <= 0 ? 2000 : Math.min(5600, 2000 + 3700 * (1 - Math.exp(-elev / 18)))
   const lowSun = elev < 12 && w.direct > 0
-  const skyK = lowSun ? w.skyK * (0.7 + 0.3 * Math.max(0, elev) / 12) : w.skyK
+  // золота година під хмарами: сонця не видно, але низ хмар біля обрію теплішає
+  const dusk = elev < 15 && elev > -5 ? 1 - Math.max(0, elev) / 15 : 0
+  const skyK = lowSun ? w.skyK * (0.7 + 0.3 * Math.max(0, elev) / 12) : w.skyK * (1 - 0.22 * dusk)
   const sunColor = norm(kelvinToLinearRGB(sunK) as [number, number, number])
   const zenith = norm(kelvinToLinearRGB(Math.min(20000, skyK)) as [number, number, number])
   // на низькому сонці горизонт теплий
-  const horizon = mix(mix(zenith, [1, 1, 1], 0.55), sunColor, lowSun ? 0.6 : 0.15)
+  const horizon = mix(mix(zenith, [1, 1, 1], 0.55), sunColor, lowSun ? 0.6 : 0.15 + 0.3 * dusk)
   const skyL = (skyLux / Math.PI) * 0.85
-  return { elev, az, dir, sunLux, skyLux, sunK, skyK, sunColor, zenith, horizon, skyL, ground: hexLin(g.hex), groundAlbedo: g.albedo, weather: w }
+  return { elev, az, dir, sunLux, skyLux, sunK, skyK, sunColor, zenith, horizon, skyL, dusk, ground: hexLin(g.hex), groundAlbedo: g.albedo, weather: w }
 }
 
 /** Освітленість (лк) на площадку з нормаллю n від неба й відбитого від землі світла. */

@@ -6,6 +6,7 @@ import { formatAperture, formatShutter } from '../data/camera'
 import { Icon } from './controls'
 import { AssistBar } from './Assist'
 import { useTools } from '../store/tools'
+import { useUI } from '../store/ui'
 
 /** RGB-гістограма + яскравість. Малюється на canvas із кадру видошукача. */
 function drawHistogram(canvas: HTMLCanvasElement, f: FrameData) {
@@ -181,6 +182,57 @@ export function ViewfinderPanel() {
           </div>,
           document.body,
         )}
+    </div>
+  )
+}
+
+/**
+ * Мінівидошукач поверх вʼюпорта на телефоні: коли вкладка «Кадр» закрита,
+ * а ти рухаєш модель чи прилад в орбіті — кадр з камери видно одразу.
+ * Торк — більший / менший, × — сховати (кнопка «Кадр» повертає).
+ */
+export function PipViewfinder() {
+  const tab = useUI((s) => s.mobileTab)
+  const view = useScene((s) => s.view)
+  const [big, setBig] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const img = useRef<HTMLCanvasElement>(null)
+  const show = tab !== 'viewfinder' && view !== 'camera'
+  useEffect(() => {
+    if (!show || hidden) return
+    return frameBus.subscribe((f) => {
+      const c = img.current
+      if (!c) return
+      if (c.width !== f.width || c.height !== f.height) {
+        c.width = f.width
+        c.height = f.height
+      }
+      c.getContext('2d')!.putImageData(new ImageData(f.pixels as unknown as Uint8ClampedArray<ArrayBuffer>, f.width, f.height), 0, 0)
+    })
+  }, [show, hidden])
+  if (!show) return null
+  if (hidden)
+    return (
+      <button className="chip vf-pip-open" onClick={() => setHidden(false)} title="Показати кадр з камери">
+        Кадр
+      </button>
+    )
+  return (
+    <div className={'vf-pip' + (big ? ' big' : '')} onClick={() => setBig(!big)} title="Кадр з камери: торкнись, щоб збільшити">
+      <span className="vf-img-wrap">
+        <canvas ref={img} className="vf-img" />
+        <GridOverlay />
+      </span>
+      <button
+        className="vf-pip-x"
+        onClick={(e) => {
+          e.stopPropagation()
+          setHidden(true)
+        }}
+        aria-label="Сховати кадр"
+      >
+        ×
+      </button>
     </div>
   )
 }

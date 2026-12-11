@@ -47,6 +47,8 @@ export function cloudCover(weatherId: string) {
       return 0.12
     case 'partly':
       return 0.5
+    case 'after':
+      return 0.6
     default:
       return 1
   }
@@ -57,9 +59,10 @@ export function makeSkyTexture(s: SkyState, W = 512, H = 256): THREE.DataTexture
   const sun = s.dir
   const clear = s.weather.direct > 0.3
   const cover = cloudCover(s.weather.id)
-  const lowSun = s.elev < 14
+  const lowSun = s.elev < 15
   // колір хмар: на низькому сонці — теплі, вдень — білі
-  const cloudTint = lowSun && clear ? [0.6 + 0.4 * s.sunColor[0], 0.55 + 0.45 * s.sunColor[1], 0.5 + 0.5 * s.sunColor[2]] : [1, 1, 1]
+  const warm = clear ? Math.min(1, s.dusk * 2.2) : 0
+  const cloudTint = lowSun && clear ? [1 + (s.sunColor[0] * 1.35 - 1) * 0.8 * warm, 1 + (s.sunColor[1] * 1.15 - 1) * 0.8 * warm, 1 + (s.sunColor[2] * 0.9 - 1) * 0.8 * warm] : [1, 1, 1]
   const grey = [s.zenith[0] * 0.3 + 0.7, s.zenith[1] * 0.3 + 0.7, s.zenith[2] * 0.3 + 0.7]
   const toH = THREE.DataUtils.toHalfFloat
   for (let j = 0; j < H; j++) {
@@ -80,7 +83,8 @@ export function makeSkyTexture(s: SkyState, W = 512, H = 256): THREE.DataTexture
       const cosA = Math.max(0, x * sun[0] + y * sun[1] + z * sun[2])
       if (clear) {
         L = s.skyL * (1.6 - 0.9 * k)
-        const glow = Math.pow(cosA, 24) * 6 + Math.pow(cosA, 4) * 0.6
+        // низьке сонце: широке золоте сяйво над обрієм у бік сонця
+        const glow = Math.pow(cosA, 24) * 6 + Math.pow(cosA, 4) * 0.6 + warm * Math.pow(cosA, 2) * Math.pow(1 - t, 2) * 1.4
         c0 += s.sunColor[0] * glow
         c1 += s.sunColor[1] * glow
         c2 += s.sunColor[2] * glow
@@ -89,6 +93,15 @@ export function makeSkyTexture(s: SkyState, W = 512, H = 256): THREE.DataTexture
         c0 = grey[0]
         c1 = grey[1]
         c2 = grey[2]
+        if (s.dusk > 0) {
+          // сонце сідає за хмарами: теплий відсвіт знизу хмар у бік сонця
+          const az = Math.pow(Math.max(0, (x * sun[0] + z * sun[2]) / (Math.hypot(sun[0], sun[2]) || 1)), 2)
+          const g = s.dusk * az * Math.pow(1 - t, 3) * (s.weather.direct > 0 ? 0.8 : 0.55)
+          c0 += (s.sunColor[0] * 1.25 - c0) * g
+          c1 += (s.sunColor[1] * 1.1 - c1) * g
+          c2 += (s.sunColor[2] - c2) * g
+          L *= 1 + g * 1.2
+        }
       }
       // хмари: шар на «стелі», проєкція з точки огляду
       if (y > 0.005) {

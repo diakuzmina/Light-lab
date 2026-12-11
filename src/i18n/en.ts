@@ -1116,6 +1116,13 @@ LED майже не гріється — гель можна кріпити пр
 Ясно | Clear
 Легкий серпанок | Light haze
 Мінлива хмарність | Partly cloudy
+Після дощу | After rain
+Сонце крізь розриви, мокрий блиск | Sun through gaps, wet sheen
+Ранкова золота | Morning golden
+Ранок | Morning
+Полудень | Noon
+Вечірня золота | Evening golden
+Захід | Sunset
 Хмарно | Overcast
 Густі хмари | Heavy clouds
 Туман | Fog
@@ -1130,6 +1137,16 @@ LED майже не гріється — гель можна кріпити пр
 Місто, будинки | City, buildings
 Надворі | Outdoors
 Парк у золоту годину | Park at golden hour
+Золота година, хмари | Golden hour, clouds
+20:15 · сонце між хмар, теплі відсвіти | 20:15 · sun between clouds, warm glow
+Місто після дощу на заході | City after rain at sunset
+20:15 · мокрий асфальт горить золотом | 20:15 · wet asphalt glows gold
+Світанок у тумані | Foggy sunrise
+5:45 · сонце просвічує крізь молоко | 5:45 · sun shining through the mist
+Хмарний захід | Overcast sunset
+20:30 · сонця нема, але тепле небо біля обрію | 20:30 · no sun, but a warm sky at the horizon
+Зимова золота година | Winter golden hour
+20:00 · низьке сонце по снігу | 20:00 · low sun over snow
 Місто, полудень | City at noon
 Хмарний день у парку | Overcast day in the park
 Синя година | Blue hour

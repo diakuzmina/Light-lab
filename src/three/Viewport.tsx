@@ -21,7 +21,7 @@ import { DirectDrag } from './DirectDrag'
 import { Gizmo, JointGizmo } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 import { MeterLayer } from '../ui/Assist'
-import { GridOverlay } from '../ui/Viewfinder'
+import { GridOverlay, PipViewfinder } from '../ui/Viewfinder'
 import { WORK_ON, useTools } from '../store/tools'
 import { useUI } from '../store/ui'
 
@@ -333,6 +333,7 @@ export function Viewport() {
       </div>
       <MeterLayer wrap={wrap} />
       <ViewHint />
+      <PipViewfinder />
     </div>
   )
 }

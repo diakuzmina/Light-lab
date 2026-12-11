@@ -890,3 +890,43 @@ optgroup { background: var(--panel-2); color: var(--text-2); font-style: normal;
   .start-actions .btn.big { flex: 1 1 100%; justify-content: center; }
   .start-foot { display: none; }
 }
+
+/* мінівидошукач поверх вʼюпорта — лише на телефоні */
+.vf-pip, .vf-pip-open { display: none; }
+@media (max-width: 900px) {
+  .vf-pip {
+    display: block;
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 30%;
+    max-width: 150px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: #000;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    touch-action: manipulation;
+    z-index: 3;
+  }
+  .vf-pip.big { width: auto; max-width: none; top: 46px; }
+  .vf-pip.big .vf-img-wrap { height: 100%; }
+  .vf-pip.big canvas.vf-img { height: 100%; width: auto; }
+  .vf-pip .vf-img-wrap { position: relative; display: block; }
+  .vf-pip canvas.vf-img { display: block; width: 100%; height: auto; max-height: none; }
+  .vf-pip-x {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: rgba(5, 7, 11, 0.9);
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .vf-pip-open { display: inline-flex; position: absolute; right: 8px; bottom: 8px; z-index: 3; }
+}
+.sun-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.sun-times .btn { height: 28px; padding: 0 4px; font-size: 10px; white-space: nowrap; }

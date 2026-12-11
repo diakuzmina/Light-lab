@@ -11,6 +11,8 @@ import { buildScenery, groundGeometry, groundTexture, patchMaterial, type Part }
 const SHADOW_RES = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2048 : 4096
 
 const SKY_R = 600
+/** Яскравість диска сонця, кд/м²: освітленість / тілесний кут диска (обмежено, щоб не переповнити буфер). */
+const SUN_DISC_L = (lux: number) => Math.min(60000, lux / (Math.PI * 0.0075 * 0.0075))
 
 /** Небо: сфера з HDR-текстурою (градієнт, сяйво сонця, хмари). Яскравість — справжня, кд/м². */
 function SkyDome({ s, tex }: { s: SkyState; tex: THREE.DataTexture }) {
@@ -78,7 +80,7 @@ function Sun({ s }: { s: SkyState }) {
       {s.weather.direct > 0.5 && (
         <mesh position={[s.dir[0] * (SKY_R - 10), s.dir[1] * (SKY_R - 10), s.dir[2] * (SKY_R - 10)]} userData={{ editorOnly: true }}>
           <sphereGeometry args={[SKY_R * 0.0075, 16, 8]} />
-          <meshBasicMaterial color={color.clone().multiplyScalar(s.sunLux / 20)} toneMapped={false} fog={false} />
+          <meshBasicMaterial color={color.clone().multiplyScalar(SUN_DISC_L(s.sunLux))} toneMapped={false} fog={false} />
         </mesh>
       )}
     </>
@@ -204,8 +206,9 @@ export function Outdoor() {
   const tex = useMemo(() => makeSkyTexture(s), [s])
   useEffect(() => () => tex.dispose(), [tex])
   const env = useSkyEnv(tex)
-  const snow = s.weather.id === 'snow'
-  const ground: GroundId = snow ? 'snow' : (groundSel ?? 'grass')
+  // зимова обстановка (ялини) — і в снігопад, і просто на сніговій землі
+  const snow = s.weather.id === 'snow' || groundSel === 'snow'
+  const ground: GroundId = s.weather.id === 'snow' ? 'snow' : (groundSel ?? 'grass')
   return (
     <group>
       <SkyDome s={s} tex={tex} />
