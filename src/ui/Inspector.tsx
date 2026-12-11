@@ -1,4 +1,6 @@
 import { ROOMS } from '../data/rooms'
+import { openingPlace, polygonArea, wallSeg } from '../lib/room'
+import { useUI } from '../store/ui'
 import { GROUNDS, SCENERY, WEATHER, skyState } from '../lib/sky'
 import { useScene, CYC_COLORS, type StudioWindow, lightLabel, panelLabel, propLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
 import { ASPECTS, BODY_PRESETS, ISOS, LENSES, LENS_GROUPS, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter, getBody, lensApertures, lensMaxAperture, lensMountsFor } from '../data/camera'
@@ -99,7 +101,16 @@ function StudioInspector() {
   const applyRoom = useScene((s) => s.applyRoom)
   const cycOn = st.cyc !== false
   const wins = st.windows ?? []
-  const span = (w: StudioWindow) => Math.max(0.2, (w.wall === 'left' || w.wall === 'right' ? st.roomDepth : st.roomWidth) - w.width - 0.2)
+  const span = (w: StudioWindow) => Math.max(0.2, openingPlace(st, w).len - w.width - 0.2)
+  const hasPlan = (st.plan?.length ?? 0) >= 3
+  const wallOptions = hasPlan
+    ? st.plan!.map((_, i) => ({ id: String(i), label: `Стіна ${i + 1} · ${wallSeg(st.plan!, i).len.toFixed(1)} м` }))
+    : [
+        { id: 'left', label: 'Ліва стіна' },
+        { id: 'right', label: 'Права стіна' },
+        { id: 'back', label: 'Задня стіна' },
+        { id: 'front', label: 'Передня стіна' },
+      ]
   const setWin = (i: number, p: Partial<StudioWindow>) => up({ windows: wins.map((w, j) => (j === i ? { ...w, ...p } : w)), roomId: undefined })
   const locSwitch = (
     <div className="section">
@@ -182,10 +193,31 @@ function StudioInspector() {
       <div className="section">
         <SectionHead fr="FR.02" title="Приміщення" />
         <div className="rows">
+          {hasPlan ? (
+            <>
+              <p className="note">
+                Кімната за планом: {st.plan!.length} стін, {Math.abs(polygonArea(st.plan!)).toFixed(1)} м², габарити {st.roomWidth.toFixed(1)} × {st.roomDepth.toFixed(1)} м.
+              </p>
+              <div className="row2">
+                <button className="btn" onClick={() => useUI.getState().setPlanOpen(true)}>
+                  Редагувати план…
+                </button>
+                <button className="btn ghost" onClick={() => up({ plan: undefined, windows: [], roomId: undefined })}>
+                  Прямокутна кімната
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
           <div className="row2">
-            <Slider label="Ширина" value={st.roomWidth} min={cycOn ? 8 : 3} max={30} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomWidth: cycOn ? Math.max(v, st.cycWidth + 1) : v, roomId: undefined })} />
-            <Slider label="Глибина" value={st.roomDepth} min={cycOn ? 8 : 3} max={30} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomDepth: cycOn ? Math.max(v, st.cycDepth + 2) : v, roomId: undefined })} />
-          </div>
+                <Slider label="Ширина" value={st.roomWidth} min={cycOn ? 8 : 3} max={30} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomWidth: cycOn ? Math.max(v, st.cycWidth + 1) : v, roomId: undefined })} />
+                <Slider label="Глибина" value={st.roomDepth} min={cycOn ? 8 : 3} max={30} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomDepth: cycOn ? Math.max(v, st.cycDepth + 2) : v, roomId: undefined })} />
+              </div>
+              <button className="btn" onClick={() => useUI.getState().setPlanOpen(true)}>
+                Намалювати кімнату довільної форми…
+              </button>
+            </>
+          )}
           <Slider label="Висота стелі" value={st.roomHeight} min={cycOn ? 3 : 2.3} max={10} step={0.1} digits={1} unit="м" onChange={(v) => up({ roomHeight: cycOn ? Math.max(v, st.cycHeight + 0.3) : v, roomId: undefined })} />
           <Field label="Колір стін">
             <Swatches value={st.wallColor} options={WALL_COLORS} onChange={(hex) => up({ wallColor: hex })} />
@@ -210,19 +242,14 @@ function StudioInspector() {
         <div className="rows">
           {wins.map((w, i) => (
             <div key={i} className="rows" style={{ borderTop: i ? '1px solid var(--line)' : undefined, paddingTop: i ? 8 : 0 }}>
-              <Field label={`Вікно ${i + 1}`}>
+              <Field label={`${w.kind === 'door' ? 'Двері' : 'Вікно'} ${i + 1}`}>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <Select
-                    value={w.wall}
-                    onChange={(v) => setWin(i, { wall: v })}
-                    options={[
-                      { id: 'left', label: 'Ліва стіна' },
-                      { id: 'right', label: 'Права стіна' },
-                      { id: 'back', label: 'Задня стіна' },
-                      { id: 'front', label: 'Передня стіна' },
-                    ]}
+                    value={String(w.wall)}
+                    onChange={(v) => setWin(i, { wall: /^\d+$/.test(v) ? Number(v) : (v as StudioWindow['wall']), pos: 0 })}
+                    options={wallOptions}
                   />
-                  <button className="btn ghost" title="Прибрати вікно" onClick={() => up({ windows: wins.filter((_, j) => j !== i), roomId: undefined })}>
+                  <button className="btn ghost" title="Прибрати" onClick={() => up({ windows: wins.filter((_, j) => j !== i), roomId: undefined })}>
                     ×
                   </button>
                 </div>
@@ -232,14 +259,20 @@ function StudioInspector() {
                 <Slider label="Ширина" value={w.width} min={0.4} max={4} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { width: v })} />
                 <Slider label="Висота" value={w.height} min={0.4} max={Math.max(0.5, st.roomHeight - w.sill - 0.05)} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { height: v })} />
               </div>
-              <Slider label="Підвіконня" value={w.sill} min={0} max={Math.max(0.1, st.roomHeight - w.height - 0.05)} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { sill: v })} />
+              {w.kind !== 'door' && <Slider label="Підвіконня" value={w.sill} min={0} max={Math.max(0.1, st.roomHeight - w.height - 0.05)} step={0.05} digits={2} unit="м" onChange={(v) => setWin(i, { sill: v })} />}
             </div>
           ))}
           <button
             className="btn ghost"
-            onClick={() => up({ cyc: wins.length ? st.cyc : false, windows: [...wins, { wall: 'left', pos: 0, width: 1.4, height: Math.min(2, st.roomHeight - 1), sill: 0.8 }], daylight: st.daylight ?? 2500, daylightK: st.daylightK ?? 6000, roomId: undefined })}
+            onClick={() => up({ cyc: wins.length ? st.cyc : false, windows: [...wins, { wall: hasPlan ? 0 : 'left', pos: 0, width: 1.4, height: Math.min(2, st.roomHeight - 1), sill: 0.8 }], daylight: st.daylight ?? 2500, daylightK: st.daylightK ?? 6000, roomId: undefined })}
           >
             + Додати вікно
+          </button>
+          <button className="btn ghost" onClick={() => up({ windows: [...wins, { kind: 'door', wall: hasPlan ? 0 : 'front', pos: 0, width: 0.9, height: Math.min(2.1, st.roomHeight - 0.1), sill: 0 }], roomId: undefined })}>
+            + Додати двері
+          </button>
+          <button className="btn" onClick={() => useUI.getState().setPlanOpen(true)}>
+            Редактор плану кімнати…
           </button>
           {wins.length > 0 && (
             <>

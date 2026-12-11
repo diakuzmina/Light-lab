@@ -11,18 +11,15 @@ import { LENSES, formatAperture, formatShutter } from '../data/camera'
 import { getFilter } from '../data/filters'
 import { horizontalFov } from './optics'
 import { computeEmission, formatImpulse, lightColor } from './lightPhysics'
-import { CYC_Z_BACK, roomCenterZ } from './room'
+import { CYC_Z_BACK, bbox, openingPlace, roomPolygon } from './room'
 import { skyState } from './sky'
 import type { Studio, StudioWindow } from '../store/scene'
 
-/** Кінці вікна на плані (t = 0 / 1). */
+/** Кінці вікна чи дверей на плані (t = 0 / 1). */
 function windowXZ(st: Studio, w: StudioWindow, t: number): [number, number] {
-  const zc = roomCenterZ(st)
-  const along = w.pos + (t - 0.5) * w.width
-  if (w.wall === 'left') return [-st.roomWidth / 2, zc + along]
-  if (w.wall === 'right') return [st.roomWidth / 2, zc + along]
-  if (w.wall === 'back') return [along, zc - st.roomDepth / 2]
-  return [along, zc + st.roomDepth / 2]
+  const o = openingPlace(st, w)
+  const k = (t - 0.5) * w.width
+  return [o.c[0] + o.dir[0] * k, o.c[1] + o.dir[1] * k]
 }
 
 const C = {
@@ -153,21 +150,24 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   const outdoor = !!studio.outdoor
   const cycOn = studio.cyc !== false && !outdoor
   const hw = studio.cycWidth / 2
-  const zRoomBack = roomCenterZ(studio) - studio.roomDepth / 2
   for (const w of outdoor ? [] : (studio.windows ?? [])) pts.push(windowXZ(studio, w, 0), windowXZ(studio, w, 1))
   if (cycOn) pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
   // без циклорами стіни — частина світла (відбиття, вікна): план охоплює всю кімнату
-  else if (!outdoor) pts.push([-studio.roomWidth / 2 + 0.6, zRoomBack + 0.6], [studio.roomWidth / 2 - 0.6, zRoomBack + studio.roomDepth - 1.4])
+  else if (!outdoor) {
+    const bb = bbox(roomPolygon(studio))
+    pts.push([bb.minX + 0.6, bb.minZ + 0.6], [bb.maxX - 0.6, bb.maxZ - 1.4])
+  }
   let minX = Math.min(...pts.map((p) => p[0])) - 0.6
   let maxX = Math.max(...pts.map((p) => p[0])) + 0.6
   let minZ = Math.min(cycOn ? CYC_Z_BACK - 0.3 : Infinity, ...pts.map((p) => p[1])) - 0.6
   let maxZ = Math.max(...pts.map((p) => p[1])) + 1.4
   // обмеження кімнатою
   if (!outdoor) {
-    minX = Math.max(minX, -studio.roomWidth / 2)
-    maxX = Math.min(maxX, studio.roomWidth / 2)
-    minZ = Math.max(minZ, zRoomBack)
-    maxZ = Math.min(maxZ, zRoomBack + studio.roomDepth)
+    const bb = bbox(roomPolygon(studio))
+    minX = Math.max(minX, bb.minX)
+    maxX = Math.min(maxX, bb.maxX)
+    minZ = Math.max(minZ, bb.minZ)
+    maxZ = Math.min(maxZ, bb.maxZ)
   }
   const top = opts.title ? 9 * u : 2 * u
   const bottom = opts.legend ? 9 * u : 2 * u
@@ -226,11 +226,15 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   } else if (!cycOn) {
     ctx.strokeStyle = C.text2
     ctx.lineWidth = u * 0.7
-    ctx.strokeRect(X(-studio.roomWidth / 2), Y(zRoomBack), studio.roomWidth * scale, studio.roomDepth * scale)
+    const poly = roomPolygon(studio)
+    ctx.beginPath()
+    poly.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z))))
+    ctx.closePath()
+    ctx.stroke()
   }
   for (const w of outdoor ? [] : (studio.windows ?? [])) {
     const [a, b] = [windowXZ(studio, w, 0), windowXZ(studio, w, 1)]
-    ctx.strokeStyle = '#9cc7ff'
+    ctx.strokeStyle = w.kind === 'door' ? '#b08a64' : '#9cc7ff'
     ctx.lineWidth = u * 1.1
     ctx.beginPath()
     ctx.moveTo(X(a[0]), Y(a[1]))

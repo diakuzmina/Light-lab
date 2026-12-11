@@ -1147,4 +1147,48 @@ LED майже не гріється — гель можна кріпити пр
 Рама над головою 1.8×1.8 | Overhead frame 1.8×1.8
 Рама над головою 3.6×3.6 (батерфляй) | Overhead frame 3.6×3.6 (butterfly)
 Рама 6×6 м (сонце надворі) | 6×6 m frame (sun outdoors)
+ПЛАН ПРИМІЩЕННЯ | ROOM PLAN
+Намалюй кімнату | Draw your room
+Намалювати свою кімнату | Draw your own room
+План будь-якої форми, вікна, двері, підкладка | Any-shape plan, windows, doors, underlay
+Кути й отвори | Corners and openings
+Намалювати заново | Redraw
+Прямокутник 6×5 | Rectangle 6×5
+Г-подібна | L-shaped
+З нішею | With alcove
+Лофт зі скошеним кутом | Loft with a cut corner
+Вмістити | Fit
+Шаблони | Templates
+Площа | Area
+Габарити | Dimensions
+Висота стелі | Ceiling height
+Прибрати кут | Remove corner
+Кут | Corner
+Підвіконня | Sill
+Прибрати двері | Remove door
+Прибрати вікно | Remove window
+Двері | Door
+двері | door
+вікно | window
+Прозорість | Opacity
+Ширина зображення | Image width
+Підкласти план (фото чи скан) | Underlay a plan (photo or scan)
+Завантажити зображення | Upload image
+Замінити зображення | Replace image
+Прибрати підкладку | Remove underlay
+Привʼязка до сітки 5 см | Snap to 5 cm grid
+Циклорама в кімнаті | Cyc in the room
+План кімнати застосовано | Room plan applied
+Клікни по стіні, щоб поставити отвір. | Click a wall to place the opening.
+Клікай кути по черзі; клік по першому (червоному) кутку замикає контур. Esc — скасувати. | Click the corners in turn; clicking the first (red) corner closes the outline. Esc cancels.
+Тягни кути й отвори. Подвійний клік по стіні — новий кут. Delete — прибрати вибране. Shift — без привʼязки до сітки 5 см. | Drag corners and openings. Double-click a wall to add a corner. Delete removes the selection. Shift disables the 5 cm snap.
+Тягни зображення мишею, щоб сумістити. Підбери ширину так, щоб відома стіна збіглась із розміром на сітці, і обведи контур інструментом «Намалювати заново». | Drag the image to align it. Set the width so a known wall matches the grid, then trace the outline with «Redraw».
+Камера опинилась поза кімнатою — після застосування її буде підсунуто всередину. | The camera is outside the room — it will be moved inside when you apply.
+Модель опинилась поза кімнатою — підсунь її після застосування. | The model is outside the room — move it after applying.
+Редагувати план… | Edit plan…
+Прямокутна кімната | Rectangular room
+Намалювати кімнату довільної форми… | Draw a room of any shape…
++ Додати двері | + Add door
+Редактор плану кімнати… | Room plan editor…
+Стіна | Wall
 `

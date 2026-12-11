@@ -6,7 +6,7 @@ import { computeBounce } from '../lib/bounce'
 import { buildCycGeometry } from './cycGeometry'
 import { concreteTexture, woodTexture } from './textures'
 
-import { CYC_Z_BACK, roomCenterZ } from '../lib/room'
+import { CYC_Z_BACK, openingPlace, roomCenterZ, wallSeg } from '../lib/room'
 import { kelvinToLinearRGB } from '../lib/color'
 import type { StudioWindow } from '../store/scene'
 import { Outdoor } from './Outdoor'
@@ -19,23 +19,37 @@ function FloorSurface() {
   const cycColor = useScene((s) => s.studio.cycColor)
   const cycOn = useScene((s) => s.studio.cyc !== false)
 
+  const hasPlan = useScene((s) => (s.studio.plan?.length ?? 0) >= 3)
   const concrete = useMemo(() => {
     const t = concreteTexture().clone()
-    t.repeat.set(roomW / 4, roomD / 4)
+    if (hasPlan) t.repeat.set(1, 1)
+    else t.repeat.set(roomW / 4, roomD / 4)
     t.needsUpdate = true
     return t
-  }, [roomW, roomD])
+  }, [roomW, roomD, hasPlan])
   const wood = useMemo(() => {
     const t = woodTexture().clone()
-    t.repeat.set(roomW / 3, roomD / 3)
+    if (hasPlan) t.repeat.set(4 / 3, 4 / 3)
+    else t.repeat.set(roomW / 3, roomD / 3)
     t.needsUpdate = true
     return t
-  }, [roomW, roomD])
+  }, [roomW, roomD, hasPlan])
 
-  const zCenter = roomCenterZ({ roomDepth: roomD, cyc: cycOn })
+  const plan = useScene((s) => s.studio.plan)
+  const zCenter = roomCenterZ({ roomDepth: roomD, cyc: cycOn, plan })
+  const shapeGeo = useMemo(() => {
+    if (!plan || plan.length < 3) return null
+    // ShapeGeometry лежить у площині XY; після повороту −90° навколо X: y → −z
+    const g = new THREE.ShapeGeometry(new THREE.Shape(plan.map(([x, z]) => new THREE.Vector2(x, -z))))
+    // UV тут у метрах: плитка текстури 4 × 4 м, як у прямокутної підлоги
+    const uv = g.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 4)
+    return g
+  }, [plan])
+  useEffect(() => () => shapeGeo?.dispose(), [shapeGeo])
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[0, 0, zCenter]} receiveShadow>
-      <planeGeometry args={[roomW, roomD]} />
+    <mesh rotation-x={-Math.PI / 2} position={shapeGeo ? [0, 0, 0] : [0, 0, zCenter]} receiveShadow geometry={shapeGeo ?? undefined}>
+      {!shapeGeo && <planeGeometry args={[roomW, roomD]} />}
       {floor === 'gloss' ? (
         <MeshReflectorMaterial
           color="#050505"
@@ -104,11 +118,36 @@ function Room() {
     return [wall, wall, ceil, none, wall, wall]
   }, [st.wallColor, st.ceilingColor])
   useEffect(() => () => materials.forEach((m) => m.dispose()), [materials])
+  if (st.plan && st.plan.length >= 3) return <PlanRoom />
   return (
     <mesh position={[0, st.roomHeight / 2, zCenter]} material={materials} userData={{ room: true }}>
       {/* BackSide — зовні камера бачить приміщення як «ляльковий будиночок» */}
       <boxGeometry args={[st.roomWidth, st.roomHeight, st.roomDepth]} />
     </mesh>
+  )
+}
+
+/** Кімната довільної форми: окрема стіна на кожен відрізок плану (дивиться всередину) і стеля за контуром. */
+function PlanRoom() {
+  const st = useScene((s) => s.studio)
+  const poly = st.plan!
+  const H = st.roomHeight
+  const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ color: st.wallColor, roughness: 0.9 }), [st.wallColor])
+  const ceilMat = useMemo(() => new THREE.MeshStandardMaterial({ color: st.ceilingColor, roughness: 0.95 }), [st.ceilingColor])
+  useEffect(() => () => (wallMat.dispose(), ceilMat.dispose()), [wallMat, ceilMat])
+  const ceilGeo = useMemo(() => new THREE.ShapeGeometry(new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, z)))), [poly])
+  useEffect(() => () => ceilGeo.dispose(), [ceilGeo])
+  const walls = poly.map((_, i) => wallSeg(poly, i))
+  return (
+    <group>
+      {walls.map((w, i) => (
+        <mesh key={i} position={[(w.a[0] + w.b[0]) / 2, H / 2, (w.a[1] + w.b[1]) / 2]} rotation-y={Math.atan2(w.inward[0], w.inward[1])} material={wallMat} userData={{ room: true }} receiveShadow>
+          <planeGeometry args={[w.len, H]} />
+        </mesh>
+      ))}
+      {/* стеля дивиться вниз */}
+      <mesh geometry={ceilGeo} position-y={H} rotation-x={Math.PI / 2} material={ceilMat} userData={{ room: true }} />
+    </group>
   )
 }
 
@@ -131,19 +170,10 @@ function Window({ w, idx }: { w: StudioWindow; idx: number }) {
   const st = useScene((s) => s.studio)
   const L = st.daylight ?? 3000
   const K = st.daylightK ?? 6000
-  const zc = roomCenterZ(st)
-  const hw = st.roomWidth / 2
-  const hd = st.roomDepth / 2
   const y = w.sill + w.height / 2
   // позиція на стіні й поворот, щоб площина дивилась у кімнату (+z локально → у кімнату)
-  const place: { p: [number, number, number]; ry: number } =
-    w.wall === 'left'
-      ? { p: [-hw + 0.01, y, zc + w.pos], ry: Math.PI / 2 }
-      : w.wall === 'right'
-        ? { p: [hw - 0.01, y, zc + w.pos], ry: -Math.PI / 2 }
-        : w.wall === 'back'
-          ? { p: [w.pos, y, zc - hd + 0.01], ry: 0 }
-          : { p: [w.pos, y, zc + hd - 0.01], ry: Math.PI }
+  const o = openingPlace(st, w)
+  const place = { p: [o.c[0] + o.inward[0] * 0.01, y, o.c[1] + o.inward[1] * 0.01] as [number, number, number], ry: Math.atan2(o.inward[0], o.inward[1]) }
   const sky = useMemo(() => {
     const [r, g, b] = kelvinToLinearRGB(K)
     const m = Math.max(r, g, b)
@@ -176,14 +206,42 @@ function Window({ w, idx }: { w: StudioWindow; idx: number }) {
   )
 }
 
+/** Двері: полотно з рамою, світла не дають. */
+function Door({ w }: { w: StudioWindow }) {
+  const st = useScene((s) => s.studio)
+  const o = openingPlace(st, w)
+  const y = w.sill + w.height / 2
+  const bar = 0.06
+  return (
+    <group position={[o.c[0] + o.inward[0] * 0.02, y, o.c[1] + o.inward[1] * 0.02]} rotation-y={Math.atan2(o.inward[0], o.inward[1])}>
+      <mesh receiveShadow>
+        <planeGeometry args={[w.width, w.height]} />
+        <meshStandardMaterial color="#6b4f3a" roughness={0.7} />
+      </mesh>
+      {[
+        [0, w.height / 2, w.width + bar * 2, bar],
+        [-w.width / 2 - bar / 2, 0, bar, w.height],
+        [w.width / 2 + bar / 2, 0, bar, w.height],
+      ].map(([x, yy, ww, hh], i) => (
+        <mesh key={i} position={[x, yy, 0.015]}>
+          <boxGeometry args={[ww, hh, 0.04]} />
+          <meshStandardMaterial color="#e9e6df" roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[w.width * 0.38, 0, 0.03]}>
+        <sphereGeometry args={[0.03, 12, 8]} />
+        <meshStandardMaterial color="#c9b37a" metalness={0.8} roughness={0.3} />
+      </mesh>
+    </group>
+  )
+}
+
 function Windows() {
   const windows = useScene((s) => s.studio.windows)
   if (!windows?.length) return null
   return (
     <>
-      {windows.map((w, i) => (
-        <Window key={i} w={w} idx={i} />
-      ))}
+      {windows.map((w, i) => (w.kind === 'door' ? <Door key={i} w={w} /> : <Window key={i} w={w} idx={i} />))}
     </>
   )
 }

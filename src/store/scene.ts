@@ -52,6 +52,8 @@ export interface Studio {
   daylight?: number
   /** колірна температура денного світла, K */
   daylightK?: number
+  /** Контур кімнати довільної форми, кути (x, z), м. Без нього — прямокутник roomWidth × roomDepth. */
+  plan?: [number, number][]
   /** Останнє застосоване готове приміщення (для підсвічування в бібліотеці). */
   roomId?: string
   /** Зйомка під відкритим небом: без стін, сонце й небо замість студії */
@@ -66,7 +68,10 @@ export interface Studio {
 }
 
 export interface StudioWindow {
-  wall: 'left' | 'right' | 'back' | 'front'
+  /** стіна прямокутної кімнати або номер стіни плану */
+  wall: 'left' | 'right' | 'back' | 'front' | number
+  /** вікно (світить денним світлом) або двері */
+  kind?: 'window' | 'door'
   /** центр уздовж стіни, м */
   pos: number
   width: number

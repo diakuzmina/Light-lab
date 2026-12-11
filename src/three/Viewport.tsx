@@ -6,7 +6,7 @@ import { useScene, isLightActive, type Selection } from '../store/scene'
 import type { PropType } from '../data/props'
 import { aspectValue, verticalFov } from '../lib/optics'
 import { Studio } from './Studio'
-import { roomCenterZ } from '../lib/room'
+import { roomCenterX, roomCenterZ } from '../lib/room'
 import { Mannequin } from './Mannequin'
 import { GlbModel } from './glb'
 import { Prop } from './Prop'
@@ -158,18 +158,20 @@ function CameraViewSync() {
 function Cameras() {
   const view = useScene((s) => s.view)
   const roomW = useScene((s) => s.studio.roomWidth)
+  const plan = useScene((s) => s.studio.plan)
   const roomD = useScene((s) => s.studio.roomDepth)
   const cycOn = useScene((s) => s.studio.cyc !== false)
   const size = useThree((s) => s.size)
-  const zc = roomCenterZ({ roomDepth: roomD, cyc: cycOn })
+  const zc = roomCenterZ({ roomDepth: roomD, cyc: cycOn, plan })
+  const xc = roomCenterX({ plan })
   const topZoom = Math.min(size.width / roomW, size.height / roomD) * 0.92
   return (
     <>
       <PerspectiveCamera makeDefault={view === 'orbit'} position={[6.5, 3.6, 7.5]} fov={38} near={0.05} far={120} />
-      <OrthographicCamera makeDefault={view === 'top'} position={[0, 30, zc + 0.001]} zoom={topZoom} near={0.1} far={100} />
+      <OrthographicCamera makeDefault={view === 'top'} position={[xc, 30, zc + 0.001]} zoom={topZoom} near={0.1} far={100} />
       <CameraViewSync />
       {view === 'orbit' && <OrbitControls key="orbit" makeDefault target={[0, 1.1, 0]} maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={30} enableDamping dampingFactor={0.12} />}
-      {view === 'top' && <OrbitControls key="top" makeDefault target={[0, 0, zc]} enableRotate={false} screenSpacePanning />}
+      {view === 'top' && <OrbitControls key="top" makeDefault target={[xc, 0, zc]} enableRotate={false} screenSpacePanning />}
     </>
   )
 }

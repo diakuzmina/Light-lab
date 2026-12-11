@@ -12,6 +12,7 @@ import { ShotOverlay } from './ui/ShotOverlay'
 import { ExportDialog } from './ui/ExportDialog'
 import { PresetsDialog } from './ui/Presets'
 import { AssistantDialog } from './ui/Assistant'
+import { RoomPlanDialog } from './ui/RoomPlan'
 import { SetupsDialog } from './ui/Setups'
 import { StartScreen } from './ui/StartScreen'
 import { history } from './store/history'
@@ -38,6 +39,7 @@ export default function App() {
   const exportOpen = useUI((s) => s.exportOpen)
   const presetsOpen = useUI((s) => s.presetsOpen)
   const assistantOpen = useUI((s) => s.assistantOpen)
+  const planOpen = useUI((s) => s.planOpen)
   const setupsOpen = useUI((s) => s.setupsOpen)
   const startOpen = useUI((s) => s.startOpen)
   const shortcutsOpen = useUI((s) => s.shortcutsOpen)
@@ -68,7 +70,7 @@ export default function App() {
     if (tourSeen()) return
     let done = false
     return useUI.subscribe((s, p) => {
-      const busy = (u: typeof s) => u.startOpen || u.presetsOpen || u.assistantOpen || u.setupsOpen || !!u.incoming || u.kitOpen
+      const busy = (u: typeof s) => u.startOpen || u.presetsOpen || u.assistantOpen || u.planOpen || u.setupsOpen || !!u.incoming || u.kitOpen
       if (!done && busy(p) && !busy(s)) {
         done = true
         setTimeout(() => useUI.getState().setTourOpen(true), 350)
@@ -88,7 +90,7 @@ export default function App() {
       const tag = (e.target as HTMLElement).tagName
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
       const ui = useUI.getState()
-      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.assistantOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen || ui.shortcutsOpen || ui.kitOpen || ui.incoming) return
+      if (ui.exportOpen || ui.galleryModal || ui.presetsOpen || ui.assistantOpen || ui.planOpen || ui.setupsOpen || ui.startOpen || ui.tourOpen || ui.shortcutsOpen || ui.kitOpen || ui.incoming) return
       const st = useScene.getState()
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.code === 'KeyZ') {
@@ -264,6 +266,7 @@ export default function App() {
       {exportOpen && <ExportDialog />}
       {presetsOpen && <PresetsDialog />}
       {assistantOpen && <AssistantDialog />}
+      {planOpen && <RoomPlanDialog />}
       {setupsOpen && <SetupsDialog />}
       {startOpen && <StartScreen />}
       {shortcutsOpen && <ShortcutsDialog />}

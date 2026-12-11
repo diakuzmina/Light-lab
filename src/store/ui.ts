@@ -16,6 +16,8 @@ interface UIState {
   shortcutsOpen: boolean
   kitOpen: boolean
   assistantOpen: boolean
+  planOpen: boolean
+  setPlanOpen: (v: boolean) => void
   setAssistantOpen: (v: boolean) => void
   setKitOpen: (v: boolean) => void
   /** сетап, що прийшов за посиланням і чекає підтвердження */
@@ -57,6 +59,8 @@ export const useUI = create<UIState>()((set) => ({
   shortcutsOpen: false,
   kitOpen: false,
   assistantOpen: false,
+  planOpen: false,
+  setPlanOpen: (planOpen) => set({ planOpen }),
   setAssistantOpen: (assistantOpen) => set({ assistantOpen }),
   setKitOpen: (kitOpen) => set({ kitOpen }),
   incoming: null,

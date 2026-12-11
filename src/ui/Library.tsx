@@ -265,6 +265,19 @@ function useItems(tab: string): Item[] {
       ]
     case 'background':
       return [
+        {
+          id: 'plan-draw',
+          name: 'Намалювати свою кімнату',
+          meta: 'План будь-якої форми, вікна, двері, підкладка',
+          icon: (
+            <svg viewBox="0 0 40 40">
+              <path d="M8 10h16v8h8v14H8z" style={{ fill: 'rgba(239,232,218,.08)', stroke: 'rgba(239,232,218,.7)' }} />
+              <path d="M8 16v8" style={{ stroke: '#9cc7ff', strokeWidth: 2.4 }} />
+            </svg>
+          ),
+          action: () => useUI.getState().setPlanOpen(true),
+          group: 'Кімнати',
+        },
         ...ROOMS.map((r) => ({
           id: 'room-' + r.id,
           name: r.name,
