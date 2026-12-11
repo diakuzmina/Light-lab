@@ -10,7 +10,7 @@ import { shotFrame } from './shot/engine'
 import { outdoorWorkLight } from './outdoor/scenery'
 import { useTools } from '../store/tools'
 import { captureQueue, frameBus, type FrameData } from './frameBus'
-import { FRAME_FILL, hideEditorObjects, overlayRoots, rig } from './editorObjects'
+import { FRAME_FILL, MOBILE, frameGate, hideEditorObjects, overlayRoots, rig, useEditor } from './editorObjects'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 /** Знімок вʼюпорта (сцена з приладами) — забираємо пікселі в тому ж кадрі, до гізмо. */
@@ -19,7 +19,7 @@ export function requestSceneShot(): Promise<string> {
   return new Promise((res) => (sceneShotResolve = res))
 }
 
-const VF_WIDTH = 480
+const VF_WIDTH = MOBILE ? 360 : 480
 const VF_WIDTH_EXPANDED = 960
 
 function readFrame(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): FrameData {
@@ -37,6 +37,15 @@ function readFrame(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): FrameD
 function worldVisible(o: THREE.Object3D) {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false
   return true
+}
+
+/** Чи є в сцені щось, що рухається само (тоді малюємо кожен кадр). */
+function sceneAnimated(st: ReturnType<typeof useScene.getState>) {
+  return (
+    st.props.some((p) => p.visible && (p.type === 'fan' || p.type === 'chiffon' || p.type === 'glass-water' || !!p.mirror?.animate)) ||
+    st.lights.some((l) => l.visible && (l.effect !== 'none' || !!l.gobo?.spin)) ||
+    (!!st.studio.outdoor && (st.studio.weather === 'rain' || st.studio.weather === 'snow'))
+  )
 }
 
 /** До 4 найсильніших спотів сцени — для променів у haze. */
@@ -74,6 +83,27 @@ export function RenderPipeline() {
   }, [gl])
   useEffect(() => () => workEnv.dispose(), [workEnv])
 
+  // Економія на телефоні: поки нічого не змінюється, перемальовуємо рідко.
+  const idle = useRef({ dirty: 30, n: 0, cam: new THREE.Matrix4(), proj: new THREE.Matrix4() })
+  useEffect(() => {
+    if (!MOBILE) return
+    const bump = () => (idle.current.dirty = 12)
+    const el = gl.domElement
+    const evs = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'touchend'] as const
+    evs.forEach((e) => el.addEventListener(e, bump, { passive: true }))
+    window.addEventListener('resize', bump)
+    const u1 = useScene.subscribe(bump)
+    const u2 = useTools.subscribe(bump)
+    const u3 = useEditor.subscribe(bump)
+    return () => {
+      evs.forEach((e) => el.removeEventListener(e, bump))
+      window.removeEventListener('resize', bump)
+      u1()
+      u2()
+      u3()
+    }
+  }, [gl])
+
   useEffect(() => {
     mainRT.setSize(Math.floor(size.width * dpr), Math.floor(size.height * dpr))
   }, [size, dpr, mainRT])
@@ -92,6 +122,24 @@ export function RenderPipeline() {
     // режим Shot: GPU віддаємо path tracing, вʼюпорт тримає останній кадр
     if (shotFrame(gl, scene)) return
     const st = useScene.getState()
+    if (MOBILE) {
+      const id = idle.current
+      id.n++
+      const camMoved = !id.cam.equals(camera.matrixWorld) || !id.proj.equals(camera.projectionMatrix)
+      if (camMoved) {
+        id.cam.copy(camera.matrixWorld)
+        id.proj.copy(camera.projectionMatrix)
+        id.dirty = Math.max(id.dirty, 6)
+      }
+      const busy = id.dirty > 0 || sceneAnimated(st) || captureQueue.length > 0 || !!sceneShotResolve
+      // у спокої — приблизно 5 кадрів на секунду (на випадок текстур, що довантажились)
+      if (!busy && id.n % 12 !== 0) {
+        frameGate.drew = false
+        return
+      }
+      if (id.dirty > 0) id.dirty--
+    }
+    frameGate.drew = true
     const c = st.camera
     const exposure = exposureScale(c.aperture, c.shutter, c.iso)
     const wb = whiteBalanceGain(c.wbK)
@@ -168,7 +216,7 @@ export function RenderPipeline() {
     frame.current++
 
     // 4. Видошукач
-    const wantVf = frameBus.hasListeners && frame.current % 2 === 0
+    const wantVf = frameBus.hasListeners && frame.current % (MOBILE ? 3 : 2) === 0
     if (wantVf || captureQueue.length) {
       gl.shadowMap.autoUpdate = false // тіні від приладів не залежать від камери
       const restore = hideEditorObjects(scene)

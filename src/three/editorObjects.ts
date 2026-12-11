@@ -43,8 +43,19 @@ export const useEditor = create<{ draggingId: string | null; setDragging: (id: s
   setDragging: (draggingId) => set({ draggingId }),
 }))
 
+/** Телефон чи планшет: економний режим вʼюпорта. */
+export const MOBILE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
+
 /** У Live тіні рахуються лише для кількох найсильніших приладів (решта — без тіней, з підказкою). */
-export const MAX_SHADOW_LIGHTS = 4
+export const MAX_SHADOW_LIGHTS = MOBILE ? 2 : 4
+/** Роздільність карти тіней спота у Live. */
+export const SHADOW_RES = MOBILE ? 512 : 1024
+
+/**
+ * Чи малювали сцену в останньому кадрі. На телефоні, поки нічого не змінюється,
+ * вʼюпорт оновлюється рідко — дорогі побічні рендери (дзеркала) теж чекають.
+ */
+export const frameGate = { drew: true }
 
 /** Суглоби моделей у сцені (для гізмо-кісточок): modelId → суглоб → Object3D. */
 export const jointRegistry = new Map<string, Partial<Record<import('../data/poses').JointId, THREE.Object3D>>>()

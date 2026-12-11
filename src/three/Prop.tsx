@@ -4,7 +4,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useScene, type PropItem } from '../store/scene'
 import { getProp, propFootprint, mirrorSpread, type MirrorConf } from '../data/props'
 import { computeMirrors } from '../lib/mirrors'
-import { editorOnly, hideEditorObjects } from './editorObjects'
+import { editorOnly, frameGate, hideEditorObjects } from './editorObjects'
 import { M } from './lights/materials'
 import { crumpleNormalTex, furTex, muslinPaintTex } from './setTextures'
 import { Chiffon, Fan, PlasticBackdrop } from './effects'
@@ -447,7 +447,7 @@ function Mirror({ p }: { p: PropItem }) {
     }
     // віддзеркалення: кубічна карта з центру дзеркала, раз на 3 кадри
     frame.current++
-    if (frame.current % 3 !== 0 || !mesh.current || !mesh.current.visible) return
+    if (frame.current % 3 !== 0 || !frameGate.drew || !mesh.current || !mesh.current.visible) return
     const o = mesh.current
     o.getWorldPosition(cubeCam.position)
     const nrm = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld)

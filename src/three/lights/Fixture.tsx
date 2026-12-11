@@ -7,7 +7,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { useScene, isLightActive, type LightItem } from '../../store/scene'
 import { getFixture, getModifier } from '../../data/fixtures'
 import { computeEmission, illuminanceOnAxis } from '../../lib/lightPhysics'
-import { editorOnly } from '../editorObjects'
+import { SHADOW_RES, editorOnly } from '../editorObjects'
 import { Head } from './Heads'
 import { ModifierMesh, isReversed, reversedHeadZ } from './Modifiers'
 import { StandMesh } from './Stands'
@@ -316,7 +316,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           distance={0}
           map={spotMap}
           castShadow={castsShadow || (!!spotMap && active)}
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={[SHADOW_RES, SHADOW_RES]}
           shadow-bias={-0.0004}
           shadow-normalBias={0.025}
           shadow-radius={em.shadowRadius}

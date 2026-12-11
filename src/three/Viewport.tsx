@@ -20,7 +20,7 @@ import { saveSceneShot, saveSchemeShot } from '../ui/capture'
 import { DirectDrag } from './DirectDrag'
 import { AimPick } from './AimPick'
 import { Gizmo, JointGizmo, TouchTwist } from './Gizmo'
-import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
+import { FRAME_FILL, MAX_SHADOW_LIGHTS, MOBILE, gizmoState, rig, useEditor } from './editorObjects'
 import { MeterLayer } from '../ui/Assist'
 import { GridOverlay, PipViewfinder } from '../ui/Viewfinder'
 import { WORK_ON, useTools } from '../store/tools'
@@ -221,8 +221,10 @@ export function Viewport() {
   const canAim = useScene((s) => s.selection?.type === 'light' || s.selection?.type === 'panel' || s.selection?.type === 'camera')
   // Adaptive resolution: start at up to 1.5× device pixels, drop toward 1×
   // when the frame rate sags and climb back when there is headroom.
-  const maxDpr = Math.min(window.devicePixelRatio || 1, 2)
-  const [dpr, setDpr] = useState(() => Math.min(maxDpr, 1.5))
+  // на телефоні екран і так щільний: 1× пікселя досить, а відеокарта слабша
+  const maxDpr = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.25 : 2)
+  const minDpr = MOBILE ? 0.75 : 1
+  const [dpr, setDpr] = useState(() => Math.min(maxDpr, MOBILE ? 1 : 1.5))
   // Nothing to look at behind full-screen dialogs: render only on demand.
   const covered = useUI((s) => s.startOpen || s.presetsOpen || s.setupsOpen)
 
@@ -272,7 +274,7 @@ export function Viewport() {
         <PerformanceMonitor
           bounds={() => [40, 58]}
           flipflops={6}
-          onDecline={() => setDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)))}
+          onDecline={() => setDpr((d) => Math.max(minDpr, +(d - 0.25).toFixed(2)))}
           onIncline={() => setDpr((d) => Math.min(maxDpr, +(d + 0.25).toFixed(2)))}
         />
         <StateBridge />
