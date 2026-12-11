@@ -19,6 +19,9 @@ interface ToolsState {
   /** перетягування змінює висоту (те саме, що утримувати Shift) */
   heightDrag: boolean
   setHeightDrag: (v: boolean) => void
+  /** один палець (ліва кнопка миші) зсуває вид замість обертання */
+  panDrag: boolean
+  setPanDrag: (v: boolean) => void
   /** «Навести»: наступний дотик по сцені задає, куди світить вибраний прилад (чи дивиться панель/камера) */
   aimPick: boolean
   setAimPick: (v: boolean) => void
@@ -41,6 +44,8 @@ export const useTools = create<ToolsState>()(
       orbitDrag: false,
       heightDrag: false,
       aimPick: false,
+      panDrag: false,
+      setPanDrag: (panDrag) => set({ panDrag }),
       setAimPick: (aimPick) => set({ aimPick }),
       lang: 'uk',
       workLight: WORK_ON,

@@ -166,13 +166,17 @@ function Cameras() {
   const zc = roomCenterZ({ roomDepth: roomD, cyc: cycOn, plan })
   const xc = roomCenterX({ plan })
   const topZoom = Math.min(size.width / roomW, size.height / roomD) * 0.92
+  const panDrag = useTools((s) => s.panDrag)
+  // «Зсув»: один палець / ліва кнопка рухає вид вбік; два пальці — завжди зсув + масштаб
+  const touches = { ONE: panDrag ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
+  const mouse = { LEFT: panDrag ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
   return (
     <>
       <PerspectiveCamera makeDefault={view === 'orbit'} position={[6.5, 3.6, 7.5]} fov={38} near={0.05} far={700} />
       <OrthographicCamera makeDefault={view === 'top'} position={[xc, 30, zc + 0.001]} zoom={topZoom} near={0.1} far={100} />
       <CameraViewSync />
-      {view === 'orbit' && <OrbitControls key="orbit" makeDefault target={[0, 1.1, 0]} maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={30} enableDamping dampingFactor={0.12} />}
-      {view === 'top' && <OrbitControls key="top" makeDefault target={[xc, 0, zc]} enableRotate={false} screenSpacePanning />}
+      {view === 'orbit' && <OrbitControls key="orbit" makeDefault target={[0, 1.1, 0]} maxPolarAngle={Math.PI * 0.495} minDistance={0.6} maxDistance={30} enableDamping dampingFactor={0.12} touches={touches} mouseButtons={mouse} />}
+      {view === 'top' && <OrbitControls key="top" makeDefault target={[xc, 0, zc]} enableRotate={false} screenSpacePanning touches={{ ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }} mouseButtons={{ LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }} />}
     </>
   )
 }
@@ -210,6 +214,8 @@ export function Viewport() {
   const setOrbitDrag = useTools((s) => s.setOrbitDrag)
   const heightDrag = useTools((s) => s.heightDrag)
   const setHeightDrag = useTools((s) => s.setHeightDrag)
+  const panDrag = useTools((s) => s.panDrag)
+  const setPanDrag = useTools((s) => s.setPanDrag)
   const aimPick = useTools((s) => s.aimPick)
   const setAimPick = useTools((s) => s.setAimPick)
   const canAim = useScene((s) => s.selection?.type === 'light' || s.selection?.type === 'panel' || s.selection?.type === 'camera')
@@ -293,6 +299,11 @@ export function Viewport() {
             <span className="kbd">{key}</span>
           </button>
         ))}
+        {view === 'orbit' && (
+          <button className={'chip' + (panDrag ? ' active' : '')} onClick={() => setPanDrag(!panDrag)} title="Зсув виду: один палець (ліва кнопка миші) рухає сцену вліво-вправо й вгору-вниз замість обертання. Два пальці завжди зсувають і масштабують">
+            ✥ Зсув
+          </button>
+        )}
         <span className="vp-sep" />
         <button className={'chip' + (gizmoMode === 'translate' ? ' active' : '')} onClick={() => setGizmoMode('translate')} title="Переміщення (G)">
           Рух<span className="kbd">G</span>

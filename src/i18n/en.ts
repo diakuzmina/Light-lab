@@ -1300,4 +1300,6 @@ LED майже не гріється — гель можна кріпити пр
 Навести на будь-яку точку (фон, стіна) · A | Aim at any point (backdrop, wall) · A
 Розвернути до будь-якої точки · A | Turn to face any point · A
 Навести: торкнись будь-якої точки — фону, стіни, підлоги — і прилад світитиме туди (A) | Aim: tap any point (backdrop, wall, floor) and the light points there (A)
+✥ Зсув | ✥ Pan
+Зсув виду: один палець (ліва кнопка миші) рухає сцену вліво-вправо й вгору-вниз замість обертання. Два пальці завжди зсувають і масштабують | Pan view: one finger (left mouse button) moves the scene sideways and up/down instead of orbiting. Two fingers always pan and zoom
 `
