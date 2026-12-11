@@ -1,4 +1,5 @@
-import type { Studio, StudioWindow } from '../store/scene'
+import type { LightItem, PropItem, Studio, StudioWindow, Vec3 } from '../store/scene'
+import type { PropType } from './props'
 
 export interface RoomPreset {
   id: string
@@ -7,6 +8,10 @@ export interface RoomPreset {
   studio: Partial<Studio>
   /** надворі — окрема група в бібліотеці */
   outdoor?: boolean
+  /** практичне й робоче світло локації (ставиться разом із нею) */
+  lights?: { fixtureId: string; position: Vec3; target: Vec3; patch?: Partial<LightItem> }[]
+  /** реквізит локації */
+  props?: { type: PropType; position: Vec3; patch?: Partial<PropItem> }[]
 }
 
 const win = (wall: StudioWindow['wall'], pos: number, width: number, height: number, sill: number): StudioWindow => ({ wall, pos, width, height, sill })
@@ -108,6 +113,64 @@ export const ROOMS: RoomPreset[] = [
     name: 'Рожева кімната',
     meta: '6 × 5 × 3 м · пудрово-рожеві стіни й стеля',
     studio: { cyc: false, floor: 'concrete', roomWidth: 6, roomDepth: 5, roomHeight: 3, wallColor: '#e3a6b1', ceilingColor: '#e3a6b1', ambientLux: 70, daylight: 2800, daylightK: 6000, windows: [win('right', 0.5, 1.4, 1.8, 0.8)] },
+  },
+  // ── Тематичні локації з декораціями
+  {
+    id: 'lab',
+    name: 'Sci-fi лабораторія з капсулою',
+    meta: '10 × 8 × 4.2 м · світна капсула, неонові дроти, бетон',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 10, roomDepth: 8, roomHeight: 4.2, wallColor: '#3b4043', ceilingColor: '#2a2d2f', ambientLux: 2, haze: 0.12, set: 'lab', windows: [] },
+    lights: [{ fixtureId: 'cob300', position: [2.6, 3.4, 1.2], target: [0, 1.2, -0.6], patch: { modifierId: 'refl-std', power: 25, cct: 6500, stand: { type: 'boom', armLength: 1.2, armElev: 10, armYaw: null } } }],
+  },
+  {
+    id: 'skylight',
+    name: 'Бетонна зала з верхніми ліхтарями',
+    meta: '10 × 9 × 4.6 м · світло зі стелі, шахова доріжка',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 10, roomDepth: 9, roomHeight: 4.6, wallColor: '#4a4946', ceilingColor: '#3a3936', ambientLux: 15, daylight: 6000, daylightK: 6500, set: 'skylight', windows: [] },
+    props: [{ type: 'chair', position: [0.9, 0, -0.7], patch: { color: '#b3121b', yaw: -20 } }],
+  },
+  {
+    id: 'hoop',
+    name: 'Шифоновий купол на кільці',
+    meta: '9 × 8 × 4.2 м · кільце Ø3.4 з драпіруванням, рожево-фіолетове світло',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 9, roomDepth: 8, roomHeight: 4.2, wallColor: '#d8c6d6', ceilingColor: '#d8c6d6', ambientLux: 8, haze: 0.05, set: 'hoop', windows: [] },
+    lights: [
+      { fixtureId: 'cob-rgb', position: [-3.2, 1.4, 2.0], target: [0, 1.4, -0.6], patch: { modifierId: 'refl-std', colorMode: 'hsi', hue: 330, sat: 0.7, power: 80 } },
+      { fixtureId: 'cob-rgb', position: [3.4, 1.1, -2.6], target: [0, 1.2, -0.4], patch: { modifierId: 'refl-std', colorMode: 'hsi', hue: 268, sat: 0.8, power: 90 } },
+    ],
+  },
+  {
+    id: 'rain',
+    name: 'Чорна зала з басейном і дощем',
+    meta: '10 × 9 × 5 м · дощ над басейном 4.4 × 3 м, контрове світло',
+    studio: { cyc: false, floor: 'gloss', roomWidth: 10, roomDepth: 9, roomHeight: 5, wallColor: '#0d0d0e', ceilingColor: '#0b0b0b', ambientLux: 0, haze: 0.08, set: 'rain', windows: [] },
+    lights: [{ fixtureId: 'cob300', position: [-2.4, 2.4, -3.1], target: [0.4, 0.8, -0.6], patch: { modifierId: 'refl-std', power: 100, cct: 5600 } }],
+  },
+  {
+    id: 'parlor',
+    name: 'Бордова зала з молдингами',
+    meta: '8 × 7 × 3.6 м · паркет ялинкою, люстра з намиста',
+    studio: { cyc: false, floor: 'parquet', roomWidth: 8, roomDepth: 7, roomHeight: 3.6, wallColor: '#5a1524', ceilingColor: '#e8e2d6', ambientLux: 10, set: 'parlor', windows: [] },
+    lights: [{ fixtureId: 'cob150', position: [-2.8, 2.6, 1.2], target: [-0.6, 1.6, -2.7], patch: { modifierId: 'refl-std', power: 60, cct: 3400 } }],
+  },
+  {
+    id: 'overgrown',
+    name: 'Зарослий павільйон',
+    meta: '12 × 9 × 5.5 м · арочні вікна, сухі рослини, папороть, мухомор',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 12, roomDepth: 9, roomHeight: 5.5, wallColor: '#34332e', ceilingColor: '#2b2a27', ambientLux: 15, daylight: 3500, daylightK: 6000, set: 'overgrown', windows: [win('left', -2.6, 1.7, 3.0, 1.0), win('left', 0.4, 1.7, 3.0, 1.0)] },
+  },
+  {
+    id: 'classic',
+    name: 'Кімната з арочним вікном',
+    meta: '5 × 6 × 4.2 м · французьке вікно, тюль, чорна драпіровка, ліжко',
+    studio: { cyc: false, floor: 'parquet', roomWidth: 5, roomDepth: 6, roomHeight: 4.2, wallColor: '#e6e3dd', ceilingColor: '#efede9', ambientLux: 60, daylight: 5000, daylightK: 5600, set: 'classic', windows: [win('right', -0.9, 1.5, 2.7, 0.08)] },
+    props: [{ type: 'chair', position: [-1.3, 0, -1.4], patch: { color: '#4a2d1c', yaw: 30 } }],
+  },
+  {
+    id: 'tulle',
+    name: 'Тюлева кімната з гойдалкою',
+    meta: '6 × 6 × 4 м · драпірування зі стелі, тюль по підлозі, вікно',
+    studio: { cyc: false, floor: 'wood', roomWidth: 6, roomDepth: 6, roomHeight: 4, wallColor: '#ebe2d4', ceilingColor: '#ebe2d4', ambientLux: 50, daylight: 3500, daylightK: 5200, set: 'tulle', windows: [win('left', -0.6, 1.2, 2.4, 0.9)] },
   },
   // ── Надворі
   { id: 'out-golden', outdoor: true, name: 'Парк у золоту годину', meta: '19:40 · низьке тепле сонце збоку-ззаду', studio: { outdoor: true, sunTime: 19.7, sunAz: 135, weather: 'clear', ground: 'grass', scenery: 'park', haze: 0.04 } },

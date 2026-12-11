@@ -4,7 +4,8 @@ import { MeshReflectorMaterial } from '@react-three/drei'
 import { useScene } from '../store/scene'
 import { computeBounce } from '../lib/bounce'
 import { buildCycGeometry } from './cycGeometry'
-import { concreteTexture, woodTexture } from './textures'
+import { concreteTexture, parquetTexture, woodTexture } from './textures'
+import { LocationSet } from './sets'
 
 import { CYC_Z_BACK, openingPlace, roomCenterZ, wallSeg } from '../lib/room'
 import { kelvinToLinearRGB } from '../lib/color'
@@ -36,6 +37,13 @@ function FloorSurface() {
     return t
   }, [roomW, roomD, hasPlan])
 
+  const parquet = useMemo(() => {
+    const t = parquetTexture().clone()
+    if (hasPlan) t.repeat.set(1, 1)
+    else t.repeat.set(roomW, roomD)
+    t.needsUpdate = true
+    return t
+  }, [roomW, roomD, hasPlan])
   const plan = useScene((s) => s.studio.plan)
   const zCenter = roomCenterZ({ roomDepth: roomD, cyc: cycOn, plan })
   const shapeGeo = useMemo(() => {
@@ -63,6 +71,8 @@ function FloorSurface() {
           mixStrength={2.2}
           depthScale={0}
         />
+      ) : floor === 'parquet' ? (
+        <meshStandardMaterial map={parquet} roughness={0.45} />
       ) : floor === 'wood' ? (
         <meshStandardMaterial map={wood} roughness={0.6} />
       ) : floor === 'concrete' ? (
@@ -309,6 +319,7 @@ export function Studio() {
       {cycOn && <Cyclorama />}
       <FeatureWall />
       <Windows />
+      <LocationSet />
       <Ambient />
     </group>
   )

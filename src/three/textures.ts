@@ -16,6 +16,59 @@ function makeCanvas(size: number) {
   return c
 }
 
+/** Паркет «ялинкою»: короткі дощечки під 45°, тон кожної трохи свій, тонкі шви. */
+export function parquetTexture() {
+  if (cache.has('parquet')) return cache.get('parquet')!
+  const size = 1024
+  const c = makeCanvas(size)
+  const g = c.getContext('2d')!
+  const r = rand(33)
+  g.fillStyle = '#5a3a22'
+  g.fillRect(0, 0, size, size)
+  // «французька ялинка»: смуги шириною 25 см, у сусідніх смугах дощечки під +45° і −45°
+  const cw = 256
+  const per = size / 12 // крок дощечок по вертикалі, ціле число на плитку — без шва
+  const Wd = per / Math.SQRT2
+  const L = (cw / Math.SQRT1_2) * 1.02
+  for (let col = 0; col < size / cw; col++) {
+    const dir = col % 2 ? 1 : -1
+    g.save()
+    g.beginPath()
+    g.rect(col * cw, 0, cw, size)
+    g.clip()
+    for (let row = -2; row < 15; row++) {
+      g.save()
+      g.translate(col * cw + cw / 2, row * per + (col % 2) * per * 0.5)
+      g.rotate((dir * Math.PI) / 4)
+      const b = 70 + r() * 45
+      g.fillStyle = `rgb(${b + 52},${b + 18},${b - 22})`
+      g.fillRect(-L / 2, -Wd / 2, L, Wd)
+      for (let k = 0; k < 10; k++) {
+        const yy = -Wd / 2 + r() * Wd
+        g.strokeStyle = `rgba(${40 + r() * 30},${24 + r() * 16},10,${0.1 + r() * 0.15})`
+        g.lineWidth = 0.6 + r() * 1.2
+        g.beginPath()
+        g.moveTo(-L / 2, yy)
+        for (let xx = -L / 2; xx <= L / 2; xx += 24) g.lineTo(xx, yy + Math.sin(xx * 0.03 + k) * 1.5)
+        g.stroke()
+      }
+      g.strokeStyle = 'rgba(20,12,6,0.8)'
+      g.lineWidth = 2
+      g.strokeRect(-L / 2, -Wd / 2, L, Wd)
+      g.restore()
+    }
+    g.restore()
+    g.fillStyle = 'rgba(20,12,6,0.8)'
+    g.fillRect(col * cw, 0, 2, size)
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.anisotropy = 8
+  cache.set('parquet', t)
+  return t
+}
+
 /** Бетон: шумові плями + дрібне зерно + тонкі тріщини. */
 export function concreteTexture() {
   if (cache.has('concrete')) return cache.get('concrete')!

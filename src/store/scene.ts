@@ -18,7 +18,7 @@ import { roomCenterZ } from '../lib/room'
 export type Vec3 = [number, number, number]
 
 export type CycShape = 'L' | 'U'
-export type FloorType = 'cyclo' | 'concrete' | 'wood' | 'gloss'
+export type FloorType = 'cyclo' | 'concrete' | 'wood' | 'gloss' | 'parquet'
 
 export const CYC_COLORS = [
   { id: 'white', name: 'Білий', hex: '#f2f1ee' },
@@ -69,7 +69,11 @@ export interface Studio {
   backWall?: BackWallId
   /** колір оздоблення (цегла, завіса) */
   backWallColor?: string
+  /** декорація локації (капсула, купол із шифону, басейн з дощем…) */
+  set?: SetId
 }
+
+export type SetId = 'lab' | 'skylight' | 'hoop' | 'rain' | 'parlor' | 'overgrown' | 'classic' | 'tulle'
 
 export type BackWallId = 'paint' | 'metal' | 'mesh' | 'brick' | 'curtain'
 
@@ -152,6 +156,8 @@ export interface PropItem {
   mirror?: MirrorConf
   /** своє зображення для полотна з картиною (data URL, зменшене) */
   image?: string
+  /** поставлене готовою локацією */
+  fromRoom?: boolean
 }
 
 export interface PhysCamera {
@@ -234,6 +240,8 @@ export interface LightItem {
   /** фільтри й гелі в рамці, по порядку */
   filters: FilterRef[]
   gobo: GoboConf
+  /** поставлене готовою локацією (прибирається при зміні локації) */
+  fromRoom?: boolean
 }
 
 /** Прапор, відбивач, негативна заливка або рама дифузії. */
@@ -679,10 +687,15 @@ export const useScene = create<SceneState>()(
                 Math.min(studio.roomHeight - 0.2, p[1]),
                 Math.min(zc + studio.roomDepth / 2 - m, Math.max(zc - studio.roomDepth / 2 + m, p[2])),
               ]
+              const lights = s.lights.filter((l) => !l.fromRoom).map((l) => ({ ...l, position: fit(l.position) }))
+              for (const r of room.lights ?? []) lights.push({ ...makeLight(r.fixtureId, r.position, r.target), aimLock: false, ...r.patch, fromRoom: true })
+              const props = s.props.filter((p) => !p.fromRoom)
+              for (const r of room.props ?? []) props.push({ ...makeProp(r.type, r.position, s.models[0]), ...r.patch, fromRoom: true })
               return {
                 studio,
                 camera: { ...s.camera, position: fit(s.camera.position) },
-                lights: s.lights.map((l) => ({ ...l, position: fit(l.position) })),
+                lights,
+                props,
               }
             }),
           updateCamera: (p) => set((s) => ({ camera: { ...s.camera, ...p } })),

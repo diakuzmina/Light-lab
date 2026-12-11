@@ -1330,4 +1330,23 @@ LED майже не гріється — гель можна кріпити пр
 Коло | Circle
 Промені | Rays
 Вертикальні смуги | Vertical bars
+Sci-fi лабораторія з капсулою | Sci-fi lab with a capsule
+10 × 8 × 4.2 м · світна капсула, неонові дроти, бетон | 10 × 8 × 4.2 m · glowing capsule, neon wires, concrete
+Бетонна зала з верхніми ліхтарями | Concrete hall with skylights
+10 × 9 × 4.6 м · світло зі стелі, шахова доріжка | 10 × 9 × 4.6 m · light from the ceiling, checkerboard mat
+Шифоновий купол на кільці | Chiffon canopy on a hoop
+9 × 8 × 4.2 м · кільце Ø3.4 з драпіруванням, рожево-фіолетове світло | 9 × 8 × 4.2 m · Ø3.4 hoop with drapes, pink-violet light
+Чорна зала з басейном і дощем | Black hall with a pool and rain
+10 × 9 × 5 м · дощ над басейном 4.4 × 3 м, контрове світло | 10 × 9 × 5 m · rain over a 4.4 × 3 m pool, backlight
+Бордова зала з молдингами | Burgundy hall with mouldings
+8 × 7 × 3.6 м · паркет ялинкою, люстра з намиста | 8 × 7 × 3.6 m · herringbone parquet, bead chandelier
+Зарослий павільйон | Overgrown pavilion
+12 × 9 × 5.5 м · арочні вікна, сухі рослини, папороть, мухомор | 12 × 9 × 5.5 m · arched windows, dried plants, ferns, toadstool
+Кімната з арочним вікном | Room with an arched window
+5 × 6 × 4.2 м · французьке вікно, тюль, чорна драпіровка, ліжко | 5 × 6 × 4.2 m · French window, sheers, black drape, bed
+Тюлева кімната з гойдалкою | Tulle room with a swing
+6 × 6 × 4 м · драпірування зі стелі, тюль по підлозі, вікно | 6 × 6 × 4 m · drapes from the ceiling, tulle on the floor, window
+Підлога: паркет ялинкою | Floor: herringbone parquet
+Дубові дощечки під 45° | Oak planks at 45°
+Локації з декораціями | Themed sets
 `

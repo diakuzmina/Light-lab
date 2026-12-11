@@ -44,7 +44,8 @@ function sceneAnimated(st: ReturnType<typeof useScene.getState>) {
   return (
     st.props.some((p) => p.visible && (p.type === 'fan' || p.type === 'chiffon' || p.type === 'glass-water' || !!p.mirror?.animate)) ||
     st.lights.some((l) => l.visible && (l.effect !== 'none' || !!l.gobo?.spin)) ||
-    (!!st.studio.outdoor && (st.studio.weather === 'rain' || st.studio.weather === 'snow'))
+    (!!st.studio.outdoor && (st.studio.weather === 'rain' || st.studio.weather === 'snow')) ||
+    (!st.studio.outdoor && st.studio.set === 'rain')
   )
 }
 
