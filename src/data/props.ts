@@ -25,6 +25,7 @@ export type PropType =
   | 'fan'
   | 'chiffon'
   | 'plastic'
+  | 'canvas'
 
 export interface PropDef {
   id: PropType
@@ -57,6 +58,7 @@ export const PROPS: PropDef[] = [
   { id: 'pouf', name: 'Пуф', group: 'Меблі', meta: 'Ø56 · 40 см', seat: 0.4, color: '#d9cfc0' },
   { id: 'chiffon', name: 'Шифон', group: 'Реквізит', meta: 'Летюче полотно 2.4 × 1.1 м · різні кольори', color: 'multi' },
   { id: 'fan', name: 'Вентилятор', group: 'Реквізит', meta: 'Підлоговий Ø50 · дме на шифон', color: '#18181a' },
+  { id: 'canvas', name: 'Полотно з картиною', group: 'Фони', meta: 'Тканина 3 × 3 м з живописом, на кліпсах · своя картина', color: 'dusk' },
   { id: 'plastic', name: 'Фон із плівки (поліетилен)', group: 'Фони', meta: '3 × 3 м, мʼятий, просвічує', color: '#eef3f7' },
   { id: 'table', name: 'Стіл', group: 'Предметка', meta: '120×70 · 75 см', seat: 0.75, color: '#d9d5cd' },
   { id: 'flowers', name: 'Квіти у вазі', group: 'Предметка', meta: 'Ваза 30 см', color: '#c9c3b8' },
@@ -120,6 +122,15 @@ export const PAPER_COLORS: Swatch[] = [
   { hex: '#1f4f9c', name: 'Кобальт' },
   { hex: '#b8a5cf', name: 'Бузковий' },
   { hex: '#4e3427', name: 'Шоколад' },
+]
+
+/** Полотно з картиною: «hex» — назва програмно намальованого живопису або 'custom' (своє зображення). */
+export const CANVAS_ART: Swatch[] = [
+  { hex: 'dusk', name: 'Пейзаж у золотому світлі', css: 'linear-gradient(180deg,#2a3530 0%,#d9b85e 45%,#4f5a45 70%,#2c2d1f 100%)' },
+  { hex: 'storm', name: 'Грозове небо', css: 'linear-gradient(180deg,#1e252d 0%,#4a5664 40%,#d8c79a 75%,#23261f 100%)' },
+  { hex: 'sea', name: 'Морський пейзаж', css: 'linear-gradient(180deg,#47607a 0%,#e9dcc0 55%,#5c7286 62%,#8a7a5c 100%)' },
+  { hex: 'master', name: 'Тло старих майстрів', css: 'radial-gradient(circle at 48% 40%,#cdb57c 0%,#8b7a52 30%,#3a3426 70%)' },
+  { hex: 'garden', name: 'Квітучий сад у сутінках', css: 'linear-gradient(180deg,#1d2a2c 0%,#c7c2a3 55%,#232b20 100%)' },
 ]
 
 /** Розписна тканина: старі майстерні фони. */
@@ -190,6 +201,7 @@ export const PLASTIC_COLORS: Swatch[] = [
 export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
   paper: PAPER_COLORS,
   muslin: MUSLIN_COLORS,
+  canvas: CANVAS_ART,
   fur: FUR_COLORS,
   cantilever: LEATHER,
   sling: LEATHER,
@@ -203,5 +215,5 @@ export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
 
 /** Радіус «плями» реквізиту на підлозі, м. */
 export function propFootprint(t: string) {
-  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6 }[t] ?? 0.3
+  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6, canvas: 1.7 }[t] ?? 0.3
 }

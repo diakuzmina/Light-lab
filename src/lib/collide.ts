@@ -26,7 +26,7 @@ interface Body {
 }
 
 /** Реквізит, крізь який можна пройти: полотна фону, тканина на моделі, дрібниці на столі. */
-const SOFT_PROPS = new Set(['paper', 'muslin', 'fur', 'plastic', 'chiffon', 'bottle', 'glass-water', 'flowers'])
+const SOFT_PROPS = new Set(['paper', 'muslin', 'fur', 'plastic', 'canvas', 'chiffon', 'bottle', 'glass-water', 'flowers'])
 
 const pt = (x: number, z: number, r: number, y0: number, y1: number, floor = true): Body => ({ ax: x, az: z, bx: x, bz: z, r, y0, y1, floor })
 

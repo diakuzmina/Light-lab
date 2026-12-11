@@ -1305,4 +1305,20 @@ LED майже не гріється — гель можна кріпити пр
  · згори ↓ |  · from above ↓
  · знизу ↑ |  · from below ↑
 Вітер · шифон · плівка | Wind · chiffon · film
+Полотно з картиною | Painted canvas backdrop
+Тканина 3 × 3 м з живописом, на кліпсах · своя картина | 3 × 3 m painted fabric on clips · your own picture
+Полотна з картиною | Painted canvases
+Полотно з живописом 3 × 3 м, на кліпсах | Painted canvas 3 × 3 m on clips
+Пейзаж у золотому світлі | Landscape in golden light
+Грозове небо | Stormy sky
+Морський пейзаж | Seascape
+Тло старих майстрів | Old-master backdrop
+Квітучий сад у сутінках | Blooming garden at dusk
+Своя картина чи фото… | Your own painting or photo…
+Завантаж зображення — воно стане розписом полотна | Upload an image and it becomes the canvas painting
+Картина | Painting
+Своя картина | Your painting
+Замінити свою картину… | Replace your painting…
+Завантажити свою картину чи фото… | Upload your painting or photo…
+Зображення лягає на полотно, а його низ продовжується на шлейф по підлозі. Своя картина зберігається в сетапі, але не йде в посилання (там буде стандартний пейзаж). | The image covers the canvas and its bottom continues onto the floor sweep. Your picture is saved in the setup but not in share links (they show the standard landscape).
 `

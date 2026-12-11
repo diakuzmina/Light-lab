@@ -9,7 +9,8 @@ import { gelMount } from '../data/gelMount'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
-import { FUR_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, getProp, type PropType } from '../data/props'
+import { CANVAS_ART, FUR_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, getProp, type PropType } from '../data/props'
+import { shrinkImage } from '../three/paintings'
 import { saveAsset } from '../three/glb'
 import { PEOPLE } from '../data/people'
 import { useKit, activeKit } from '../store/kit'
@@ -330,6 +331,26 @@ function useItems(tab: string): Item[] {
       ]
         .map((it): Item => ({ group: 'Циклорама, підлога, стіни', ...it }))
         .concat(
+          CANVAS_ART.map(
+            (c): Item => ({
+              id: 'bd-canvas-' + c.hex,
+              name: c.name,
+              meta: 'Полотно з живописом 3 × 3 м, на кліпсах',
+              icon: <span className="art-swatch" style={{ background: c.css }} />,
+              action: () => useScene.getState().addProp('canvas', [0, 0, -1.2], { color: c.hex }),
+              group: 'Полотна з картиною',
+            }),
+          ),
+          [
+            {
+              id: 'bd-canvas-custom',
+              name: 'Своя картина чи фото…',
+              meta: 'Завантаж зображення — воно стане розписом полотна',
+              icon: ICONS.generic,
+              action: () => document.getElementById('canvas-input')?.click(),
+              group: 'Полотна з картиною',
+            },
+          ],
           PAPER_COLORS.map((c) => backdropItem('paper', 'Папір', c, 'Безшовний 2.72 м на стійках')),
           MUSLIN_COLORS.map((c) => backdropItem('muslin', 'Тканина', c, 'Розписна, мʼята, 3 × 3 м')),
           FUR_COLORS.map((c) => backdropItem('fur', 'Хутро', c, 'Довгий ворс, 2.5 × 3 м')),
@@ -502,6 +523,22 @@ export function Library() {
         </div>
       )}
       <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+      <input
+        id="canvas-input"
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (!f) return
+          const image = await shrinkImage(f)
+          const st = useScene.getState()
+          const sel = st.selection?.type === 'prop' ? st.props.find((x) => x.id === (st.selection as { id: string }).id) : undefined
+          if (sel?.type === 'canvas') st.updateProp(sel.id, { image, color: 'custom' })
+          else st.addProp('canvas', [0, 0, -1.2], { color: 'custom', image })
+        }}
+      />
       {tab === 'model' && (
         <input
           id="glb-input"

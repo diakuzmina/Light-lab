@@ -950,3 +950,7 @@ optgroup { background: var(--panel-2); color: var(--text-2); font-style: normal;
 }
 .sun-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .sun-times .btn { height: 28px; padding: 0 4px; font-size: 10px; white-space: nowrap; }
+
+/* мініатюра живопису в бібліотеці фонів */
+.art-swatch { display: block; width: 100%; height: 100%; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(239, 232, 218, 0.25); }
+.file-btn { display: flex; align-items: center; justify-content: center; cursor: pointer; }

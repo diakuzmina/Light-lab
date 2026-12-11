@@ -2,6 +2,7 @@ import { useScene, type PropItem } from '../store/scene'
 import { PROP_SWATCHES, getProp, mirrorSpread } from '../data/props'
 import { computeMirrors } from '../lib/mirrors'
 import { Field, SectionHead, Segmented, Slider, Swatches } from './controls'
+import { shrinkImage } from '../three/paintings'
 
 const PROP_COLORS: Record<string, { hex: string; name: string }[]> = {
   default: [
@@ -36,9 +37,31 @@ export function PropInspector({ p }: { p: PropItem }) {
             <input className="select" placeholder={d.name} value={p.name} onChange={(e) => up({ name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
           </Field>
           {!m && !isGlass && (
-            <Field label="Колір / матеріал">
-              <Swatches value={p.color} onChange={(color) => up({ color })} options={PROP_SWATCHES[p.type] ?? PROP_COLORS[p.type] ?? PROP_COLORS.default} />
+            <Field label={p.type === 'canvas' ? 'Картина' : 'Колір / матеріал'}>
+              <Swatches
+                value={p.color}
+                onChange={(color) => up({ color })}
+                options={[...(PROP_SWATCHES[p.type] ?? PROP_COLORS[p.type] ?? PROP_COLORS.default), ...(p.type === 'canvas' && p.image ? [{ hex: 'custom', name: 'Своя картина', css: `center / cover url(${p.image})` }] : [])]}
+              />
             </Field>
+          )}
+          {p.type === 'canvas' && (
+            <>
+              <label className="btn file-btn">
+                {p.image ? 'Замінити свою картину…' : 'Завантажити свою картину чи фото…'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (f) up({ image: await shrinkImage(f), color: 'custom' })
+                  }}
+                />
+              </label>
+              <p className="note">Зображення лягає на полотно, а його низ продовжується на шлейф по підлозі. Своя картина зберігається в сетапі, але не йде в посилання (там буде стандартний пейзаж).</p>
+            </>
           )}
           <div className="row2">
             <Slider label="X" value={p.position[0]} min={-4} max={4} step={0.01} unit="м" onChange={(x) => up({ position: [x, p.position[1], p.position[2]] })} />

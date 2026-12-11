@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useScene, type PropItem } from '../store/scene'
@@ -8,6 +8,7 @@ import { editorOnly, frameGate, hideEditorObjects } from './editorObjects'
 import { M } from './lights/materials'
 import { crumpleNormalTex, furTex, muslinPaintTex } from './setTextures'
 import { Chiffon, Fan, PlasticBackdrop } from './effects'
+import { customPaintingTex, paintingTex } from './paintings'
 import { BoucleChair, BoucleSofa, Cantilever, ModularSofa, Pouf, Sling } from './furniture'
 
 const DEG = Math.PI / 180
@@ -145,6 +146,8 @@ function PropBody({ p }: { p: PropItem }) {
     case 'muslin':
     case 'fur':
       return <Backdrop kind={p.type} hex={p.color} />
+    case 'canvas':
+      return <Backdrop kind="canvas" hex={p.color} image={p.image} />
     case 'cantilever':
       return <Cantilever hex={p.color} />
     case 'sling':
@@ -190,8 +193,9 @@ function PropBody({ p }: { p: PropItem }) {
 }
 
 /** Фон на стійках: папір (рівний), тканина (мʼята, зі шлейфом) або хутро. Профіль: вертикаль → дуга → підлога. */
-function Backdrop({ kind, hex }: { kind: 'paper' | 'muslin' | 'fur'; hex: string }) {
-  const cfg = kind === 'muslin' ? { W: 3, H: 2.9, R: 0.5, ahead: 2.3, nx: 48 } : kind === 'fur' ? { W: 2.5, H: 2.9, R: 0.35, ahead: 1.3, nx: 24 } : { W: 2.72, H: 2.7, R: 0.45, ahead: 1.4, nx: 2 }
+function Backdrop({ kind, hex, image }: { kind: 'paper' | 'muslin' | 'fur' | 'canvas'; hex: string; image?: string }) {
+  const [, redraw] = useState(0)
+  const cfg = kind === 'muslin' || kind === 'canvas' ? { W: 3, H: 2.9, R: 0.5, ahead: 2.3, nx: 48 } : kind === 'fur' ? { W: 2.5, H: 2.9, R: 0.35, ahead: 1.3, nx: 24 } : { W: 2.72, H: 2.7, R: 0.45, ahead: 1.4, nx: 2 }
   const geo = useMemo(() => {
     const { W, H, R, ahead, nx } = cfg
     const rowsV = kind === 'paper' ? 8 : 36
@@ -218,7 +222,7 @@ function Backdrop({ kind, hex }: { kind: 'paper' | 'muslin' | 'fur'; hex: string
         const x = -W / 2 + (j / (nx - 1)) * W
         let y = p.y + 0.002
         let z = p.x
-        if (kind === 'muslin') {
+        if (kind === 'muslin' || kind === 'canvas') {
           const s = len[i]
           if (onFloor) {
             // шлейф на підлозі: зімʼятий, край нерівний
@@ -249,7 +253,16 @@ function Backdrop({ kind, hex }: { kind: 'paper' | 'muslin' | 'fur'; hex: string
   useEffect(() => () => geo.g.dispose(), [geo])
   const mat = useMemo(() => {
     const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.95, side: THREE.DoubleSide })
-    if (kind === 'muslin') {
+    if (kind === 'canvas') {
+      // живопис на тканині: колір дає сама картина
+      m.color.set('#ffffff')
+      m.map = image && hex === 'custom' ? customPaintingTex(image, () => redraw((v) => v + 1)) : paintingTex(hex)
+      const n = crumpleNormalTex().clone()
+      n.repeat.set(3, geo.total / 1.1)
+      n.needsUpdate = true
+      m.normalMap = n
+      m.normalScale.set(0.55, 0.55)
+    } else if (kind === 'muslin') {
       m.map = muslinPaintTex()
       const n = crumpleNormalTex().clone()
       n.repeat.set(3, geo.total / 1.1)
@@ -275,15 +288,29 @@ function Backdrop({ kind, hex }: { kind: 'paper' | 'muslin' | 'fur'; hex: string
       m.color.multiplyScalar(1.15)
     }
     return m
-  }, [hex, kind, geo])
+  }, [hex, kind, geo, image])
   useEffect(() => () => mat.dispose(), [mat])
   const half = cfg.W / 2 + 0.14
   return (
     <group>
       <mesh geometry={geo.g} material={mat} receiveShadow castShadow />
-      <mesh position={[0, cfg.H + 0.05, -0.05]} rotation-z={Math.PI / 2} material={mat} castShadow>
-        <cylinderGeometry args={[kind === 'paper' ? 0.06 : 0.035, kind === 'paper' ? 0.06 : 0.035, cfg.W, 24]} />
-      </mesh>
+      {kind !== 'canvas' && (
+        <mesh position={[0, cfg.H + 0.05, -0.05]} rotation-z={Math.PI / 2} material={mat} castShadow>
+          <cylinderGeometry args={[kind === 'paper' ? 0.06 : 0.035, kind === 'paper' ? 0.06 : 0.035, cfg.W, 24]} />
+        </mesh>
+      )}
+      {kind === 'canvas' &&
+        // полотно висить на кліпсах-прищіпках на поперечині
+        [-1.35, -0.45, 0.45, 1.35].map((x) => (
+          <group key={x} position={[x, cfg.H + 0.03, -0.03]}>
+            <mesh material={M.plastic} castShadow>
+              <boxGeometry args={[0.03, 0.09, 0.035]} />
+            </mesh>
+            <mesh position-y={0.06} rotation-z={0.5} material={M.plastic}>
+              <boxGeometry args={[0.012, 0.05, 0.03]} />
+            </mesh>
+          </group>
+        ))}
       <mesh position={[0, cfg.H + 0.05, -0.05]} rotation-z={Math.PI / 2} material={M.metal}>
         <cylinderGeometry args={[0.015, 0.015, cfg.W + 0.3, 8]} />
       </mesh>

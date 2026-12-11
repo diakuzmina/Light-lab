@@ -49,6 +49,8 @@ export function compact(doc: SetupDoc): Obj {
     const list = d[k]
     if (Array.isArray(list)) out[k] = list.map((x: Obj) => {
       try {
+        // своя картина важить сотні КБ — у посилання не кладемо, там буде стандартний живопис
+        if (k === 'props' && x.image) x = { ...x, image: undefined, color: 'dusk' }
         const t = tpl(x) as Obj
         // ці поля потрібні, щоб на іншому боці зібрати зразок
         return { ...(strip(x, t) as Obj), fixtureId: x.fixtureId, typeId: x.typeId, type: x.type, group: x.group }

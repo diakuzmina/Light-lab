@@ -150,6 +150,8 @@ export interface PropItem {
   visible: boolean
   locked: boolean
   mirror?: MirrorConf
+  /** своє зображення для полотна з картиною (data URL, зменшене) */
+  image?: string
 }
 
 export interface PhysCamera {
