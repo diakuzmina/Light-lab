@@ -181,6 +181,10 @@ export function CStandBase() {
       <mesh position={[0.25, 0.12, 0]} material={M.sand} castShadow>
         <boxGeometry args={[0.3, 0.09, 0.16]} />
       </mesh>
+      {/* нижня труба основи: від ніжок до першої секції колони (з 0.62 м) */}
+      <mesh position={[0, 0.34, 0]} material={M.metal} castShadow>
+        <cylinderGeometry args={[0.019, 0.019, 0.64, 12]} />
+      </mesh>
     </group>
   )
 }
