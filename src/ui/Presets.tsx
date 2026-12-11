@@ -33,6 +33,11 @@ export function applyPreset(id: string) {
   st.applyPreset(id)
   const p = getPreset(id)
   if (p?.autoExpose === false) return
+  autoExposeSoon()
+}
+
+/** Підібрати експозицію за експонометром, щойно three.js оновить сцену. */
+export function autoExposeSoon() {
   // дати сцені оновитись (нові прилади в three.js), тоді виміряти
   let tries = 0
   const run = () => {

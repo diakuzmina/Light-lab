@@ -35,6 +35,9 @@ export function Header({ onShot, onSave, onExport }: { onShot: (exact?: boolean)
         </svg>
       </button>
       <div className={'header-group header-menu' + (menu ? ' open' : '')} onClick={() => setMenu(false)}>
+        <button className="btn ghost ai" onClick={() => useUI.getState().setAssistantOpen(true)} title="Опиши кадр словами — асистент збере світло, фон, локацію (/)">
+          ✦ Асистент
+        </button>
         <button className="btn ghost" data-tour="presets" onClick={() => useUI.getState().openPresets()} title="Готові схеми світла з поясненнями">
           Пресети
         </button>

@@ -37,7 +37,7 @@ export interface Preset {
 
 const DEG = Math.PI / 180
 
-function frame(ctx: PresetCtx, turn = 0) {
+export function frame(ctx: PresetCtx, turn = 0) {
   const m = ctx.model
   const base: Vec3 = m ? [m.position[0], m.position[1], m.position[2]] : [0, 0, 0]
   const face = modelFacePoint(m)
@@ -62,7 +62,7 @@ function frame(ctx: PresetCtx, turn = 0) {
  * Портрет по груди: камера на тій самій осі, на висоті очей, відстань — щоб у кадр
  * влазило ≈ 0,7 м по вертикалі. Для схем із відбивачем під обличчям, який інакше видно в кадрі.
  */
-function headshot(ctx: PresetCtx, f: ReturnType<typeof frame>): Partial<PhysCamera> {
+export function headshot(ctx: PresetCtx, f: ReturnType<typeof frame>): Partial<PhysCamera> {
   const c = ctx.camera
   const vfov = (verticalFov(c.sensorId, c.aspect, c.focal) * DEG) / 2
   const dist = Math.min(4, Math.max(0.9, 0.35 / Math.tan(vfov)))
@@ -87,7 +87,7 @@ interface LightOpts {
   arm?: { yaw: number; length: number }
 }
 
-function light(fixture: string, pos: Vec3, face: Vec3, o: LightOpts): LightItem {
+export function light(fixture: string, pos: Vec3, face: Vec3, o: LightOpts): LightItem {
   const l = makeLight(fixture, pos, o.target ?? face, o.group ?? 'A')
   l.name = o.name
   if (o.mod) l.modifierId = o.mod
@@ -106,7 +106,7 @@ function light(fixture: string, pos: Vec3, face: Vec3, o: LightOpts): LightItem 
   return l
 }
 
-function panel(type: string, pos: Vec3, aim: Vec3, model: ModelItem | undefined, surface?: PanelItem['surface']): PanelItem {
+export function panel(type: string, pos: Vec3, aim: Vec3, model: ModelItem | undefined, surface?: PanelItem['surface']): PanelItem {
   const p = makePanel(type, pos, model)
   p.position = pos
   Object.assign(p, panelFacing(pos, aim))

@@ -15,6 +15,8 @@ interface UIState {
   tourOpen: boolean
   shortcutsOpen: boolean
   kitOpen: boolean
+  assistantOpen: boolean
+  setAssistantOpen: (v: boolean) => void
   setKitOpen: (v: boolean) => void
   /** сетап, що прийшов за посиланням і чекає підтвердження */
   incoming: SetupDoc | null
@@ -54,6 +56,8 @@ export const useUI = create<UIState>()((set) => ({
   tourOpen: false,
   shortcutsOpen: false,
   kitOpen: false,
+  assistantOpen: false,
+  setAssistantOpen: (assistantOpen) => set({ assistantOpen }),
   setKitOpen: (kitOpen) => set({ kitOpen }),
   incoming: null,
   setIncoming: (incoming) => set({ incoming }),
