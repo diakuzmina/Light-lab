@@ -54,6 +54,8 @@ export interface Emission {
   filterColor: [number, number, number]
   /** Сумарна дифузія фільтрів 0…1 */
   filterSpread: number
+  /** соти на м'якій насадці: віртуальна вершина за фронтом (м), півкут (рад), розміри та форма джерела */
+  grid?: { half: number; apex: number; w: number; h: number; round: boolean }
 }
 
 function hueToRGB(h: number): [number, number, number] {
@@ -227,11 +229,16 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
       break
   }
 
+  // Соти: кожна точка світної поверхні світить лише в межах ±кут сот.
+  // Пляма = форма джерела, «розмита» конусом сот: м'яке плато + рівний спад до краю, не круглий спот.
+  let gridded = false
   if (o.grid && mod.grids?.includes(o.grid)) {
     beam = Math.min(beam, o.grid)
     T *= 0.7
-    if (mode === 'area') mode = 'spot'
-    penumbra = Math.max(penumbra, 0.65)
+    if (mode === 'area') {
+      mode = 'spot'
+      gridded = true
+    } else penumbra = Math.max(penumbra, 0.65)
   }
 
   // 3. Фільтри в рамці: колір і втрати перемножуються, дифузія розширює промінь і збільшує джерело
@@ -298,8 +305,17 @@ export function computeEmission(l: LightItem, cam: PhysCamera): Emission {
     faceL = flux / (Math.PI * 4 * Math.PI * rad * rad)
   }
 
+  // Віртуальна вершина за фронтом: звідси зовнішній кут плями дорівнює куту сот, а розмір на фронті — розміру джерела
+  let grid: Emission['grid']
+  if (gridded) {
+    const half = (beam / 2) * DEG
+    const apex = sizeM / 2 / Math.tan(half)
+    grid = { half, apex, w, h, round: mod.shape !== 'rect' }
+  }
+
   const shadowRadius = Math.min(26, 1.5 + sizeM * 13)
   return {
+    grid,
     color: [r, g, b],
     flux,
     fluxBare,
@@ -336,7 +352,8 @@ export function illuminanceOnAxis(e: Emission, d: number) {
     const A = e.areaW * e.areaH
     E += (e.areaL * A) / (dd * dd + A / Math.PI)
   }
-  E += e.spotI / (dd * dd)
+  const ds = dd + (e.grid?.apex ?? 0)
+  E += e.spotI / (ds * ds)
   E += e.pointI / (dd * dd)
   return E
 }

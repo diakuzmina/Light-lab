@@ -28,6 +28,8 @@ type Props = {
   onSelect: (e: ThreeEvent<MouseEvent>) => void
 }
 
+const GRID_FOCUS = 1.08
+
 export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect }: Props) {
   const camera = useScene((s) => s.camera)
   const active = useScene((s) => isLightActive(l, s))
@@ -96,6 +98,53 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
   }, [mapKey])
   useEffect(() => () => mask?.dispose(), [mask])
 
+  // Соти на мʼякій насадці: кожна точка фронту світить лише в межах ±кут сот, тож пляма —
+  // форма джерела з плато (крізь соти видно весь фронт) і рівним спадом до краю (не видно жодної точки).
+  // Спот стоїть на фронті (корпус не підсвічується), профіль і яскравість розраховані на відстань до цілі.
+  const g = em.grid
+  const gd = Math.max(0.1, dist)
+  const gridShape = useMemo(() => {
+    if (!g) return null
+    const t = gd * Math.tan(g.half)
+    const ax = (s: number) => ({ ex: (s / 2 + t) / gd, px: Math.abs(s / 2 - t) / gd })
+    const x = ax(g.w)
+    const y = ax(g.h)
+    const cone = Math.min(1.45, Math.atan((g.round ? Math.max(x.ex, y.ex) : Math.hypot(x.ex, y.ex)) * 1.02))
+    // кадр карти ширший за конус (shadow.focus): поза кадром three світить без карти — інакше на межі конуса світлі дуги
+    const tanM = Math.tan(cone * GRID_FOCUS)
+    return { x, y, cone, tanM, round: g.round, key: [x.ex, x.px, y.ex, y.px].map((v) => v.toFixed(3)).join(',') + g.round }
+  }, [g, gd])
+  const gridMap = useMemo(() => {
+    if (!gridShape) return null
+    const N = 128
+    const data = new Uint8Array(N * N * 4)
+    const { x, y, tanM, round } = gridShape
+    const ramp = (v: number, ex: number, px: number) => {
+      const k = Math.min(1, Math.max(0, (ex - v) / Math.max(1e-4, ex - px)))
+      return k * k * (3 - 2 * k)
+    }
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const X = ((2 * (i + 0.5)) / N - 1) * tanM
+        const Y = ((2 * (j + 0.5)) / N - 1) * tanM
+        const v = round ? ramp(Math.hypot(X, Y), x.ex, x.px) : ramp(Math.abs(X), x.ex, x.px) * ramp(Math.abs(Y), y.ex, y.px)
+        const o = (j * N + i) * 4
+        data[o] = data[o + 1] = data[o + 2] = Math.round(v * 255)
+        data[o + 3] = 255
+      }
+    const tex = new THREE.DataTexture(data, N, N)
+    tex.magFilter = tex.minFilter = THREE.LinearFilter
+    tex.colorSpace = THREE.NoColorSpace
+    tex.needsUpdate = true
+    return tex
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gridShape?.key])
+  useEffect(() => () => gridMap?.dispose(), [gridMap])
+  const spotMap = mask ?? gridMap
+  const spotAngle = gridShape ? gridShape.cone : em.spotHalf
+  // E = Φ/(Ω·(b+d)²) від віртуальної вершини b за фронтом → еквівалентна сила світла з фронту
+  const spotI = g ? em.spotI * (gd / (g.apex + gd)) ** 2 : em.spotI
+
   // Поворот проєкції (roll приладу + анімоване обертання гобо) — через «верх» тіньової камери спота
   const spinRef = useRef(0)
   useFrame((_, dt) => {
@@ -139,7 +188,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
   const castsShadow = active && l.castShadow && shadowAllowed
   const lit = active ? 1 : 0
   // спот із тіньовою картою сам «бачить» прапори; без неї — послаблюємо за видимістю
-  const spotVis = castsShadow || mask ? 1 : vis
+  const spotVis = castsShadow || spotMap ? 1 : vis
 
   // Ефекти RGB-приладів: модуляція інтенсивності/кольору в кожному кадрі
   const baseFace = useRef(new WeakMap<THREE.Material, THREE.Color>())
@@ -156,7 +205,7 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
     if (l.effect === 'police') tint = Math.floor(t * 3) % 2 ? new THREE.Color(1.6, 0.05, 0.05) : new THREE.Color(0.05, 0.15, 2.4)
     if (l.effect === 'lightning') f = Math.sin(t * 9) > 0.97 || Math.sin(t * 2.3 + 1) > 0.995 ? 2.5 : 0.04
     if (rect.current) rect.current.intensity = em.areaL * f * vis
-    if (spot.current) spot.current.intensity = em.spotI * f * spotVis
+    if (spot.current) spot.current.intensity = spotI * f * spotVis
     if (point.current) point.current.intensity = em.pointI * f * spotVis
     const lightColor = tint ?? color
     rect.current?.color.copy(lightColor)
@@ -245,23 +294,27 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
           ref={spot}
           position={facePos}
           color={color}
-          intensity={em.spotI * lit * spotVis}
-          angle={Math.min(Math.PI / 2 - 0.01, em.spotHalf)}
-          penumbra={em.spotPenumbra}
+          intensity={spotI * lit * spotVis}
+          angle={Math.min(Math.PI / 2 - 0.01, spotAngle)}
+          penumbra={gridMap && !mask ? 0.05 : em.spotPenumbra}
           decay={2}
           distance={0}
-          map={mask}
-          castShadow={castsShadow || (!!mask && active)}
+          map={spotMap}
+          castShadow={castsShadow || (!!spotMap && active)}
           shadow-mapSize={[1024, 1024]}
           shadow-bias={-0.0004}
           shadow-normalBias={0.025}
           shadow-radius={em.shadowRadius}
+          shadow-focus={gridMap && !mask ? GRID_FOCUS : 1}
           shadow-camera-near={0.15}
           shadow-camera-far={25}
           userData={
             em.mode === 'area'
               ? { haze: true, virtual: true, meterSkip: true }
-              : { haze: true, meter: l.id, shotIntensity: em.spotI * lit, shotRadius: goboOn ? 0.004 + (1 - gobo.focus) * 0.02 : Math.max(0.01, em.sizeM / 2) }
+              : g
+                ? // трасувальник: диск розміром із фронт просто перед ним, конус сот
+                  { haze: true, meter: l.id, shotIntensity: spotI * lit, shotRadius: em.sizeM / 2, shotPos: facePos.clone().addScaledVector(dir, 0.02).toArray(), shotAngle: g.half * 1.15, shotPenumbra: 0.6, noPlate: true }
+                : { haze: true, meter: l.id, shotIntensity: em.spotI * lit, shotRadius: goboOn ? 0.004 + (1 - gobo.focus) * 0.02 : Math.max(0.01, em.sizeM / 2) }
           }
         />
       )}

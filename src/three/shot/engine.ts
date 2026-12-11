@@ -132,8 +132,24 @@ function prepareScene(scene: THREE.Scene) {
       const prevR = spot.radius
       spot.radius = typeof ud.shotRadius === 'number' ? ud.shotRadius : 0.02
       undo.push(() => (spot.radius = prevR))
+      if (Array.isArray(ud.shotPos)) {
+        // соти: світний диск просто перед фронтом (вершина плями в редакторі — за корпусом)
+        const prevP = spot.position.clone()
+        const prevA = spot.angle
+        const prevPen = spot.penumbra
+        spot.position.fromArray(ud.shotPos as number[])
+        if (typeof ud.shotAngle === 'number') spot.angle = ud.shotAngle
+        if (typeof ud.shotPenumbra === 'number') spot.penumbra = ud.shotPenumbra
+        spot.updateMatrixWorld()
+        undo.push(() => {
+          spot.position.copy(prevP)
+          spot.angle = prevA
+          spot.penumbra = prevPen
+          spot.updateMatrixWorld()
+        })
+      }
       // гобо й шторки: фізична пластина перед джерелом
-      if (spot.map && spot.intensity > 0) {
+      if (spot.map && spot.intensity > 0 && !ud.noPlate) {
         const tex = invertedMask(spot.map)
         if (tex) {
           spot.updateMatrixWorld()
