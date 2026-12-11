@@ -259,6 +259,7 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     }
   }
   // ── циклорама
+  const preObstacles: Box[] = []
   if (cycOn) {
     const zb = CYC_Z_BACK
     const zf = CYC_Z_BACK + studio.cycDepth
@@ -290,7 +291,10 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
     ctx.textAlign = 'left'
     ctx.textBaseline = 'bottom'
     ctx.letterSpacing = `${u * 0.2}px`
-    ctx.fillText(`ЦИКЛОРАМА ${f1(studio.cycWidth)} × ${f1(studio.cycDepth)} × ${f1(studio.cycHeight)} М`, X(-hw) + u, Y(zb) - u * 0.6)
+    const cycText = `ЦИКЛОРАМА ${f1(studio.cycWidth)} × ${f1(studio.cycDepth)} × ${f1(studio.cycHeight)} М`
+    ctx.fillText(cycText, X(-hw) + u, Y(zb) - u * 0.6)
+    const tw = ctx.measureText(cycText).width
+    preObstacles.push({ x: X(-hw) + u, y: Y(zb) - u * 2.4, w: tw, h: u * 1.9 })
   }
 
   type Line = { t: string; c?: string; s?: number; font?: string }
@@ -298,7 +302,7 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   const fs = compact ? 1.35 : 1 // мініатюри: відносно більший шрифт
   /** Підписи розставляються наприкінці: кожен шукає вільне місце навколо свого обʼєкта. */
   const reqs: { lines: Line[]; ax: number; ay: number; pref: number; r0: number; swatch?: string; prio: number }[] = []
-  const obstacles: Box[] = []
+  const obstacles: Box[] = [...preObstacles]
   const obstacle = (x: number, y: number, rx: number, ry = rx) => obstacles.push({ x: x - rx, y: y - ry, w: rx * 2, h: ry * 2 })
   const queue = (prio: number, lines: Line[], ax: number, ay: number, pref: number, r0 = u * 1.2, swatch?: string) => reqs.push({ lines, ax, ay, pref, r0, swatch, prio })
   const lineFont = (ln: Line) => {
@@ -339,37 +343,51 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
       const w = m.w + sw + pad * 2
       const h = m.h + pad * 2
       let best: { b: Box; score: number; dist: number } | null = null
-      const angs = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, 2.8, -2.8, Math.PI]
-      for (const dist of [r.r0, r.r0 + 2 * u, r.r0 + 5 * u, r.r0 + 9 * u, r.r0 + 15 * u, r.r0 + 22 * u]) {
+      const area = w * h
+      // кандидати — щільно біля обʼєкта в різних напрямках; що вилазить за рамку — зсуваємо всередину,
+      // а не відкидаємо далеко (прилади часто стоять біля стін)
+      const angs = [0, 0.5, -0.5, 1, -1, 1.57, -1.57, 2.1, -2.1, 2.6, -2.6, Math.PI]
+      for (const dist of [r.r0, r.r0 + 1.5 * u, r.r0 + 3.5 * u, r.r0 + 6 * u, r.r0 + 10 * u]) {
         for (const da of angs) {
           const a = r.pref + da
           const cx = Math.cos(a)
           const cy = Math.sin(a)
           const ext = Math.abs(cx) * (w / 2) + Math.abs(cy) * (h / 2)
           const b = { x: r.ax + cx * (dist + ext) - w / 2, y: r.ay + cy * (dist + ext) - h / 2, w, h }
-          const area = w * h
-          let score = (dist / u) * 0.6 + Math.abs(da) * 3
+          b.x = Math.min(Math.max(b.x, bounds.x), bounds.x + bounds.w - w)
+          b.y = Math.min(Math.max(b.y, bounds.y), bounds.y + bounds.h - h)
+          // справжня відстань від обʼєкта до найближчої точки підпису
+          const nx = Math.min(Math.max(r.ax, b.x), b.x + b.w)
+          const ny = Math.min(Math.max(r.ay, b.y), b.y + b.h)
+          const gap = Math.hypot(nx - r.ax, ny - r.ay)
+          // підпис не має накривати сам обʼєкт
+          const cover = gap < r.r0 * 0.6 ? 60 : 0
+          let score = (Math.max(0, gap - r.r0) / u) * 2.2 + Math.abs(da) * 1.2 + cover
           for (const p of placed) score += (overlap(b, p) / area) * 400
           for (const o of obstacles) score += (overlap(b, o) / Math.min(area, o.w * o.h + 1)) * 120
-          const out = area - overlap(b, bounds)
-          score += (out / area) * 1000
-          if (!best || score < best.score) best = { b, score, dist }
+          if (!best || score < best.score) best = { b, score, dist: gap }
         }
-        if (best && best.score < (best.dist / u) * 0.6 + 6) break
+        if (best && best.score < (best.dist / u) * 2.2 + 4) break
       }
       if (!best) continue
       const b = best.b
       placed.push(b)
-      // виносна лінія, якщо підпис відсунуто від обʼєкта
-      if (best.dist > r.r0 + u) {
+      // виносна лінія з точкою, якщо підпис не впритул до обʼєкта
+      if (best.dist > r.r0 + u * 0.8) {
         const nx = Math.min(Math.max(r.ax, b.x), b.x + b.w)
         const ny = Math.min(Math.max(r.ay, b.y), b.y + b.h)
-        ctx.strokeStyle = 'rgba(239,232,218,0.35)'
-        ctx.lineWidth = Math.max(1, u * 0.1)
+        ctx.strokeStyle = r.swatch ?? 'rgba(239,232,218,0.7)'
+        ctx.globalAlpha = 0.75
+        ctx.lineWidth = Math.max(1.5, u * 0.18)
         ctx.beginPath()
         ctx.moveTo(r.ax, r.ay)
         ctx.lineTo(nx, ny)
         ctx.stroke()
+        ctx.fillStyle = ctx.strokeStyle
+        ctx.beginPath()
+        ctx.arc(nx, ny, u * 0.35, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.globalAlpha = 1
       }
       ctx.fillStyle = 'rgba(8,9,12,0.78)'
       ctx.fillRect(b.x, b.y, b.w, b.h)
