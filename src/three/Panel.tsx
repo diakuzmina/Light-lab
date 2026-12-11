@@ -38,7 +38,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
   const rot = useMemo(() => new THREE.Euler(p.pitch * DEG, p.yaw * DEG, p.roll * DEG, 'YXZ'), [p.pitch, p.yaw, p.roll])
   const normal = useMemo(() => new THREE.Vector3(0, 0, 1).applyEuler(rot), [rot])
   const front = surfaceMaterial(p.surface)
-  const back = d.back ? surfaceMaterial(d.back) : isScrim ? null : surfaceMaterial('black')
+  const back = d.flip ? surfaceMaterial(p.surface === 'black' ? 'white' : 'black') : d.back ? surfaceMaterial(d.back) : isScrim ? null : surfaceMaterial('black')
 
   // Тканина скріму світиться пропущеним світлом (яскравість L у кд/м²)
   const scrimMat = useMemo(
@@ -71,7 +71,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
   }, [spec, center, normal, shadowI])
 
   const showHelpers = (selected || dragging) && view !== 'camera'
-  const thick = d.kind === 'neg' || d.mount === 'floor' ? 0.05 : 0.012
+  const thick = d.kind === 'neg' || d.mount === 'floor' ? 0.05 : d.mount === 'rolling' ? 0.03 : 0.012
 
   return (
     <group visible={p.visible}>
@@ -108,6 +108,7 @@ export function Panel({ panel: p, selected, dragging, onSelect }: Props) {
         ) : (
           <Frame w={d.w} h={d.h} t={d.mount === 'floor' ? thick : 0.018} material={d.mount === 'floor' ? (back ?? M.fabric) : M.metal} />
         )}
+        {d.mount === 'rolling' && <RollingBase w={d.w} h={d.h} y={p.position[1]} />}
         {/* Друга половина V-flat — щоб стояв сам */}
         {d.mount === 'floor' && (
           // друга стулка йде від лівого краю вперед; внутрішній бік (−Z стулки) — робоча поверхня
@@ -230,6 +231,7 @@ function PanelStand({ p }: { p: PanelItem }) {
   const sz = -Math.sin(yaw)
   switch (d.mount) {
     case 'floor':
+    case 'rolling':
       return null
     case 'cstand': {
       const off = d.w / 2 + 0.45
@@ -262,4 +264,35 @@ function PanelStand({ p }: { p: PanelItem }) {
     case 'table':
       return <Rod from={[c[0] + bx * 0.08, 0, c[2] + bz * 0.08]} to={[c[0] + bx * 0.02, c[1], c[2] + bz * 0.02]} r={0.008} />
   }
+}
+
+/** Рама прапора на колесах: дві стійки до підлоги, поперечні ніжки на коліщатах (у локальних осях панелі). */
+function RollingBase({ w, h, y }: { w: number; h: number; y: number }) {
+  const bottom = -h / 2
+  const floor = -y
+  const post = Math.max(0.05, bottom - floor + 0.08)
+  return (
+    <group>
+      {[-1, 1].map((sx) => (
+        <group key={sx} position-x={sx * (w / 2 + 0.03)}>
+          <mesh position-y={floor + 0.08 + post / 2} material={M.metal} castShadow>
+            <boxGeometry args={[0.03, post, 0.03]} />
+          </mesh>
+          <mesh position-y={floor + 0.08} material={M.metal} castShadow>
+            <boxGeometry args={[0.035, 0.035, 0.62]} />
+          </mesh>
+          {[-1, 1].map((sz) => (
+            <group key={sz} position={[0, floor + 0.035, sz * 0.28]}>
+              <mesh rotation-z={Math.PI / 2} material={M.rubber} castShadow>
+                <cylinderGeometry args={[0.035, 0.035, 0.022, 16]} />
+              </mesh>
+              <mesh position-y={0.04} material={M.chrome}>
+                <boxGeometry args={[0.03, 0.03, 0.02]} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+    </group>
+  )
 }

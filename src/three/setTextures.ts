@@ -153,6 +153,25 @@ export function crumpleNormalTex() {
   return normalTex(key, normalize(f), S, 7)
 }
 
+/** Мʼятий поліетилен: тонкі гострі заломи, без великих «горбів». */
+export function plasticNormalTex() {
+  const key = 'plastic-n'
+  if (cache.has(key)) return cache.get(key)!
+  const S = 512
+  const f = new Float32Array(S * S)
+  const oct: [number, number][] = [
+    [6, 0.5],
+    [13, 1],
+    [29, 0.6],
+    [61, 0.25],
+  ]
+  oct.forEach(([c, a], i) => {
+    const n = noise2(S, c, c, 211 + i * 17)
+    for (let k = 0; k < f.length; k++) f[k] += (1 - Math.abs(n[k] * 2 - 1)) ** 7 * a
+  })
+  return normalTex(key, normalize(f), S, 5)
+}
+
 /* ───────── Штучне хутро ───────── */
 
 function furCanvas() {

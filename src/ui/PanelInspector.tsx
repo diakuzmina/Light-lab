@@ -65,6 +65,11 @@ export function PanelInspector({ p }: { p: PanelItem }) {
               </div>
             </Field>
           )}
+          {d.flip && (
+            <button className="btn" onClick={() => up({ surface: p.surface === 'black' ? 'white' : 'black', yaw: (p.yaw + 180) % 360 })}>
+              Перевернути іншим боком ({p.surface === 'black' ? 'білим' : 'чорним'} до моделі)
+            </button>
+          )}
           <div className="readout">
             <div>
               <div className="label">Розмір</div>

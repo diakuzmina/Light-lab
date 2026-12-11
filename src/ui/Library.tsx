@@ -9,7 +9,7 @@ import { gelMount } from '../data/gelMount'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
-import { FUR_COLORS, MUSLIN_COLORS, PAPER_COLORS, PROPS, getProp, type PropType } from '../data/props'
+import { FUR_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, getProp, type PropType } from '../data/props'
 import { saveAsset } from '../three/glb'
 import { PEOPLE } from '../data/people'
 import { useKit, activeKit } from '../store/kit'
@@ -157,7 +157,7 @@ function backdropItem(type: PropType, kind: string, c: { hex: string; name: stri
       </svg>
     ),
     action: () => useScene.getState().addProp(type, [0, 0, -1.2], { color: c.hex }),
-    group: type === 'paper' ? 'Паперові фони' : 'Тканинні й хутряні фони',
+    group: type === 'paper' ? 'Паперові фони' : 'Тканини, хутро, плівка',
   }
 }
 
@@ -332,6 +332,7 @@ function useItems(tab: string): Item[] {
           PAPER_COLORS.map((c) => backdropItem('paper', 'Папір', c, 'Безшовний 2.72 м на стійках')),
           MUSLIN_COLORS.map((c) => backdropItem('muslin', 'Тканина', c, 'Розписна, мʼята, 3 × 3 м')),
           FUR_COLORS.map((c) => backdropItem('fur', 'Хутро', c, 'Довгий ворс, 2.5 × 3 м')),
+          PLASTIC_COLORS.map((c) => backdropItem('plastic', 'Плівка', c, 'Мʼятий поліетилен 3 × 3 м, просвічує')),
         )
     case 'modifiers': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
@@ -425,7 +426,7 @@ function useItems(tab: string): Item[] {
       }))
     }
     case 'props':
-      return PROPS.filter((p) => p.group !== 'Фони').map((p) => ({
+      return PROPS.filter((p) => p.group !== 'Фони' || p.id === 'plastic').map((p) => ({
         id: p.id,
         name: p.name,
         meta: p.meta,

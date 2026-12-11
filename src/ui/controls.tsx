@@ -142,7 +142,7 @@ export function Select<T extends string>({ value, options, onChange }: { value: 
   )
 }
 
-export function Swatches({ value, options, onChange }: { value: string; options: readonly { hex: string; name: string }[]; onChange: (hex: string) => void }) {
+export function Swatches({ value, options, onChange }: { value: string; options: readonly { hex: string; name: string; css?: string }[]; onChange: (hex: string) => void }) {
   const [custom, setCustom] = useState(value)
   useEffect(() => setCustom(value), [value])
   return (
@@ -152,7 +152,7 @@ export function Swatches({ value, options, onChange }: { value: string; options:
           key={o.hex}
           title={o.name}
           className={'swatch' + (o.hex.toLowerCase() === value.toLowerCase() ? ' active' : '')}
-          style={{ background: o.hex }}
+          style={{ background: o.css ?? o.hex }}
           onClick={() => onChange(o.hex)}
         />
       ))}
@@ -160,14 +160,14 @@ export function Swatches({ value, options, onChange }: { value: string; options:
         type="color"
         className="swatch-input"
         title="Свій колір (HEX)"
-        value={custom}
+        value={custom.startsWith('#') ? custom : '#ffffff'}
         onChange={(e) => {
           setCustom(e.target.value)
           onChange(e.target.value)
         }}
       />
       <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>
-        {value.toUpperCase()}
+        {value.startsWith('#') ? value.toUpperCase() : options.find((o) => o.hex === value)?.name ?? value}
       </span>
     </div>
   )

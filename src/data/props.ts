@@ -22,6 +22,9 @@ export type PropType =
   | 'mirror-rect'
   | 'mirror-round'
   | 'glass-water'
+  | 'fan'
+  | 'chiffon'
+  | 'plastic'
 
 export interface PropDef {
   id: PropType
@@ -52,6 +55,9 @@ export const PROPS: PropDef[] = [
   { id: 'sofa', name: 'Диван букле', group: 'Меблі', meta: 'Округлий, 2 м · 42 см', seat: 0.42, color: '#e6e0d4' },
   { id: 'sofa-modular', name: 'Модульний диван, оксамит', group: 'Меблі', meta: 'Низький, 2.7 м · 40 см', seat: 0.4, color: '#a9583c' },
   { id: 'pouf', name: 'Пуф', group: 'Меблі', meta: 'Ø56 · 40 см', seat: 0.4, color: '#d9cfc0' },
+  { id: 'chiffon', name: 'Шифон', group: 'Реквізит', meta: 'Летюче полотно 2.4 × 1.1 м · різні кольори', color: 'multi' },
+  { id: 'fan', name: 'Вентилятор', group: 'Реквізит', meta: 'Підлоговий Ø50 · дме на шифон', color: '#18181a' },
+  { id: 'plastic', name: 'Фон із плівки (поліетилен)', group: 'Фони', meta: '3 × 3 м, мʼятий, просвічує', color: '#eef3f7' },
   { id: 'table', name: 'Стіл', group: 'Предметка', meta: '120×70 · 75 см', seat: 0.75, color: '#d9d5cd' },
   { id: 'flowers', name: 'Квіти у вазі', group: 'Предметка', meta: 'Ваза 30 см', color: '#c9c3b8' },
   { id: 'bottle', name: 'Пляшка (скло)', group: 'Предметка', meta: '0.75 л', color: '#2f5a36' },
@@ -93,7 +99,7 @@ export function mirrorSpread(m: MirrorConf) {
   return Math.min(1, Math.abs(m.bend) * 0.6 + m.wave * 0.7 + m.crumple * 0.9)
 }
 
-type Swatch = { hex: string; name: string }
+type Swatch = { hex: string; name: string; css?: string }
 
 /** Кольори безшовного паперу. */
 export const PAPER_COLORS: Swatch[] = [
@@ -158,6 +164,28 @@ const VELVET: Swatch[] = [
   { hex: '#e3c8c0', name: 'Пудровий' },
 ]
 
+/** Шифон: 'multi' — веселкове полотно. */
+export const CHIFFON_COLORS: Swatch[] = [
+  { hex: 'multi', name: 'Різнокольоровий', css: 'linear-gradient(90deg, #ff5fa2, #ff8a3d, #ffd23f, #3fd6c4, #5b7cff, #b05bff)' },
+  { hex: '#ff5fa2', name: 'Фуксія' },
+  { hex: '#f7b2c4', name: 'Пудровий' },
+  { hex: '#e4312b', name: 'Червоний' },
+  { hex: '#ff8a3d', name: 'Помаранчевий' },
+  { hex: '#ffd23f', name: 'Жовтий' },
+  { hex: '#3fd6c4', name: 'Бірюзовий' },
+  { hex: '#5b7cff', name: 'Синій' },
+  { hex: '#b05bff', name: 'Фіолетовий' },
+  { hex: '#f4f1ea', name: 'Білий' },
+  { hex: '#141416', name: 'Чорний' },
+]
+
+export const PLASTIC_COLORS: Swatch[] = [
+  { hex: '#eef3f7', name: 'Прозора' },
+  { hex: '#f5f4f0', name: 'Молочна' },
+  { hex: '#bfe0ff', name: 'Блакитна' },
+  { hex: '#ffc6dc', name: 'Рожева' },
+]
+
 /** Палітри матеріалів за типом предмета. */
 export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
   paper: PAPER_COLORS,
@@ -169,4 +197,6 @@ export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
   sofa: BOUCLE,
   pouf: BOUCLE,
   'sofa-modular': VELVET,
+  chiffon: CHIFFON_COLORS,
+  plastic: PLASTIC_COLORS,
 }

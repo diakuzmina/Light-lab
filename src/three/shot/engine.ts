@@ -1,3 +1,4 @@
+import { pathTracedSheet, type SheetInfo } from '../sheetMaterial'
 import * as THREE from 'three'
 import { create } from 'zustand'
 import type { WebGLPathTracer as PT } from 'three-gpu-pathtracer'
@@ -187,6 +188,8 @@ function prepareScene(scene: THREE.Scene) {
       out = em
     } else if (typeof mesh.userData.scrim === 'number') {
       out = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 1, transmission: Math.min(0.95, mesh.userData.scrim + 0.1), thickness: 0.002, side: THREE.DoubleSide })
+    } else if (m.userData.sheet) {
+      out = pathTracedSheet(m as THREE.MeshStandardMaterial, m.userData.sheet as SheetInfo)
     } else if (m.userData.trans) {
       out = pathTracedTranslucent(m, m.userData.trans as TransInfo)
     } else if (mesh.userData.room) {

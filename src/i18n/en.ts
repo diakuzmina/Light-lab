@@ -1257,4 +1257,25 @@ LED майже не гріється — гель можна кріпити пр
 Стіна | Wall
 Просвічування шкіри й волосся | Skin and hair translucency
 Контрове світло проходить крізь тонкі місця: вуха, крила носа, пальці, пасма волосся. Шкіра світиться червонуватим (кров під шкірою), волосся — теплим ореолом. 0 — вимкнено, для гіпсу чи пластику. | Backlight passes through thin parts: ears, nostrils, fingers, strands of hair. Skin glows reddish (blood under the skin), hair gets a warm halo. 0 turns it off, for plaster or plastic.
+Тканини, хутро, плівка | Fabric, fur, film
+Шифон | Chiffon
+Летюче полотно 2.4 × 1.1 м · різні кольори | Flying fabric 2.4 × 1.1 m · many colours
+Вентилятор | Fan
+Підлоговий Ø50 · дме на шифон | Floor fan Ø50 · blows the chiffon
+Фон із плівки (поліетилен) | Plastic film backdrop
+3 × 3 м, мʼятий, просвічує | 3 × 3 m, crinkled, translucent
+Мʼятий поліетилен 3 × 3 м, просвічує | Crinkled polythene 3 × 3 m, translucent
+Плівка | Film
+Різнокольоровий | Multicolour
+Фуксія | Fuchsia
+Бірюзовий | Turquoise
+Прозора | Clear
+Молочна | Milky
+Блакитна | Light blue
+Рожева | Pink
+Прапор на колесах 1.2×1.8 (чорний / білий) | Rolling flag 1.2×1.8 (black / white)
+Прапор на колесах 1×2 (чорний / білий) | Rolling flag 1×2 (black / white)
+Перевернути іншим боком | Flip to the other side
+білим до моделі | white side to the subject
+чорним до моделі | black side to the subject
 `

@@ -7,6 +7,7 @@ import { computeMirrors } from '../lib/mirrors'
 import { editorOnly, hideEditorObjects } from './editorObjects'
 import { M } from './lights/materials'
 import { crumpleNormalTex, furTex, muslinPaintTex } from './setTextures'
+import { Chiffon, Fan, PlasticBackdrop } from './effects'
 import { BoucleChair, BoucleSofa, Cantilever, ModularSofa, Pouf, Sling } from './furniture'
 
 const DEG = Math.PI / 180
@@ -49,7 +50,7 @@ export function Prop({ prop: p, selected, onSelect }: Props) {
 }
 
 function footprint(t: PropItem['type']) {
-  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07 }[t as string] ?? 0.3
+  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6 }[t as string] ?? 0.3
 }
 
 /* ───────── Реквізит ───────── */
@@ -157,6 +158,12 @@ function PropBody({ p }: { p: PropItem }) {
       return <BoucleSofa hex={p.color} />
     case 'sofa-modular':
       return <ModularSofa hex={p.color} />
+    case 'fan':
+      return <Fan p={p} />
+    case 'chiffon':
+      return <Chiffon p={p} />
+    case 'plastic':
+      return <PlasticBackdrop p={p} />
     case 'pouf':
       return <Pouf hex={p.color} />
     case 'table':

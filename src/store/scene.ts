@@ -555,13 +555,15 @@ export function makeProp(type: PropType, position: Vec3, model: ModelItem | unde
   let pos: Vec3 = [position[0], 0, position[2]]
   if (d.mirror) pos = [position[0], d.y ?? 1, position[2]]
   if (type === 'glass-water' || type === 'bottle' || type === 'flowers') pos = [position[0], 0, position[2]]
+  // плівковий фон за моделлю; вентилятор збоку спереду, дме на неї
+  if (type === 'plastic' && position[2] > -0.5) pos = [0, 0, -1.1]
   const face = d.mirror ? panelFacing(pos, chest) : { yaw: 0, pitch: 0 }
   return {
     id: 'prop-' + uid(),
     type,
     name: '',
     position: pos,
-    yaw: d.mirror ? face.yaw : 0,
+    yaw: d.mirror ? face.yaw : type === 'fan' ? (Math.atan2(chest[0] - pos[0], chest[2] - pos[2]) * 180) / Math.PI : 0,
     pitch: d.mirror ? face.pitch : 0,
     roll: 0,
     color: d.color,

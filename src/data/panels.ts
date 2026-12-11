@@ -3,7 +3,7 @@
  * Розміри в метрах, як у реальних виробів.
  */
 export type PanelKind = 'flag' | 'neg' | 'reflector' | 'scrim'
-export type PanelMount = 'cstand' | 'stand' | 'floor' | 'table' | 'low'
+export type PanelMount = 'cstand' | 'stand' | 'floor' | 'table' | 'low' | 'rolling'
 
 export type SurfaceId = 'black' | 'white' | 'silver' | 'gold' | 'sunfire' | 'poly' | 'grid14' | 'grid12' | 'gridfull' | 'silk'
 
@@ -49,6 +49,8 @@ export interface PanelDef {
   y: number
   /** зворотний бік (для 5-в-1) */
   back?: SurfaceId
+  /** двобічний: зворот — протилежна поверхня (чорне ↔ біле), можна перевернути */
+  flip?: boolean
 }
 
 const FIVE: SurfaceId[] = ['white', 'silver', 'gold', 'sunfire', 'black']
@@ -56,6 +58,8 @@ const FABRICS: SurfaceId[] = ['grid14', 'grid12', 'gridfull', 'silk']
 
 export const PANELS: PanelDef[] = [
   // Прапори
+  { id: 'roll-flag', name: 'Прапор на колесах 1.2×1.8 (чорний / білий)', kind: 'flag', shape: 'rect', w: 1.2, h: 1.8, surfaces: ['black', 'white'], mount: 'rolling', y: 1.2, flip: true },
+  { id: 'roll-flag-1x2', name: 'Прапор на колесах 1×2 (чорний / білий)', kind: 'flag', shape: 'rect', w: 1, h: 2, surfaces: ['black', 'white'], mount: 'rolling', y: 1.25, flip: true },
   { id: 'flag-30x45', name: 'Прапор 30×45', kind: 'flag', shape: 'rect', w: 0.3, h: 0.45, surfaces: ['black'], mount: 'cstand', y: 1.7 },
   { id: 'flag-45x60', name: 'Прапор 45×60', kind: 'flag', shape: 'rect', w: 0.45, h: 0.6, surfaces: ['black'], mount: 'cstand', y: 1.7 },
   { id: 'flag-60x90', name: 'Прапор 60×90', kind: 'flag', shape: 'rect', w: 0.6, h: 0.9, surfaces: ['black'], mount: 'cstand', y: 1.7 },
