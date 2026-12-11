@@ -98,7 +98,8 @@ type P = { mod: Modifier; o: ModOptions; faceColor: THREE.Color }
 export function ModifierMesh({ mod, o, faceColor }: P) {
   const shellRect = useDisposable(() => frustumRect(mod.w || 0.1, mod.h || 0.1, 0.19, Math.max(0.01, mod.depth - 0.01)), [mod.id])
   const shellOcta = useDisposable(() => {
-    const g = new THREE.CylinderGeometry(0.11, (mod.w || 0.1) / 2 / Math.cos(Math.PI / 8), Math.max(0.01, mod.depth - 0.01), 8, 1, true)
+    // широкий край (дифузор) — спереди, +z; вузький (кільце кріплення) — біля спалаху
+    const g = new THREE.CylinderGeometry((mod.w || 0.1) / 2 / Math.cos(Math.PI / 8), 0.11, Math.max(0.01, mod.depth - 0.01), 8, 1, true)
     g.rotateY(Math.PI / 8)
     g.rotateX(Math.PI / 2)
     g.translate(0, 0, (mod.depth - 0.01) / 2)
