@@ -427,15 +427,22 @@ function useItems(tab: string): Item[] {
       }))
     }
     case 'props':
-      return PROPS.filter((p) => p.group !== 'Фони' || p.id === 'plastic').map((p) => ({
+    {
+      // вітер і летючі матеріали — нагорі, щоб вентилятор не губився внизу списку
+      const WIND = new Set(['fan', 'chiffon', 'plastic'])
+      const list = PROPS.filter((p) => p.group !== 'Фони' || p.id === 'plastic').map((p) => ({
         id: p.id,
         name: p.name,
         meta: p.meta,
         icon: ICONS.generic,
         drag: 'prop:' + p.id,
         action: () => st.addProp(p.id),
-        group: p.group,
+        group: WIND.has(p.id) ? 'Вітер · шифон · плівка' : p.group,
       }))
+      // одна група — один заголовок: збираємо однакові групи разом, у порядку першої появи
+      const order = ['Вітер · шифон · плівка', ...new Set(list.map((x) => x.group))]
+      return list.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
+    }
     default:
       return []
   }

@@ -1304,4 +1304,5 @@ LED майже не гріється — гель можна кріпити пр
 Зсув виду: один палець (ліва кнопка миші) рухає сцену вліво-вправо й вгору-вниз замість обертання. Два пальці завжди зсувають і масштабують | Pan view: one finger (left mouse button) moves the scene sideways and up/down instead of orbiting. Two fingers always pan and zoom
  · згори ↓ |  · from above ↓
  · знизу ↑ |  · from below ↑
+Вітер · шифон · плівка | Wind · chiffon · film
 `
