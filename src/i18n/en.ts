@@ -1349,4 +1349,12 @@ Sci-fi лабораторія з капсулою | Sci-fi lab with a capsule
 Підлога: паркет ялинкою | Floor: herringbone parquet
 Дубові дощечки під 45° | Oak planks at 45°
 Локації з декораціями | Themed sets
+Латексний фон | Latex backdrop
+Глянцевий 3.2 м на кліпсах, довгий шлейф по підлозі | Glossy 3.2 m on clips, long floor sweep
+Латексний фон з подіумом | Latex backdrop with a riser
+Латекс накриває подіум 1.8 × 1.1 × 0.3 м | Latex covers a 1.8 × 1.1 × 0.3 m riser
+Глянцевий 3.2 м, кліпси, шлейф 3 м | Glossy 3.2 m, clips, 3 m sweep
+Латекс | Latex
+Латекс з подіумом | Latex with riser
+Бордо | Burgundy
 `

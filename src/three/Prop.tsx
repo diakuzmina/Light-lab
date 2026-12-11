@@ -164,6 +164,9 @@ function PropBody({ p }: { p: PropItem }) {
       return <Chiffon p={p} />
     case 'plastic':
       return <PlasticBackdrop p={p} />
+    case 'latex':
+    case 'latex-podium':
+      return <Backdrop kind={p.type} hex={p.color} />
     case 'pouf':
       return <Pouf hex={p.color} />
     case 'table':
@@ -193,13 +196,14 @@ function PropBody({ p }: { p: PropItem }) {
 }
 
 /** Фон на стійках: папір (рівний), тканина (мʼята, зі шлейфом) або хутро. Профіль: вертикаль → дуга → підлога. */
-function Backdrop({ kind, hex, image }: { kind: 'paper' | 'muslin' | 'fur' | 'canvas'; hex: string; image?: string }) {
+function Backdrop({ kind, hex, image }: { kind: 'paper' | 'muslin' | 'fur' | 'canvas' | 'latex' | 'latex-podium'; hex: string; image?: string }) {
+  const latex = kind === 'latex' || kind === 'latex-podium'
   const [, redraw] = useState(0)
-  const cfg = kind === 'muslin' || kind === 'canvas' ? { W: 3, H: 2.9, R: 0.5, ahead: 2.3, nx: 48 } : kind === 'fur' ? { W: 2.5, H: 2.9, R: 0.35, ahead: 1.3, nx: 24 } : { W: 2.72, H: 2.7, R: 0.45, ahead: 1.4, nx: 2 }
+  const cfg = latex ? { W: 3.2, H: 3.0, R: 0.3, ahead: 3.3, nx: 96 } : kind === 'muslin' || kind === 'canvas' ? { W: 3, H: 2.9, R: 0.5, ahead: 2.3, nx: 48 } : kind === 'fur' ? { W: 2.5, H: 2.9, R: 0.35, ahead: 1.3, nx: 24 } : { W: 2.72, H: 2.7, R: 0.45, ahead: 1.4, nx: 2 }
   const geo = useMemo(() => {
     const { W, H, R, ahead, nx } = cfg
-    const rowsV = kind === 'paper' ? 8 : 36
-    const rowsF = kind === 'paper' ? 4 : 24
+    const rowsV = kind === 'paper' ? 8 : latex ? 60 : 36
+    const rowsF = kind === 'paper' ? 4 : latex ? 70 : 24
     const pts: THREE.Vector2[] = []
     for (let i = 0; i <= rowsV; i++) pts.push(new THREE.Vector2(0, H - (i / rowsV) * (H - R)))
     for (let i = 1; i <= 12; i++) {
@@ -222,7 +226,40 @@ function Backdrop({ kind, hex, image }: { kind: 'paper' | 'muslin' | 'fur' | 'ca
         const x = -W / 2 + (j / (nx - 1)) * W
         let y = p.y + 0.002
         let z = p.x
-        if (kind === 'muslin' || kind === 'canvas') {
+        if (latex) {
+          const s = len[i]
+          // кліпси кожні 0.64 м: між ними край провисає, від кліпс униз розходяться глибокі складки
+          const clip = 0.64
+          const ph = (x / clip) * Math.PI * 2
+          const fromTop = s
+          if (!onFloor) {
+            const topSag = 0.1 * Math.pow(Math.sin(ph / 2), 2) * Math.exp(-fromTop / 0.25)
+            y -= topSag
+            const deep = Math.cos(ph) * 0.11 * Math.exp(-fromTop / 1.1) + Math.sin(x * 4.3 + s * 0.8) * 0.05 + Math.sin(x * 9.7 - s * 2.1) * 0.015
+            z += deep * Math.min(1, fromTop / 0.15) + wr(x, s) * 0.01
+            // низ вертикалі: важкий латекс лягає хвилею
+            if (p.y < 0.6) z += Math.max(0, Math.sin(x * 3.1 + 0.4)) * (0.6 - p.y) * 0.25
+          } else {
+            const f = (p.x - R) / (ahead - R)
+            // шлейф розтікається вшир і лягає крупними заломами з гострими гребенями
+            const spread = 1 + f * 0.55
+            const xs = x * spread
+            const crest = Math.pow(Math.abs(Math.sin(xs * 2.2 + p.x * 1.3)), 3) * 0.06 + Math.pow(Math.abs(Math.sin(xs * 5.1 - p.x * 3.7 + 1)), 4) * 0.035
+            y += crest * (0.3 + 0.7 * Math.min(1, f * 3)) * (1 - f * 0.5)
+            z += Math.sin(x * 1.7 + 0.6) * 0.35 * f * f + Math.sin(x * 4.1) * 0.08 * f
+            if (kind === 'latex-podium') {
+              // подіум 1.8 × 1.1 × 0.3 м під латексом, м'які краї
+              const pz = R + 0.25
+              const dx = Math.max(0, Math.abs(xs) - 0.9)
+              const dz = Math.max(0, pz - p.x, p.x - (pz + 1.1))
+              const d = Math.hypot(dx, dz)
+              y = Math.max(y, 0.3 * Math.max(0, 1 - Math.pow(d / 0.32, 1.5)) + (d === 0 ? crest * 0.15 : 0))
+            }
+            pos.push(xs, y, z)
+            uv.push(j / (nx - 1), 1 - len[i] / total)
+            continue
+          }
+        } else if (kind === 'muslin' || kind === 'canvas') {
           const s = len[i]
           if (onFloor) {
             // шлейф на підлозі: зімʼятий, край нерівний
@@ -253,7 +290,21 @@ function Backdrop({ kind, hex, image }: { kind: 'paper' | 'muslin' | 'fur' | 'ca
   useEffect(() => () => geo.g.dispose(), [geo])
   const mat = useMemo(() => {
     const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.95, side: THREE.DoubleSide })
-    if (kind === 'canvas') {
+    if (latex) {
+      // лакова поверхня: дзеркальний верхній шар, дрібні залами від складок
+      m.roughness = 0.22
+      m.metalness = hex === '#a8adb3' ? 0.85 : 0
+      m.clearcoat = 1
+      m.clearcoatRoughness = 0.04
+      m.specularIntensity = 1
+      const n = crumpleNormalTex().clone()
+      n.repeat.set(1.1, geo.total / 2.6)
+      n.needsUpdate = true
+      m.normalMap = n
+      m.normalScale.set(0.1, 0.1)
+      m.clearcoatNormalMap = n
+      m.clearcoatNormalScale = new THREE.Vector2(0.14, 0.14)
+    } else if (kind === 'canvas') {
       // живопис на тканині: колір дає сама картина
       m.color.set('#ffffff')
       m.map = image && hex === 'custom' ? customPaintingTex(image, () => redraw((v) => v + 1)) : paintingTex(hex)
@@ -294,14 +345,14 @@ function Backdrop({ kind, hex, image }: { kind: 'paper' | 'muslin' | 'fur' | 'ca
   return (
     <group>
       <mesh geometry={geo.g} material={mat} receiveShadow castShadow />
-      {kind !== 'canvas' && (
+      {kind !== 'canvas' && !latex && (
         <mesh position={[0, cfg.H + 0.05, -0.05]} rotation-z={Math.PI / 2} material={mat} castShadow>
           <cylinderGeometry args={[kind === 'paper' ? 0.06 : 0.035, kind === 'paper' ? 0.06 : 0.035, cfg.W, 24]} />
         </mesh>
       )}
-      {kind === 'canvas' &&
+      {(kind === 'canvas' || latex) &&
         // полотно висить на кліпсах-прищіпках на поперечині
-        [-1.35, -0.45, 0.45, 1.35].map((x) => (
+        (latex ? [-1.6, -0.96, -0.32, 0.32, 0.96, 1.6] : [-1.35, -0.45, 0.45, 1.35]).map((x) => (
           <group key={x} position={[x, cfg.H + 0.03, -0.03]}>
             <mesh material={M.plastic} castShadow>
               <boxGeometry args={[0.03, 0.09, 0.035]} />

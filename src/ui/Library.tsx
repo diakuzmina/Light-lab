@@ -9,7 +9,7 @@ import { gelMount } from '../data/gelMount'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
-import { CANVAS_ART, FUR_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, getProp, type PropType } from '../data/props'
+import { CANVAS_ART, FUR_COLORS, LATEX_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, getProp, type PropType } from '../data/props'
 import { shrinkImage } from '../three/paintings'
 import { saveAsset } from '../three/glb'
 import { PEOPLE } from '../data/people'
@@ -356,6 +356,19 @@ function useItems(tab: string): Item[] {
           PAPER_COLORS.map((c) => backdropItem('paper', 'Папір', c, 'Безшовний 2.72 м на стійках')),
           MUSLIN_COLORS.map((c) => backdropItem('muslin', 'Тканина', c, 'Розписна, мʼята, 3 × 3 м')),
           FUR_COLORS.map((c) => backdropItem('fur', 'Хутро', c, 'Довгий ворс, 2.5 × 3 м')),
+          LATEX_COLORS.map((c) => ({ ...backdropItem('latex', 'Латекс', c, 'Глянцевий 3.2 м, кліпси, шлейф 3 м'), group: 'Латекс' })),
+          LATEX_COLORS.slice(0, 3).map((c) => ({
+            ...backdropItem('latex-podium', 'Латекс з подіумом', c, 'Латекс накриває подіум 1.8 × 1.1 × 0.3 м'),
+            group: 'Латекс',
+            // подіум ставиться під модель, модель піднімається на нього
+            action: () => {
+              const s = useScene.getState()
+              const m = s.models[0]
+              const [mx, , mz] = m?.position ?? [0, 0, 0]
+              s.addProp('latex-podium', [mx, 0, mz - 1.1], { color: c.hex })
+              if (m) s.updateModel(m.id, { position: [mx, 0.3, mz] })
+            },
+          })),
           PLASTIC_COLORS.map((c) => backdropItem('plastic', 'Плівка', c, 'Мʼятий поліетилен 3 × 3 м, просвічує')),
         )
     case 'modifiers': {

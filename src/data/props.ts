@@ -25,6 +25,8 @@ export type PropType =
   | 'fan'
   | 'chiffon'
   | 'plastic'
+  | 'latex'
+  | 'latex-podium'
   | 'canvas'
 
 export interface PropDef {
@@ -59,6 +61,8 @@ export const PROPS: PropDef[] = [
   { id: 'chiffon', name: 'Шифон', group: 'Реквізит', meta: 'Летюче полотно 2.4 × 1.1 м · різні кольори', color: 'multi' },
   { id: 'fan', name: 'Вентилятор', group: 'Реквізит', meta: 'Підлоговий Ø50 · дме на шифон', color: '#18181a' },
   { id: 'canvas', name: 'Полотно з картиною', group: 'Фони', meta: 'Тканина 3 × 3 м з живописом, на кліпсах · своя картина', color: 'dusk' },
+  { id: 'latex', name: 'Латексний фон', group: 'Фони', meta: 'Глянцевий 3.2 м на кліпсах, довгий шлейф по підлозі', color: '#c4070f' },
+  { id: 'latex-podium', name: 'Латексний фон з подіумом', group: 'Фони', meta: 'Латекс накриває подіум 1.8 × 1.1 × 0.3 м', color: '#c4070f' },
   { id: 'plastic', name: 'Фон із плівки (поліетилен)', group: 'Фони', meta: '3 × 3 м, мʼятий, просвічує', color: '#eef3f7' },
   { id: 'table', name: 'Стіл', group: 'Предметка', meta: '120×70 · 75 см', seat: 0.75, color: '#d9d5cd' },
   { id: 'flowers', name: 'Квіти у вазі', group: 'Предметка', meta: 'Ваза 30 см', color: '#c9c3b8' },
@@ -190,6 +194,17 @@ export const CHIFFON_COLORS: Swatch[] = [
   { hex: '#141416', name: 'Чорний' },
 ]
 
+/** Латекс / лакова плівка. */
+export const LATEX_COLORS: Swatch[] = [
+  { hex: '#c4070f', name: 'Червоний' },
+  { hex: '#0c0c0d', name: 'Чорний' },
+  { hex: '#f1f0ec', name: 'Білий' },
+  { hex: '#5e0a16', name: 'Бордо' },
+  { hex: '#e2468f', name: 'Рожевий' },
+  { hex: '#1b3cc0', name: 'Синій' },
+  { hex: '#a8adb3', name: 'Срібний' },
+]
+
 export const PLASTIC_COLORS: Swatch[] = [
   { hex: '#eef3f7', name: 'Прозора' },
   { hex: '#f5f4f0', name: 'Молочна' },
@@ -211,9 +226,11 @@ export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
   'sofa-modular': VELVET,
   chiffon: CHIFFON_COLORS,
   plastic: PLASTIC_COLORS,
+  latex: LATEX_COLORS,
+  'latex-podium': LATEX_COLORS,
 }
 
 /** Радіус «плями» реквізиту на підлозі, м. */
 export function propFootprint(t: string) {
-  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6, canvas: 1.7 }[t] ?? 0.3
+  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6, canvas: 1.7, latex: 1.9, 'latex-podium': 1.9 }[t] ?? 0.3
 }
