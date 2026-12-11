@@ -44,10 +44,19 @@ export interface CustomGobo {
   url: string
 }
 
-/** Гобо працює лише в оптичній проєкційній насадці або у френелі / споті. */
-export function goboCapable(fixtureId: string, modifierId: string) {
+/**
+ * Гобо — диск із візерунком у гобо-тримачі проєкційної оптики (оптичний спот / профільний прожектор).
+ * Лінза Френеля, рефлектор чи софтбокс сфокусувати візерунок не можуть, тож гобо в них не ставиться.
+ * Прилад має бути з байонетом під оптичну насадку: моноблоки, генераторні голови, COB.
+ */
+export function goboCapable(_fixtureId: string, modifierId: string) {
+  return getModifier(modifierId).kind === 'optical'
+}
+
+/** Пояснення, чому гобо недоступне на цьому приладі. */
+export function goboHint(fixtureId: string) {
   const fx = getFixture(fixtureId)
-  const mod = getModifier(modifierId)
-  if (mod.kind === 'optical' || mod.kind === 'fresnel') return true
-  return mod.kind === 'bare' && (fx.head === 'fresnel' || fx.head === 'hmi')
+  if (fx.mount === 'bowens') return 'Гобо вставляють у тримач оптичного спота (проєкційної насадки). Поставити його замість поточної насадки?'
+  if (fx.head === 'fresnel' || fx.head === 'hmi') return 'Френель не проєктує гобо: лінза дає розмиту пляму. Для візерунка потрібен оптичний спот — на моноблок або COB.'
+  return 'Цей прилад не приймає проєкційну оптику. Візьми моноблок або COB з оптичним спотом.'
 }

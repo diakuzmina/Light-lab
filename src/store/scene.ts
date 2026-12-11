@@ -11,6 +11,7 @@ import { poseJoints, getPose, type Euler3, type JointId } from '../data/poses'
 import { defaultMirror, getProp, type MirrorConf, type PropType } from '../data/props'
 import { getPreset } from '../data/presets'
 import { ROOMS } from '../data/rooms'
+import { gelMount } from '../data/gelMount'
 import { roomCenterZ } from '../lib/room'
 
 export type Vec3 = [number, number, number]
@@ -728,6 +729,7 @@ export const useScene = create<SceneState>()(
           // один фільтр кожного типу: новий CTO замінює старий CTO, а CTO + ND + дифузія комбінуються
           addFilter: (id, f) =>
             patchLight(id, (l) => {
+              if (!gelMount(l.fixtureId, l.modifierId).ok) return l
               const kind = getFilter(f.id).kind
               const list = l.filters ?? []
               const i = list.findIndex((x) => getFilter(x.id).kind === kind)

@@ -13,6 +13,7 @@ import { StandMesh } from './Stands'
 import { doorCut } from './masks'
 import { computeBounce } from '../../lib/bounce'
 import { goboCapable } from '../../data/gobos'
+import { getFilter } from '../../data/filters'
 import { cachedGobo, composeSpotMap, loadCustomGobo, spotMapTexture } from '../gobos'
 
 RectAreaLightUniformsLib.init()
@@ -176,6 +177,18 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
 
   const showHelpers = selected && view !== 'camera'
 
+  // Видимий гель на жорстких насадках (у мʼяких гель стоїть на лампі всередині — світиться весь фронт)
+  const gelSheet = useMemo(() => {
+    const gels = (l.filters ?? []).map((f) => ({ f, d: getFilter(f.id) })).filter((x) => x.d.kind !== 'nd' && x.d.kind !== 'diff')
+    if (!gels.length) return null
+    const hard = mod.kind === 'reflector' || mod.kind === 'barndoors' || mod.kind === 'fresnel' || (mod.kind === 'bare' && (fx.head === 'fresnel' || fx.head === 'hmi'))
+    if (!hard) return null
+    const top = gels[gels.length - 1]
+    const size = mod.kind === 'bare' ? 0.26 * (fx.headScale ?? 1) : mod.w + 0.03
+    const z = mod.kind === 'bare' ? 0.2 * (fx.headScale ?? 1) : mod.depth + 0.01
+    return { color: top.f.hex ?? top.d.hex, size, z }
+  }, [l.filters, mod, fx])
+
   // Положення приладу в «реверсних» насадках (світить у парасолю)
   const headZ = reversed ? reversedHeadZ(mod, l.mod) : 0
 
@@ -192,6 +205,21 @@ export function Fixture({ light: l, selected, shadowAllowed, dragging, onSelect 
             </group>
           </group>
           <ModifierMesh mod={mod} o={l.mod} faceColor={faceColor} />
+          {gelSheet && (
+            // лист гелю в кліпсах на шторках / в рамці перед лінзою — видно колір і на вимкненому приладі
+            <group position-z={gelSheet.z} userData={{ editorOnly: true }}>
+              <mesh>
+                <planeGeometry args={[gelSheet.size, gelSheet.size]} />
+                <meshBasicMaterial color={gelSheet.color} transparent opacity={0.55} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+              </mesh>
+              {[-1, 1].map((sx) => (
+                <mesh key={sx} position={[(sx * gelSheet.size) / 2, gelSheet.size * 0.3, 0]}>
+                  <boxGeometry args={[0.012, 0.03, 0.012]} />
+                  <meshStandardMaterial color="#222" />
+                </mesh>
+              ))}
+            </group>
+          )}
           {(mod.kind === 'tubediff' || mod.kind === 'paneldiff') && (
             <mesh position={[0, 0, mod.kind === 'paneldiff' ? 0.005 : 0]}>
               {mod.kind === 'paneldiff' ? <planeGeometry args={[(fx.panelSize?.[0] ?? 0.3) + 0.02, (fx.panelSize?.[1] ?? 0.3) + 0.02]} /> : <cylinderGeometry args={[0.04, 0.04, fx.length ?? 1, 20, 1, true]} />}

@@ -1,7 +1,8 @@
 import { useScene, headHeightRange, isLightActive, lightLabel, type LightItem, type RgbEffect, type Vec3 } from '../store/scene'
 import { FIXTURES, GROUPS, MOD_GROUPS, STANDS, compatibleModifiers, getFixture, getModifier, getStand, isCompatible, type GroupId, type StandType } from '../data/fixtures'
 import { CUSTOM_GEL_ID, FILTERS, FILTER_GROUPS, getFilter } from '../data/filters'
-import { GOBOS, goboCapable } from '../data/gobos'
+import { GOBOS, goboCapable, goboHint } from '../data/gobos'
+import { gelMount } from '../data/gelMount'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { computeEmission, formatImpulse, illuminanceOnAxis } from '../lib/lightPhysics'
 import { formatShutter, syncSpeedFor } from '../data/camera'
@@ -272,12 +273,21 @@ export function LightInspector({ l }: { l: LightItem }) {
             </Field>
           )}
           {(mod.options?.includes('doors') || mod.kind === 'barndoors') && (
-            <Field label="Шторки, ° (0 — відкрита)">
+            <Field label="Шторки, ° (0 — відкрита, 90 — закрита)">
               <div className="row2">
                 {(['Верх', 'Низ', 'Ліво', 'Право'] as const).map((n, i) => (
                   <Slider key={n} label={n} value={l.mod.doors[i]} min={0} max={90} step={1} digits={0} unit="°" onChange={(v) => setMod({ doors: l.mod.doors.map((d, k) => (k === i ? v : d)) as LightItem['mod']['doors'] })} />
                 ))}
               </div>
+              <div className="chip-row" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {DOOR_PRESETS.map((p) => (
+                  <button key={p.label} className="btn small" title={p.title} onClick={() => setMod({ doors: p.doors })}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <Slider label="Поворот шторок навколо осі" value={l.roll} min={-90} max={90} step={1} digits={0} unit="°" onChange={(roll) => set({ roll })} />
+              <p className="note">Стулки зрізають промінь: прикрий верхню, щоб світло не било у фон, бічні — щоб звузити смугу. Кільце шторок обертається, тож смугу можна поставити під кутом.</p>
             </Field>
           )}
           {mod.kind === 'tubediff' && mod.id === 'tube-grid' && <p className="note">Соти для трубки в Live наближені (зменшують розсіювання світла по сцені).</p>}
@@ -378,9 +388,27 @@ function toHex(c: [number, number, number]) {
   return '#' + enc(c[0]) + enc(c[1]) + enc(c[2])
 }
 
+const DOOR_PRESETS: { label: string; title: string; doors: [number, number, number, number] }[] = [
+  { label: 'Відкрити', title: 'Усі стулки відкриті', doors: [0, 0, 0, 0] },
+  { label: 'Верх прикрити', title: 'Не світити у фон і в обʼєктив', doors: [55, 0, 0, 0] },
+  { label: 'Горизонтальна смуга', title: 'Верх і низ майже закриті', doors: [70, 70, 10, 10] },
+  { label: 'Вертикальна смуга', title: 'Бічні стулки майже закриті', doors: [10, 10, 70, 70] },
+  { label: 'Вузьке вікно', title: 'Усі стулки прикриті — маленька пляма', doors: [60, 60, 60, 60] },
+]
+
 function FiltersSection({ l, lossStops, color, spread }: { l: LightItem; lossStops: number; color: [number, number, number]; spread: number }) {
   const st = useScene()
   const filters = l.filters ?? []
+  const gm = gelMount(l.fixtureId, l.modifierId)
+  if (!gm.ok)
+    return (
+      <div className="section">
+        <SectionHead fr="FR.03" title="Фільтри й гелі" />
+        <div className="rows">
+          <p className="note">{gm.where}</p>
+        </div>
+      </div>
+    )
   return (
     <div className="section">
       <SectionHead fr="FR.03" title="Фільтри й гелі" right={<span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{filters.length}/6</span>} />
@@ -427,6 +455,11 @@ function FiltersSection({ l, lossStops, color, spread }: { l: LightItem; lossSto
             <input type="color" defaultValue="#ff3366" onChange={(e) => st.addFilter(l.id, { id: CUSTOM_GEL_ID, hex: e.target.value })} />
           </label>
         </div>
+        <p className="note">
+          <b>Куди кріпиться:</b> {gm.where}
+        </p>
+        {filters.length > 0 && gm.heat && <p className="note warn">{gm.heat}</p>}
+        {gm.tip && <p className="note">{gm.tip}</p>}
         {filters.length > 0 && (
           <div className="readout">
             <div>
@@ -458,7 +491,7 @@ function GoboSection({ l }: { l: LightItem }) {
       <div className="rows">
         {!capable ? (
           <>
-            <p className="note">Гобо проєктується оптичною насадкою або френелем / спотом.</p>
+            <p className="note">{goboHint(l.fixtureId)}</p>
             {canOptical && (
               <button className="btn" onClick={() => st.setModifier(l.id, 'optical-85')}>
                 Поставити оптичний спот 85 мм

@@ -4,6 +4,7 @@ import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
 import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
 import { FILTERS, FILTER_GROUPS, getFilter } from '../data/filters'
 import { GOBOS, goboCapable } from '../data/gobos'
+import { gelMount } from '../data/gelMount'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
@@ -298,6 +299,7 @@ function useItems(tab: string): Item[] {
     }
     case 'filters': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
+      const gelOk = sel ? gelMount(sel.fixtureId, sel.modifierId).ok : true
       return FILTER_GROUPS.flatMap((g) =>
         FILTERS.filter((f) => g.kinds.includes(f.kind)).map((f) => {
           const on = !!sel?.filters.some((x) => x.id === f.id)
@@ -307,8 +309,8 @@ function useItems(tab: string): Item[] {
             name: f.name,
             meta: f.kind === 'gel' ? f.hex.toUpperCase() : f.mired ? `${f.mired > 0 ? '+' : ''}${f.mired} MK · −${f.loss} ст.` : `−${f.loss} ст.`,
             icon: swatchIcon(f.hex),
-            action: sel ? () => st.toggleFilter(sel.id, { id: f.id }) : undefined,
-            note: !sel ? 'Вибери прилад у сцені' : on ? 'Стоїть · клік — зняти' : sameKind ? `Замінить «${getFilter(sameKind.id).name}»` : undefined,
+            action: sel && gelOk ? () => st.toggleFilter(sel.id, { id: f.id }) : undefined,
+            note: !sel ? 'Вибери прилад у сцені' : !gelOk ? `На «${getFixture(sel.fixtureId).short}» фільтри не ставлять` : on ? 'Стоїть · клік — зняти' : sameKind ? `Замінить «${getFilter(sameKind.id).name}»` : undefined,
             active: on,
             group: g.label,
           }
@@ -327,7 +329,7 @@ function useItems(tab: string): Item[] {
             }
           : undefined
       const note = (id: string) =>
-        !sel ? 'Вибери прилад у сцені' : sel.gobo.id === id ? 'Встановлено' : !capable ? (canOptical ? 'Клік — поставить оптичний спот' : 'Потрібен оптичний спот або френель') : undefined
+        !sel ? 'Вибери прилад у сцені' : sel.gobo.id === id ? 'Встановлено' : !capable ? (canOptical ? 'Клік — замінить насадку на оптичний спот' : 'Потрібен моноблок або COB з оптичним спотом') : undefined
       return [
         ...GOBOS.map((g) => ({ id: g.id, name: g.name, meta: 'Процедурне гобо', icon: <GoboThumb id={g.id} />, action: apply(g.id), note: note(g.id), active: sel?.gobo.id === g.id, group: 'Бібліотека' })),
         ...st.customGobos.map((g) => ({
@@ -452,6 +454,7 @@ export function Library() {
       )}
       {tab === 'gobo' && (
         <div className="lib-upload">
+          <span className="note">Гобо — металевий або скляний диск із візерунком. Його вставляють у гобо-тримач оптичного спота (проєкційної насадки) на моноблоку чи COB, лінза фокусує малюнок. На софтбокс, рефлектор чи френель гобо не ставлять.</span>
           <GoboUpload label="+ Свій PNG" />
           <span className="note">PNG із прозорістю: прозоре й біле — світло, чорне — тінь.</span>
         </div>

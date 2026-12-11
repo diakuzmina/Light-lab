@@ -1071,4 +1071,29 @@ HMI 4 кВт | HMI 4 kW
 сіро-сині стіни | grey-blue walls
 вікна в задній стіні | windows in the back wall
 Кімната без цикло | Room without cyc
+Куди кріпиться | Where it mounts
+Шторки, ° (0 — відкрита, 90 — закрита) | Barn doors, ° (0 — open, 90 — closed)
+Поворот шторок навколо осі | Rotate barn doors around the axis
+Відкрити | Open
+Верх прикрити | Close the top
+Горизонтальна смуга | Horizontal slit
+Вертикальна смуга | Vertical slit
+Вузьке вікно | Small window
+Стулки зрізають промінь: прикрий верхню, щоб світло не било у фон, бічні — щоб звузити смугу. Кільце шторок обертається, тож смугу можна поставити під кутом. | The leaves cut the beam: close the top one to keep light off the background, the side ones to narrow the slit. The ring rotates, so the slit can be set at an angle.
+Гель у кліпсах (прищіпках) на шторках або в гель-рамці рефлектора. | Gel clipped to the barn doors or in the reflector's gel frame.
+Гель у рамці перед лінзою, у пазах шторок. | Gel in a frame in front of the lens, in the barn-door slots.
+Фільтр у слоті оптичної насадки, поруч із гобо-тримачем. | Filter in the optical spot's slot, next to the gobo holder.
+Гель-диск усередині тубуса, між лампою і сотами. | Gel disc inside the snoot, between the lamp and the grid.
+LED майже не гріється — гель можна кріпити прямо на прилад. | LED barely heats up — the gel can go straight on the fixture.
+Сам спалах гель не плавить, гріє пілотне світло: галогенову пілотку вимкни або постав на мінімум, гель кріпи не впритул до колби (3–5 см). LED-пілот безпечний. | The flash itself won't melt gel — the modelling lamp heats it: switch a halogen modelling lamp off or to minimum and keep the gel 3–5 cm from the tube. An LED modelling lamp is safe.
+Вольфрам і HMI дуже гріються: лише термостійкий гель і лише в рамці на шторках, не на лінзі чи колбі. Насичені кольори вигоряють за кілька годин — міняй гель. | Tungsten and HMI run very hot: heat-resistant gel only, and only in a frame on the barn doors, never on the lens or bulb. Saturated colours burn out within hours — replace the gel.
+Гель на лампі всередині (магнітний або кліпсовий тримач) — кольором світиться весь фронт. Для невеликих боксів кладуть і лист гелю поверх зовнішнього дифузора. | Gel on the lamp inside (magnetic or clip holder) — the whole front glows in colour. On small boxes a gel sheet can also go over the outer diffuser.
+Гель на лампі (кліпса на рефлекторі) — кольором світить уся парасоля. | Gel on the lamp (clipped to the reflector) — the whole umbrella glows in colour.
+Свічку не гелюють: колір полумʼя дає лише кольорове скло свічника. Потрібен інший колір — постав окремий прилад. | Candles aren't gelled: only a coloured holder glass changes the flame colour. For another colour, add a separate fixture.
+Неон світить кольором самої трубки (або з меню RGB). Гель на неон не ставлять. | Neon glows in the colour of the tube itself (or from the RGB menu). Neon isn't gelled.
+Гобо вставляють у тримач оптичного спота (проєкційної насадки). Поставити його замість поточної насадки? | A gobo goes into the holder of an optical spot (projection attachment). Put one on instead of the current modifier?
+Френель не проєктує гобо: лінза дає розмиту пляму. Для візерунка потрібен оптичний спот — на моноблок або COB. | A Fresnel can't project a gobo: its lens gives a soft blob. A pattern needs an optical spot on a monolight or COB.
+Клік — замінить насадку на оптичний спот | Click to swap the modifier for an optical spot
+Потрібен моноблок або COB з оптичним спотом | Needs a monolight or COB with an optical spot
+Гобо — металевий або скляний диск із візерунком. Його вставляють у гобо-тримач оптичного спота (проєкційної насадки) на моноблоку чи COB, лінза фокусує малюнок. На софтбокс, рефлектор чи френель гобо не ставлять. | A gobo is a metal or glass disc with a pattern. It goes into the gobo holder of an optical spot (projection attachment) on a monolight or COB, and the lens focuses the pattern. Gobos don't go on softboxes, reflectors or Fresnels.
 `
