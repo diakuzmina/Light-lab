@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useScene, type PropItem } from '../store/scene'
-import { getProp, mirrorSpread, type MirrorConf } from '../data/props'
+import { getProp, propFootprint, mirrorSpread, type MirrorConf } from '../data/props'
 import { computeMirrors } from '../lib/mirrors'
 import { editorOnly, hideEditorObjects } from './editorObjects'
 import { M } from './lights/materials'
@@ -37,7 +37,7 @@ export function Prop({ prop: p, selected, onSelect }: Props) {
         {isMirror ? <Mirror p={p} /> : <PropBody p={p} />}
         {showHelpers && !isMirror && (
           <mesh rotation-x={-Math.PI / 2} position-y={0.004} {...editorOnly} renderOrder={10}>
-            <ringGeometry args={[footprint(p.type), footprint(p.type) + 0.025, 48]} />
+            <ringGeometry args={[propFootprint(p.type), propFootprint(p.type) + 0.025, 48]} />
             <meshBasicMaterial color="#E2231A" transparent opacity={0.9} depthTest={false} />
           </mesh>
         )}
@@ -49,9 +49,6 @@ export function Prop({ prop: p, selected, onSelect }: Props) {
   )
 }
 
-function footprint(t: PropItem['type']) {
-  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6 }[t as string] ?? 0.3
-}
 
 /* ───────── Реквізит ───────── */
 

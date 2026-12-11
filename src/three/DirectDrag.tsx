@@ -4,6 +4,7 @@ import { useThree } from '@react-three/fiber'
 import { useScene, headHeightRange, type Vec3 } from '../store/scene'
 import { useTools } from '../store/tools'
 import { gizmoState, overlayRoots, useEditor } from './editorObjects'
+import { overlapsNow, resolveMove } from '../lib/collide'
 
 type DragType = 'light' | 'panel' | 'prop'
 interface DragTag {
@@ -37,8 +38,10 @@ function heightRange(type: DragType, id: string): [number, number] {
   return [0, room - 0.05]
 }
 
-function setPos(type: DragType, id: string, pos: Vec3) {
+function setPos(type: DragType, id: string, want: Vec3, ignore: Set<string>) {
   const s = useScene.getState()
+  // не даємо пройти крізь модель, інші стійки, реквізит і стіни
+  const pos = resolveMove(s, type, id, want, ignore)
   if (type === 'light') s.updateLight(id, { position: pos })
   else if (type === 'panel') s.updatePanel(id, { position: pos })
   else s.updateProp(id, { position: pos })
@@ -77,6 +80,7 @@ export function DirectDrag() {
       startX: number
       startY: number
       moved: boolean
+      ignore: Set<string>
     } | null = null
 
     const toNdc = (e: PointerEvent) => {
@@ -119,7 +123,7 @@ export function DirectDrag() {
     }
 
     const down = (e: PointerEvent) => {
-      if (drag || e.button !== 0 || !e.isPrimary || gizmoState.hot || useTools.getState().meter) return
+      if (drag || e.button !== 0 || !e.isPrimary || gizmoState.hot || useTools.getState().meter || useTools.getState().aimPick) return
       toNdc(e)
       ray.setFromCamera(ndc, camera)
       const heightMode = useTools.getState().heightDrag || e.shiftKey
@@ -158,6 +162,7 @@ export function DirectDrag() {
           startX: e.clientX,
           startY: e.clientY,
           moved: false,
+          ignore: overlapsNow(s, tag.type, tag.id),
         }
         // вимикаємо орбіту камери до того, як її обробник побачить цей pointerdown
         if (controls) controls.enabled = false
@@ -190,7 +195,7 @@ export function DirectDrag() {
         let y = drag.y + (drag.anchorY - e.clientY) * drag.scale
         if (snap) y = Math.round(y * 20) / 20
         y = THREE.MathUtils.clamp(y, drag.range[0], drag.range[1])
-        setPos(drag.tag.type, drag.tag.id, [it.pos[0], y, it.pos[2]])
+        setPos(drag.tag.type, drag.tag.id, [it.pos[0], y, it.pos[2]], drag.ignore)
         return
       }
       if (!planeHit(e)) return
@@ -206,7 +211,7 @@ export function DirectDrag() {
         x = Math.round(x * 10) / 10
         z = Math.round(z * 10) / 10
       }
-      setPos(drag.tag.type, drag.tag.id, [x, drag.y, z])
+      setPos(drag.tag.type, drag.tag.id, [x, drag.y, z], drag.ignore)
     }
 
     const up = (e: PointerEvent) => {

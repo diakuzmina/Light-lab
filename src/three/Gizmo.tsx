@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useScene, type SceneState, type Vec3 } from '../store/scene'
 import { gizmoState, jointRegistry, overlayRoots, useEditor } from './editorObjects'
 import { useTools } from '../store/tools'
+import { overlapsNow, resolveMove, type MoveType } from '../lib/collide'
 
 type Pose = { position: Vec3; target?: Vec3; rotationY?: number; pitch?: number; yaw?: number; roll?: number; locked: boolean; key: string }
 const NONE = {} as Record<string, never>
@@ -127,6 +128,11 @@ export function TouchTwist() {
   return null
 }
 
+function moveKey(sel: SceneState['selection']): [MoveType, string] | null {
+  if (!sel || sel.type === 'joint' || sel.type === 'studio') return null
+  return sel.type === 'camera' ? ['camera', 'camera'] : [sel.type, sel.id]
+}
+
 function selectedPose(s: SceneState): Pose | null {
   const sel = s.selection
   if (!sel) return null
@@ -169,7 +175,7 @@ export function Gizmo() {
   const proxy = useMemo(() => new THREE.Object3D(), [])
   const tc = useMemo(() => new TransformControls(camera, gl.domElement), [camera, gl])
   const alt = useRef(false)
-  const start = useRef<{ dist: number; flat: number; target?: Vec3; y?: number } | null>(null)
+  const start = useRef<{ dist: number; flat: number; target?: Vec3; y?: number; ignore: Set<string> } | null>(null)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => (alt.current = e.altKey)
@@ -202,9 +208,12 @@ export function Gizmo() {
       const p = selectedPose(s)
       if (p) {
         const t = p.target
+        const sel = s.selection
+        const mk = moveKey(sel)
+        const ignore = mk ? overlapsNow(s, mk[0], mk[1]) : new Set<string>()
         start.current = t
-          ? { dist: Math.hypot(p.position[0] - t[0], p.position[1] - t[1], p.position[2] - t[2]), flat: Math.hypot(p.position[0] - t[0], p.position[2] - t[2]), target: t, y: p.position[1] }
-          : { dist: 0, flat: 0 }
+          ? { dist: Math.hypot(p.position[0] - t[0], p.position[1] - t[1], p.position[2] - t[2]), flat: Math.hypot(p.position[0] - t[0], p.position[2] - t[2]), target: t, y: p.position[1], ignore }
+          : { dist: 0, flat: 0, ignore }
         useEditor.getState().setDragging(p.key)
       }
     }
@@ -248,6 +257,12 @@ export function Gizmo() {
           const dz = p.z - t[2]
           const len = Math.hypot(dx, dz) || 1
           next = [t[0] + (dx / len) * start.current.flat, start.current.y ?? p.y, t[2] + (dz / len) * start.current.flat]
+          proxy.position.set(...next)
+        }
+        // зіткнення з іншими обʼєктами та стінами
+        const mk = moveKey(sel)
+        if (mk && start.current) {
+          next = resolveMove(st, mk[0], mk[1], next, start.current.ignore)
           proxy.position.set(...next)
         }
         if (sel.type === 'light') st.updateLight(sel.id, { position: [next[0], Math.max(0.05, next[1]), next[2]] })

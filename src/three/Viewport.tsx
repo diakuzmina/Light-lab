@@ -18,6 +18,7 @@ import { RenderPipeline } from './RenderPipeline'
 import { PEOPLE } from '../data/people'
 import { saveSceneShot, saveSchemeShot } from '../ui/capture'
 import { DirectDrag } from './DirectDrag'
+import { AimPick } from './AimPick'
 import { Gizmo, JointGizmo, TouchTwist } from './Gizmo'
 import { FRAME_FILL, MAX_SHADOW_LIGHTS, gizmoState, rig, useEditor } from './editorObjects'
 import { MeterLayer } from '../ui/Assist'
@@ -209,6 +210,9 @@ export function Viewport() {
   const setOrbitDrag = useTools((s) => s.setOrbitDrag)
   const heightDrag = useTools((s) => s.heightDrag)
   const setHeightDrag = useTools((s) => s.setHeightDrag)
+  const aimPick = useTools((s) => s.aimPick)
+  const setAimPick = useTools((s) => s.setAimPick)
+  const canAim = useScene((s) => s.selection?.type === 'light' || s.selection?.type === 'panel' || s.selection?.type === 'camera')
   // Adaptive resolution: start at up to 1.5× device pixels, drop toward 1×
   // when the frame rate sags and climb back when there is headroom.
   const maxDpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -272,6 +276,7 @@ export function Viewport() {
         <DirectDrag />
         <JointGizmo />
         <TouchTwist />
+        <AimPick />
         <RenderPipeline />
       </Canvas>
       <FrameMask />
@@ -310,6 +315,11 @@ export function Viewport() {
         >
           Висота<span className="kbd">Shift</span>
         </button>
+        {canAim && view !== 'camera' && (
+          <button className={'chip' + (aimPick ? ' active' : '')} onClick={() => setAimPick(!aimPick)} title="Навести: торкнись будь-якої точки — фону, стіни, підлоги — і прилад світитиме туди (A)">
+            Навести<span className="kbd">A</span>
+          </button>
+        )}
         <button className={'chip' + (snap ? ' active' : '')} onClick={() => setSnap(!snap)} title="Прилипання: сітка 10 см, кут 15°">
           10 см · 15°
         </button>
@@ -342,6 +352,16 @@ export function Viewport() {
 function ViewHint() {
   const view = useScene((s) => s.view)
   const hasSel = useScene((s) => !!s.selection)
+  const aimPick = useTools((s) => s.aimPick)
+  if (aimPick && view !== 'camera')
+    return (
+      <div className="vp-hint mono aim">
+        Торкнись точки, куди світити: фон, стіна, підлога, модель.{' '}
+        <button className="aim-cancel" onClick={() => useTools.getState().setAimPick(false)}>
+          Скасувати
+        </button>
+      </div>
+    )
   const text =
     view === 'camera'
       ? 'Вид через обʼєктив. Параметри камери — в інспекторі.'

@@ -19,6 +19,9 @@ interface ToolsState {
   /** перетягування змінює висоту (те саме, що утримувати Shift) */
   heightDrag: boolean
   setHeightDrag: (v: boolean) => void
+  /** «Навести»: наступний дотик по сцені задає, куди світить вибраний прилад (чи дивиться панель/камера) */
+  aimPick: boolean
+  setAimPick: (v: boolean) => void
   /** робоче світло у вʼюпорті: 0 — вимк., WORK_ON — увімк. */
   workLight: number
   setWorkLight: (v: number) => void
@@ -37,6 +40,8 @@ export const useTools = create<ToolsState>()(
       meter: false,
       orbitDrag: false,
       heightDrag: false,
+      aimPick: false,
+      setAimPick: (aimPick) => set({ aimPick }),
       lang: 'uk',
       workLight: WORK_ON,
       setWorkLight: (workLight) => set({ workLight }),

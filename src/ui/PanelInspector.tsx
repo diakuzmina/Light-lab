@@ -3,6 +3,7 @@ import { getPanel, PANELS, PANEL_GROUPS, SURFACES, panelArea } from '../data/pan
 import { computeBounce } from '../lib/bounce'
 import { lightLabel } from '../store/scene'
 import { Field, SectionHead, Slider } from './controls'
+import { useTools } from '../store/tools'
 
 function polar(p: PanelItem, target: [number, number, number]) {
   const dx = p.position[0] - target[0]
@@ -12,6 +13,7 @@ function polar(p: PanelItem, target: [number, number, number]) {
 
 export function PanelInspector({ p }: { p: PanelItem }) {
   const st = useScene()
+  const aimPick = useTools((t) => t.aimPick)
   const d = getPanel(p.typeId)
   const up = (patch: Partial<PanelItem>) => st.updatePanel(p.id, patch)
   const b = computeBounce(st)
@@ -139,6 +141,9 @@ export function PanelInspector({ p }: { p: PanelItem }) {
               </button>
             )}
           </div>
+          <button className={'btn' + (aimPick ? ' primary' : '')} onClick={() => useTools.getState().setAimPick(!aimPick)}>
+            {aimPick ? 'Торкнись точки у сцені…' : 'Розвернути до будь-якої точки · A'}
+          </button>
         </div>
       </div>
     </>

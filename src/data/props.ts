@@ -200,3 +200,8 @@ export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
   chiffon: CHIFFON_COLORS,
   plastic: PLASTIC_COLORS,
 }
+
+/** Радіус «плями» реквізиту на підлозі, м. */
+export function propFootprint(t: string) {
+  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6 }[t] ?? 0.3
+}

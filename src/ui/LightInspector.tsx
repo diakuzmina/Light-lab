@@ -9,6 +9,7 @@ import { formatShutter, syncSpeedFor } from '../data/camera'
 import { standLayout } from '../three/lights/Stands'
 import { Field, SectionHead, Segmented, Slider, Toggle } from './controls'
 import { SpotPreview } from './SpotPreview'
+import { useTools } from '../store/tools'
 
 function polar(pos: Vec3, target: Vec3) {
   const dx = pos[0] - target[0]
@@ -30,6 +31,7 @@ const EFFECTS: { id: RgbEffect; label: string }[] = [
 
 export function LightInspector({ l }: { l: LightItem }) {
   const st = useScene()
+  const aimPick = useTools((t) => t.aimPick)
   const cam = st.camera
   const set = (p: Partial<LightItem>) => st.updateLight(l.id, p)
   const setMod = st.updateLightMod.bind(null, l.id)
@@ -341,7 +343,7 @@ export function LightInspector({ l }: { l: LightItem }) {
         <SectionHead fr="FR.06" title="Позиція" />
         <div className="rows">
           <Slider label="Відстань (по підлозі)" value={p.dist} min={0.2} max={8} step={0.05} unit="м" accent onChange={(d) => set({ position: fromPolar(l.target, d, p.az, l.position[1]) })} />
-          <Slider label="Кут навколо моделі" value={p.az > 180 ? p.az - 360 : p.az} min={-180} max={180} step={1} digits={0} unit="°" onChange={(a) => set({ position: fromPolar(l.target, p.dist, a, l.position[1]) })} />
+          <Slider label="Кут навколо цілі" value={p.az > 180 ? p.az - 360 : p.az} min={-180} max={180} step={1} digits={0} unit="°" onChange={(a) => set({ position: fromPolar(l.target, p.dist, a, l.position[1]) })} />
           <Slider label="Висота" value={l.position[1]} min={hMin} max={hMax} step={0.01} unit="м" onChange={(y) => set({ position: [l.position[0], y, l.position[2]] })} />
           <div className="row2">
             <button className="btn" onClick={() => st.aimLight(l.id, 'face')}>
@@ -351,6 +353,9 @@ export function LightInspector({ l }: { l: LightItem }) {
               На торс
             </button>
           </div>
+          <button className={'btn' + (aimPick ? ' primary' : '')} onClick={() => useTools.getState().setAimPick(!aimPick)}>
+            {aimPick ? 'Торкнись точки у сцені…' : 'Навести на будь-яку точку (фон, стіна) · A'}
+          </button>
           <Toggle label="Слідкувати за моделлю" checked={l.aimLock} onChange={(aimLock) => (aimLock ? st.aimLight(l.id, 'face') : set({ aimLock }))} />
           <div className="readout">
             <div>

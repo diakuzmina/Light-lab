@@ -209,6 +209,10 @@ export default function App() {
       if (e.code === 'KeyG') st.setGizmoMode('translate')
       else if (e.code === 'KeyR') st.setGizmoMode('rotate')
       else if (e.code === 'KeyF') focusSelected()
+      else if (e.code === 'KeyA') {
+        const t = st.selection?.type
+        if (t === 'light' || t === 'panel' || t === 'camera') useTools.getState().setAimPick(!useTools.getState().aimPick)
+      }
       else if (e.code === 'KeyM') useTools.getState().setMeter(!useTools.getState().meter)
       else if (e.code === 'Space' || e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
         e.preventDefault()
@@ -224,7 +228,8 @@ export default function App() {
         })
       }
       else if (e.key === 'Escape') {
-        if (st.viewfinderExpanded) st.setViewfinderExpanded(false)
+        if (useTools.getState().aimPick) useTools.getState().setAimPick(false)
+        else if (st.viewfinderExpanded) st.setViewfinderExpanded(false)
         else st.select(null)
         setPresentation(false)
       } else if (e.key === 'Delete' || e.key === 'Backspace') st.removeSelected()

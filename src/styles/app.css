@@ -248,6 +248,25 @@ input, select { font: inherit; color: inherit; }
 .vp-toolbar .chip { white-space: nowrap; }
 .kbd { font-size: 9px; color: var(--text-3); border: 1px solid var(--line); padding: 1px 4px; border-radius: 2px; }
 .vp-sep { width: 8px; }
+.vp-hint.aim {
+  z-index: 40;
+  pointer-events: auto;
+  color: #fff;
+  background: rgba(226, 35, 26, 0.92);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.aim-cancel {
+  font: inherit;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  cursor: pointer;
+}
 .vp-hint {
   position: absolute;
   left: 12px;
@@ -830,7 +849,8 @@ optgroup { background: var(--panel-2); color: var(--text-2); font-style: normal;
   .vp-toolbar { left: 8px; right: 8px; top: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   .vp-toolbar > * { touch-action: pan-x; }
   .vp-toolbar::-webkit-scrollbar { display: none; }
-  .vp-hint { display: none; }
+  .vp-hint:not(.aim) { display: none; }
+  .vp-hint.aim { left: 8px; right: 8px; top: 52px; bottom: auto; z-index: 40; font-size: 10px; padding: 6px 8px; }
 
   /* нижні панелі: видно одну, за вкладкою */
   .library, .inspector, .gallery { display: none; flex: none; height: 46dvh; border: 0; border-top: 1px solid var(--line-strong); }
