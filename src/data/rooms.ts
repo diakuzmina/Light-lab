@@ -67,6 +67,48 @@ export const ROOMS: RoomPreset[] = [
     meta: '16 × 12 × 6 м · вікна в задній стіні',
     studio: { cyc: false, floor: 'gloss', roomWidth: 16, roomDepth: 12, roomHeight: 6, wallColor: '#d9d4ca', ceilingColor: '#e6e2da', ambientLux: 80, daylight: 2500, daylightK: 6000, windows: [win('back', -4, 1.8, 4, 1), win('back', 0, 1.8, 4, 1), win('back', 4, 1.8, 4, 1)] },
   },
+  {
+    id: 'metal-room',
+    name: 'Зала з металевою стіною',
+    meta: '8 × 7 × 3.4 м · алюмінієві листи, вікно праворуч',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 8, roomDepth: 7, roomHeight: 3.4, wallColor: '#ecebe8', ceilingColor: '#8e8c88', ambientLux: 90, daylight: 3000, daylightK: 6000, backWall: 'metal', windows: [win('right', -1.6, 1.3, 2.3, 0.85), win('right', 0.2, 1.3, 2.3, 0.85)] },
+  },
+  {
+    id: 'grid-room',
+    name: 'Сіра зала з сітками',
+    meta: '9 × 7 × 3.6 м · металеві сітки на стійках, бетон',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 9, roomDepth: 7, roomHeight: 3.6, wallColor: '#d6d6d4', ceilingColor: '#bdbcb9', ambientLux: 70, daylight: 2500, daylightK: 6200, backWall: 'mesh', windows: [win('left', 0, 2, 2.2, 0.9)] },
+  },
+  {
+    id: 'brick-loft',
+    name: 'Лофт з білою цеглою',
+    meta: '12 × 9 × 4 м · фарбована цегла, дерево, вікна',
+    studio: { cyc: false, floor: 'wood', roomWidth: 12, roomDepth: 9, roomHeight: 4, wallColor: '#e9e5de', ceilingColor: '#e4e0d8', ambientLux: 100, daylight: 3000, daylightK: 5800, backWall: 'brick', backWallColor: '#ece8e0', windows: [win('left', -2.5, 1.8, 2.6, 0.8), win('left', 0.5, 1.8, 2.6, 0.8)] },
+  },
+  {
+    id: 'red-brick',
+    name: 'Червона цегла',
+    meta: '9 × 8 × 3.8 м · стара цегла, бетонна підлога',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 9, roomDepth: 8, roomHeight: 3.8, wallColor: '#4a3a33', ceilingColor: '#3a332e', ambientLux: 40, daylight: 2500, daylightK: 5500, backWall: 'brick', backWallColor: '#9b5038', windows: [win('right', 0, 1.6, 2.2, 0.9)] },
+  },
+  {
+    id: 'velvet-room',
+    name: 'Оксамитова завіса',
+    meta: '10 × 8 × 4.5 м · бордова завіса, темна зала',
+    studio: { cyc: false, floor: 'gloss', roomWidth: 10, roomDepth: 8, roomHeight: 4.5, wallColor: '#1a1515', ceilingColor: '#121010', ambientLux: 4, backWall: 'curtain', backWallColor: '#5b1420', windows: [] },
+  },
+  {
+    id: 'terracotta-room',
+    name: 'Теракотова кімната',
+    meta: '6 × 5 × 3 м · монохромні стіни, вікно збоку',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 6, roomDepth: 5, roomHeight: 3, wallColor: '#b5603f', ceilingColor: '#b5603f', ambientLux: 60, daylight: 2800, daylightK: 5600, windows: [win('left', 0, 1.4, 1.8, 0.8)] },
+  },
+  {
+    id: 'pink-room',
+    name: 'Рожева кімната',
+    meta: '6 × 5 × 3 м · пудрово-рожеві стіни й стеля',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 6, roomDepth: 5, roomHeight: 3, wallColor: '#e3a6b1', ceilingColor: '#e3a6b1', ambientLux: 70, daylight: 2800, daylightK: 6000, windows: [win('right', 0.5, 1.4, 1.8, 0.8)] },
+  },
   // ── Надворі
   { id: 'out-golden', outdoor: true, name: 'Парк у золоту годину', meta: '19:40 · низьке тепле сонце збоку-ззаду', studio: { outdoor: true, sunTime: 19.7, sunAz: 135, weather: 'clear', ground: 'grass', scenery: 'park', haze: 0.04 } },
   { id: 'out-golden-clouds', outdoor: true, name: 'Золота година, хмари', meta: '20:15 · сонце між хмар, теплі відсвіти', studio: { outdoor: true, sunTime: 20.25, sunAz: 150, weather: 'partly', ground: 'grass', scenery: 'open', haze: 0.03 } },

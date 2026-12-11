@@ -14,6 +14,7 @@ import {
   modelFacePoint,
   type ModelItem,
   type Vec3,
+  type BackWallId,
 } from "../store/scene";
 import {
   ASPECTS,
@@ -93,6 +94,29 @@ const SUN_TIMES: [string, number][] = [
   ["Вечірня золота", 20.25],
   ["Захід", 20.85],
   ["Синя година", 21.25],
+];
+
+const BACK_WALLS: [BackWallId, string][] = [
+  ["paint", "Фарба"],
+  ["metal", "Метал"],
+  ["mesh", "Сітки"],
+  ["brick", "Цегла"],
+  ["curtain", "Завіса"],
+];
+const BRICK_COLORS = [
+  { hex: "#ece8e0", name: "Біла" },
+  { hex: "#c9c4bb", name: "Сіра" },
+  { hex: "#9b5038", name: "Червона" },
+  { hex: "#6e3b2c", name: "Темна" },
+  { hex: "#2a2a2a", name: "Чорна" },
+];
+const CURTAIN_COLORS = [
+  { hex: "#5b1420", name: "Бордо" },
+  { hex: "#1d2a4a", name: "Темно-синя" },
+  { hex: "#16331f", name: "Смарагдова" },
+  { hex: "#111111", name: "Чорна" },
+  { hex: "#d9cfc0", name: "Кремова" },
+  { hex: "#b88a2e", name: "Гірчична" },
 ];
 
 function OutdoorSections() {
@@ -537,6 +561,30 @@ function StudioInspector() {
               onChange={(hex) => up({ wallColor: hex })}
             />
           </Field>
+          {!cycOn && !(st.plan && st.plan.length >= 3) && (
+            <Field label="Задня стіна">
+              <div className="sun-times">
+                {BACK_WALLS.map(([id, name]) => (
+                  <button
+                    key={id}
+                    className={"btn" + ((st.backWall ?? "paint") === id ? " active" : "")}
+                    onClick={() => up({ backWall: id, roomId: undefined })}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
+          {!cycOn && (st.backWall === "brick" || st.backWall === "curtain") && (
+            <Field label={st.backWall === "brick" ? "Колір цегли" : "Колір завіси"}>
+              <Swatches
+                value={st.backWallColor ?? (st.backWall === "brick" ? "#ece8e0" : "#5b1420")}
+                options={st.backWall === "brick" ? BRICK_COLORS : CURTAIN_COLORS}
+                onChange={(hex) => up({ backWallColor: hex, roomId: undefined })}
+              />
+            </Field>
+          )}
           <Field label="Колір стелі">
             <Swatches
               value={st.ceilingColor}

@@ -6,6 +6,8 @@ import { getProp, mirrorSpread, type MirrorConf } from '../data/props'
 import { computeMirrors } from '../lib/mirrors'
 import { editorOnly, hideEditorObjects } from './editorObjects'
 import { M } from './lights/materials'
+import { crumpleNormalTex, furTex, muslinPaintTex } from './setTextures'
+import { BoucleChair, BoucleSofa, Cantilever, ModularSofa, Pouf, Sling } from './furniture'
 
 const DEG = Math.PI / 180
 
@@ -47,7 +49,7 @@ export function Prop({ prop: p, selected, onSelect }: Props) {
 }
 
 function footprint(t: PropItem['type']) {
-  return { chair: 0.36, paper: 1.5, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07 }[t as string] ?? 0.3
+  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07 }[t as string] ?? 0.3
 }
 
 /* ───────── Реквізит ───────── */
@@ -142,7 +144,21 @@ function PropBody({ p }: { p: PropItem }) {
         </group>
       )
     case 'paper':
-      return <Paper mat={mat} />
+    case 'muslin':
+    case 'fur':
+      return <Backdrop kind={p.type} hex={p.color} />
+    case 'cantilever':
+      return <Cantilever hex={p.color} />
+    case 'sling':
+      return <Sling hex={p.color} />
+    case 'boucle-chair':
+      return <BoucleChair hex={p.color} />
+    case 'sofa':
+      return <BoucleSofa hex={p.color} />
+    case 'sofa-modular':
+      return <ModularSofa hex={p.color} />
+    case 'pouf':
+      return <Pouf hex={p.color} />
     case 'table':
       return (
         <group>
@@ -169,59 +185,108 @@ function PropBody({ p }: { p: PropItem }) {
   }
 }
 
-/** Паперовий фон 2.72 м: рулон на перекладині, полотно з плавним викотом на підлогу. */
-function Paper({ mat }: { mat: THREE.Material }) {
+/** Фон на стійках: папір (рівний), тканина (мʼята, зі шлейфом) або хутро. Профіль: вертикаль → дуга → підлога. */
+function Backdrop({ kind, hex }: { kind: 'paper' | 'muslin' | 'fur'; hex: string }) {
+  const cfg = kind === 'muslin' ? { W: 3, H: 2.9, R: 0.5, ahead: 2.3, nx: 48 } : kind === 'fur' ? { W: 2.5, H: 2.9, R: 0.35, ahead: 1.3, nx: 24 } : { W: 2.72, H: 2.7, R: 0.45, ahead: 1.4, nx: 2 }
   const geo = useMemo(() => {
-    const W = 2.72
-    const H = 2.7
-    const R = 0.45
-    const ahead = 1.4
-    // профіль у площині YZ: вертикаль → дуга → підлога
+    const { W, H, R, ahead, nx } = cfg
+    const rowsV = kind === 'paper' ? 8 : 36
+    const rowsF = kind === 'paper' ? 4 : 24
     const pts: THREE.Vector2[] = []
-    for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector2(0, H - (i / 8) * (H - R)))
+    for (let i = 0; i <= rowsV; i++) pts.push(new THREE.Vector2(0, H - (i / rowsV) * (H - R)))
     for (let i = 1; i <= 12; i++) {
       const a = (i / 12) * (Math.PI / 2)
       pts.push(new THREE.Vector2(R - Math.cos(a) * R, R - Math.sin(a) * R))
     }
-    for (let i = 1; i <= 4; i++) pts.push(new THREE.Vector2(R + (i / 4) * (ahead - R), 0.002))
+    for (let i = 1; i <= rowsF; i++) pts.push(new THREE.Vector2(R + (i / rowsF) * (ahead - R), 0))
+    const len = [0]
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]))
+    const total = len[len.length - 1]
+    // складки тканини: суми синусів із фіксованими фазами (детерміновано)
+    const wr = (x: number, s: number) =>
+      Math.sin(x * 7.1 + s * 3.3) * 0.5 + Math.sin(x * 13.7 - s * 5.9 + 1.3) * 0.3 + Math.sin(x * 23.3 + s * 11.1 + 2.1) * 0.2 + Math.sin(x * 3.1 - s * 1.7) * 0.6
     const pos: number[] = []
+    const uv: number[] = []
     const idx: number[] = []
-    const nx = 2
-    pts.forEach((p) => {
-      for (let j = 0; j < nx; j++) pos.push(-W / 2 + (j / (nx - 1)) * W, p.y + 0.002, p.x)
+    pts.forEach((p, i) => {
+      const onFloor = p.y < 0.01
+      for (let j = 0; j < nx; j++) {
+        const x = -W / 2 + (j / (nx - 1)) * W
+        let y = p.y + 0.002
+        let z = p.x
+        if (kind === 'muslin') {
+          const s = len[i]
+          if (onFloor) {
+            // шлейф на підлозі: зімʼятий, край нерівний
+            const f = (p.x - R) / (ahead - R)
+            y += Math.max(0, wr(x, s * 1.7)) * 0.05 * (0.4 + f)
+            z += Math.sin(x * 2.3 + 1) * 0.15 * f
+          } else {
+            // вертикаль: мʼякі хвилі звисання + дрібні залами
+            z += (Math.sin(x * 2.6) * 0.04 + Math.sin(x * 5.3 + 0.7) * 0.02) * Math.min(1, s / 0.6) + wr(x, s) * 0.012
+          }
+        }
+        pos.push(x, y, z)
+        uv.push(j / (nx - 1), 1 - len[i] / total)
+      }
     })
     for (let i = 0; i < pts.length - 1; i++) {
       const a = i * nx
       const b = (i + 1) * nx
-      idx.push(a, b, a + 1, a + 1, b, b + 1)
+      for (let j = 0; j < nx - 1; j++) idx.push(a + j, b + j, a + j + 1, a + j + 1, b + j, b + j + 1)
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     g.setIndex(idx)
     g.computeVertexNormals()
-    return g
-  }, [])
-  useEffect(() => () => geo.dispose(), [geo])
-  const paperMat = useMemo(() => {
-    const m = (mat as THREE.MeshPhysicalMaterial).clone()
-    m.roughness = 0.95
-    m.side = THREE.DoubleSide
+    return { g, total }
+  }, [kind]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => geo.g.dispose(), [geo])
+  const mat = useMemo(() => {
+    const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.95, side: THREE.DoubleSide })
+    if (kind === 'muslin') {
+      m.map = muslinPaintTex()
+      const n = crumpleNormalTex().clone()
+      n.repeat.set(3, geo.total / 1.1)
+      n.needsUpdate = true
+      m.normalMap = n
+      m.normalScale.set(0.8, 0.8)
+      m.color.multiplyScalar(1.25)
+    } else if (kind === 'fur') {
+      const f = furTex()
+      const map = f.map.clone()
+      const nm = f.normal.clone()
+      for (const t of [map, nm]) {
+        t.repeat.set(2.5, geo.total / 1)
+        t.needsUpdate = true
+      }
+      m.map = map
+      m.normalMap = nm
+      m.normalScale.set(1.2, 1.2)
+      m.roughness = 1
+      m.sheen = 1
+      m.sheenColor = new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.5)
+      m.sheenRoughness = 0.5
+      m.color.multiplyScalar(1.15)
+    }
     return m
-  }, [mat])
-  useEffect(() => () => paperMat.dispose(), [paperMat])
+  }, [hex, kind, geo])
+  useEffect(() => () => mat.dispose(), [mat])
+  const half = cfg.W / 2 + 0.14
   return (
     <group>
-      <mesh geometry={geo} material={paperMat} receiveShadow castShadow />
-      <mesh position={[0, 2.75, -0.05]} rotation-z={Math.PI / 2} material={paperMat} castShadow>
-        <cylinderGeometry args={[0.06, 0.06, 2.72, 24]} />
+      <mesh geometry={geo.g} material={mat} receiveShadow castShadow />
+      <mesh position={[0, cfg.H + 0.05, -0.05]} rotation-z={Math.PI / 2} material={mat} castShadow>
+        <cylinderGeometry args={[kind === 'paper' ? 0.06 : 0.035, kind === 'paper' ? 0.06 : 0.035, cfg.W, 24]} />
       </mesh>
-      <mesh position={[0, 2.75, -0.05]} rotation-z={Math.PI / 2} material={M.metal}>
-        <cylinderGeometry args={[0.015, 0.015, 3.0, 8]} />
+      <mesh position={[0, cfg.H + 0.05, -0.05]} rotation-z={Math.PI / 2} material={M.metal}>
+        <cylinderGeometry args={[0.015, 0.015, cfg.W + 0.3, 8]} />
       </mesh>
-      {[-1.5, 1.5].map((x) => (
+      {[-half, half].map((x) => (
         <group key={x} position={[x, 0, -0.05]}>
-          <mesh position-y={1.38} material={M.metal} castShadow>
-            <cylinderGeometry args={[0.014, 0.016, 2.76, 8]} />
+          <mesh position-y={(cfg.H + 0.06) / 2} material={M.metal} castShadow>
+            <cylinderGeometry args={[0.014, 0.016, cfg.H + 0.06, 8]} />
           </mesh>
           {[0, 1, 2].map((i) => {
             const a = (i / 3) * Math.PI * 2

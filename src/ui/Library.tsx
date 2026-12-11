@@ -9,7 +9,7 @@ import { gelMount } from '../data/gelMount'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
-import { PROPS, getProp } from '../data/props'
+import { FUR_COLORS, MUSLIN_COLORS, PAPER_COLORS, PROPS, getProp, type PropType } from '../data/props'
 import { saveAsset } from '../three/glb'
 import { PEOPLE } from '../data/people'
 import { useKit, activeKit } from '../store/kit'
@@ -144,6 +144,22 @@ const swatchIcon = (hex: string) => (
     <rect x="9" y="9" width="22" height="22" style={{ fill: hex, stroke: 'rgba(239,232,218,.35)' }} />
   </svg>
 )
+
+/** Фон певного кольору: квадратик-зразок, додається за моделлю. */
+function backdropItem(type: PropType, kind: string, c: { hex: string; name: string }, meta: string): Item {
+  return {
+    id: `bd-${type}-${c.hex}`,
+    name: `${kind}: ${c.name.toLowerCase()}`,
+    meta,
+    icon: (
+      <svg viewBox="0 0 40 40">
+        <path d="M8 6h24v20q0 6 6 8H2q6-2 6-8z" style={{ fill: c.hex, stroke: 'rgba(239,232,218,.4)' }} />
+      </svg>
+    ),
+    action: () => useScene.getState().addProp(type, [0, 0, -1.2], { color: c.hex }),
+    group: type === 'paper' ? 'Паперові фони' : 'Тканинні й хутряні фони',
+  }
+}
 
 function panelIcon(d: PanelDef) {
   const fill = SURFACES[d.surfaces[0]].hex
@@ -306,8 +322,17 @@ function useItems(tab: string): Item[] {
         { id: 'fg', name: 'Підлога: глянцевий чорний', meta: 'З відбиттям', icon: ICONS.floor, action: setFloor('gloss') },
         { id: 'vflatw', name: 'V-flat білий', meta: '1.2 × 2.4 м · відбивач', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-white')!), drag: 'panel:vflat-white', action: () => st.addPanel('vflat-white') },
         { id: 'vflatb', name: 'V-flat чорний', meta: '1.2 × 2.4 м · негативна заливка', icon: panelIcon(PANELS.find((p) => p.id === 'vflat-black')!), drag: 'panel:vflat-black', action: () => st.addPanel('vflat-black') },
-        { id: 'paper', name: 'Паперовий фон 2.72 м', meta: 'На стійках, з викотом', icon: ICONS.cyc, drag: 'prop:paper', action: () => st.addProp('paper', [0, 0, -1.2]) },
-      ].map((it) => ({ group: 'Циклорама, підлога, фон', ...it }))
+        { id: 'wmetal', name: 'Задня стіна: металеві листи', meta: 'Розмите відбиття · без циклорами', icon: ICONS.cyc, action: () => st.updateStudio({ cyc: false, backWall: 'metal', roomId: undefined }) },
+        { id: 'wmesh', name: 'Задня стіна: металеві сітки', meta: 'Сітка 10 см на стійках', icon: ICONS.cyc, action: () => st.updateStudio({ cyc: false, backWall: 'mesh', roomId: undefined }) },
+        { id: 'wbrick', name: 'Задня стіна: цегла', meta: 'Фарбована, колір у «Студії»', icon: ICONS.cyc, action: () => st.updateStudio({ cyc: false, backWall: 'brick', roomId: undefined }) },
+        { id: 'wcurtain', name: 'Задня стіна: оксамитова завіса', meta: 'Глибокі складки', icon: ICONS.cyc, action: () => st.updateStudio({ cyc: false, backWall: 'curtain', roomId: undefined }) },
+      ]
+        .map((it): Item => ({ group: 'Циклорама, підлога, стіни', ...it }))
+        .concat(
+          PAPER_COLORS.map((c) => backdropItem('paper', 'Папір', c, 'Безшовний 2.72 м на стійках')),
+          MUSLIN_COLORS.map((c) => backdropItem('muslin', 'Тканина', c, 'Розписна, мʼята, 3 × 3 м')),
+          FUR_COLORS.map((c) => backdropItem('fur', 'Хутро', c, 'Довгий ворс, 2.5 × 3 м')),
+        )
     case 'modifiers': {
       const sel = st.selection?.type === 'light' ? st.lights.find((l) => l.id === (st.selection as { id: string }).id) : undefined
       const order = ['Софтбокси', 'Тарілки', 'Парасолі й параболи', 'Жорстке світло', 'Інше']
@@ -400,7 +425,7 @@ function useItems(tab: string): Item[] {
       }))
     }
     case 'props':
-      return PROPS.filter((p) => p.id !== 'paper').map((p) => ({
+      return PROPS.filter((p) => p.group !== 'Фони').map((p) => ({
         id: p.id,
         name: p.name,
         meta: p.meta,

@@ -1,5 +1,5 @@
 import { useScene, type PropItem } from '../store/scene'
-import { getProp, mirrorSpread } from '../data/props'
+import { PROP_SWATCHES, getProp, mirrorSpread } from '../data/props'
 import { computeMirrors } from '../lib/mirrors'
 import { Field, SectionHead, Segmented, Slider, Swatches } from './controls'
 
@@ -30,14 +30,14 @@ export function PropInspector({ p }: { p: PropItem }) {
   return (
     <>
       <div className="section">
-        <SectionHead fr="FR.01" title={d.group === 'Дзеркала й ефекти' ? 'Ефект' : 'Реквізит'} right={<span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{d.meta}</span>} />
+        <SectionHead fr="FR.01" title={d.group === 'Дзеркала й ефекти' ? 'Ефект' : d.group === 'Фони' ? 'Фон' : d.group === 'Меблі' ? 'Меблі' : 'Реквізит'} right={<span className="mono" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{d.meta}</span>} />
         <div className="rows">
           <Field label="Назва">
             <input className="select" placeholder={d.name} value={p.name} onChange={(e) => up({ name: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
           </Field>
           {!m && !isGlass && (
             <Field label="Колір / матеріал">
-              <Swatches value={p.color} onChange={(color) => up({ color })} options={PROP_COLORS[p.type] ?? PROP_COLORS.default} />
+              <Swatches value={p.color} onChange={(color) => up({ color })} options={PROP_SWATCHES[p.type] ?? PROP_COLORS[p.type] ?? PROP_COLORS.default} />
             </Field>
           )}
           <div className="row2">

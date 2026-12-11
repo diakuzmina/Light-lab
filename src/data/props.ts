@@ -7,6 +7,14 @@ export type PropType =
   | 'applebox'
   | 'stairs'
   | 'paper'
+  | 'muslin'
+  | 'fur'
+  | 'cantilever'
+  | 'sling'
+  | 'boucle-chair'
+  | 'sofa'
+  | 'sofa-modular'
+  | 'pouf'
   | 'table'
   | 'flowers'
   | 'bottle'
@@ -18,7 +26,7 @@ export type PropType =
 export interface PropDef {
   id: PropType
   name: string
-  group: 'Реквізит' | 'Предметка' | 'Дзеркала й ефекти'
+  group: 'Реквізит' | 'Меблі' | 'Фони' | 'Предметка' | 'Дзеркала й ефекти'
   meta: string
   /** висота сидіння / верхньої площини, м */
   seat?: number
@@ -35,7 +43,15 @@ export const PROPS: PropDef[] = [
   { id: 'cube', name: 'Куб', group: 'Реквізит', meta: '45×45×45 см', seat: 0.45, color: '#e9e7e2' },
   { id: 'applebox', name: 'Apple box', group: 'Реквізит', meta: '50×30×20 см', seat: 0.2, color: '#a07a52' },
   { id: 'stairs', name: 'Сходи (3 сходинки)', group: 'Реквізит', meta: '90×75×60 см', seat: 0.6, color: '#e9e7e2' },
-  { id: 'paper', name: 'Паперовий фон 2.72 м', group: 'Реквізит', meta: 'На стійках, з викотом', color: '#e9e7e2' },
+  { id: 'paper', name: 'Паперовий фон 2.72 м', group: 'Фони', meta: 'На стійках, з викотом', color: '#e9e7e2' },
+  { id: 'muslin', name: 'Тканинний фон 3 × 3 м', group: 'Фони', meta: 'Розписна мʼята тканина, зі шлейфом', color: '#3c4452' },
+  { id: 'fur', name: 'Фон зі штучного хутра', group: 'Фони', meta: '2.5 × 3 м, довгий ворс', color: '#f08a8f' },
+  { id: 'cantilever', name: 'Консольне крісло', group: 'Меблі', meta: 'Хромована трубка + шкіра · 45 см', seat: 0.45, color: '#e9e6e0' },
+  { id: 'sling', name: 'Крісло з ременями', group: 'Меблі', meta: 'Трубчаста рама + шкіряні ремені · 42 см', seat: 0.42, color: '#16171a' },
+  { id: 'boucle-chair', name: 'Округле крісло букле', group: 'Меблі', meta: 'Мʼякі обли форми · 42 см', seat: 0.42, color: '#ebe6dc' },
+  { id: 'sofa', name: 'Диван букле', group: 'Меблі', meta: 'Округлий, 2 м · 42 см', seat: 0.42, color: '#e6e0d4' },
+  { id: 'sofa-modular', name: 'Модульний диван, оксамит', group: 'Меблі', meta: 'Низький, 2.7 м · 40 см', seat: 0.4, color: '#a9583c' },
+  { id: 'pouf', name: 'Пуф', group: 'Меблі', meta: 'Ø56 · 40 см', seat: 0.4, color: '#d9cfc0' },
   { id: 'table', name: 'Стіл', group: 'Предметка', meta: '120×70 · 75 см', seat: 0.75, color: '#d9d5cd' },
   { id: 'flowers', name: 'Квіти у вазі', group: 'Предметка', meta: 'Ваза 30 см', color: '#c9c3b8' },
   { id: 'bottle', name: 'Пляшка (скло)', group: 'Предметка', meta: '0.75 л', color: '#2f5a36' },
@@ -75,4 +91,82 @@ export function defaultMirror(type: PropType): MirrorConf {
 /** Наскільки поверхня розсіює відбитий промінь (0 — пласке дзеркало). */
 export function mirrorSpread(m: MirrorConf) {
   return Math.min(1, Math.abs(m.bend) * 0.6 + m.wave * 0.7 + m.crumple * 0.9)
+}
+
+type Swatch = { hex: string; name: string }
+
+/** Кольори безшовного паперу. */
+export const PAPER_COLORS: Swatch[] = [
+  { hex: '#f1efea', name: 'Білий' },
+  { hex: '#d8d4cc', name: 'Світло-сірий' },
+  { hex: '#8f8f8d', name: 'Сірий' },
+  { hex: '#45474a', name: 'Графіт' },
+  { hex: '#141415', name: 'Чорний' },
+  { hex: '#d8c4a3', name: 'Пісочний' },
+  { hex: '#f0b48c', name: 'Персиковий' },
+  { hex: '#e8a7b5', name: 'Рожевий' },
+  { hex: '#b3221d', name: 'Червоний' },
+  { hex: '#d9622b', name: 'Помаранчевий' },
+  { hex: '#e9c23c', name: 'Жовтий' },
+  { hex: '#9fb19a', name: 'Шавлія' },
+  { hex: '#1f6b4f', name: 'Смарагд' },
+  { hex: '#8fb8de', name: 'Блакитний' },
+  { hex: '#1f4f9c', name: 'Кобальт' },
+  { hex: '#b8a5cf', name: 'Бузковий' },
+  { hex: '#4e3427', name: 'Шоколад' },
+]
+
+/** Розписна тканина: старі майстерні фони. */
+export const MUSLIN_COLORS: Swatch[] = [
+  { hex: '#3c4452', name: 'Грозовий синьо-сірий' },
+  { hex: '#4f7fc8', name: 'Небесний' },
+  { hex: '#3f7f62', name: 'Смарагдовий' },
+  { hex: '#7d756b', name: 'Теплий сірий' },
+  { hex: '#5a4232', name: 'Коричневий' },
+  { hex: '#5e2430', name: 'Бордо' },
+  { hex: '#cfc7b8', name: 'Старий білий' },
+  { hex: '#22252b', name: 'Майже чорний' },
+]
+
+export const FUR_COLORS: Swatch[] = [
+  { hex: '#f08a8f', name: 'Рожеве' },
+  { hex: '#ece6dc', name: 'Біле' },
+  { hex: '#1e1c1c', name: 'Чорне' },
+  { hex: '#c9a27a', name: 'Карамель' },
+  { hex: '#9ec4e8', name: 'Блакитне' },
+]
+
+const LEATHER: Swatch[] = [
+  { hex: '#e9e6e0', name: 'Біла шкіра' },
+  { hex: '#16171a', name: 'Чорна шкіра' },
+  { hex: '#7a4a2a', name: 'Коньячна' },
+  { hex: '#8e1712', name: 'Червона' },
+]
+const BOUCLE: Swatch[] = [
+  { hex: '#ebe6dc', name: 'Молочне букле' },
+  { hex: '#cdbfae', name: 'Бежеве' },
+  { hex: '#8d8a84', name: 'Сіре' },
+  { hex: '#e8b9b0', name: 'Пудрове' },
+  { hex: '#2b2a29', name: 'Графіт' },
+]
+const VELVET: Swatch[] = [
+  { hex: '#a9583c', name: 'Теракота' },
+  { hex: '#1f4a3a', name: 'Смарагд' },
+  { hex: '#2c3550', name: 'Нічний синій' },
+  { hex: '#c79a3a', name: 'Гірчиця' },
+  { hex: '#6b4a5e', name: 'Сливовий' },
+  { hex: '#e3c8c0', name: 'Пудровий' },
+]
+
+/** Палітри матеріалів за типом предмета. */
+export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
+  paper: PAPER_COLORS,
+  muslin: MUSLIN_COLORS,
+  fur: FUR_COLORS,
+  cantilever: LEATHER,
+  sling: LEATHER,
+  'boucle-chair': BOUCLE,
+  sofa: BOUCLE,
+  pouf: BOUCLE,
+  'sofa-modular': VELVET,
 }

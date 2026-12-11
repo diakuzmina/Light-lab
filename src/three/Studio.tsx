@@ -10,6 +10,7 @@ import { CYC_Z_BACK, openingPlace, roomCenterZ, wallSeg } from '../lib/room'
 import { kelvinToLinearRGB } from '../lib/color'
 import type { StudioWindow } from '../store/scene'
 import { Outdoor } from './Outdoor'
+import { FeatureWall } from './featureWall'
 export { CYC_Z_BACK }
 
 function FloorSurface() {
@@ -255,6 +256,7 @@ export function Studio() {
       <Room />
       <FloorSurface />
       {cycOn && <Cyclorama />}
+      <FeatureWall />
       <Windows />
       <Ambient />
     </group>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useScene } from '../store/scene'
@@ -30,7 +30,9 @@ function SkyDome({ s, tex }: { s: SkyState; tex: THREE.DataTexture }) {
 /** Відбиття неба (PMREM) — для скла, мокрого асфальту й води. */
 function useSkyEnv(tex: THREE.DataTexture) {
   const gl = useThree((t) => t.gl)
-  const env = useMemo(() => {
+  const [env, setEnv] = useState<THREE.WebGLRenderTarget | null>(null)
+  // рендер-таргет — в ефекті: StrictMode інакше знищив би його між двома монтуваннями
+  useEffect(() => {
     const pm = new THREE.PMREMGenerator(gl)
     const sc = new THREE.Scene()
     const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false }))
@@ -39,10 +41,10 @@ function useSkyEnv(tex: THREE.DataTexture) {
     dome.geometry.dispose()
     ;(dome.material as THREE.Material).dispose()
     pm.dispose()
-    return rt
+    setEnv(rt)
+    return () => rt.dispose()
   }, [gl, tex])
-  useEffect(() => () => env.dispose(), [env])
-  return env.texture
+  return env?.texture ?? null
 }
 
 /** Сонце: спрямоване світло (освітленість у лк) з тінями навколо площадки. */
@@ -96,7 +98,7 @@ function SkyAmbient({ s }: { s: SkyState }) {
   return <hemisphereLight args={[sky, ground, s.skyLux * factor]} />
 }
 
-function Ground({ s, ground, env }: { s: SkyState; ground: GroundId; env: THREE.Texture }) {
+function Ground({ s, ground, env }: { s: SkyState; ground: GroundId; env: THREE.Texture | null }) {
   const geom = useMemo(() => groundGeometry(ground), [ground])
   useEffect(() => () => geom.dispose(), [geom])
   const wet = !!s.weather.wet
@@ -116,7 +118,7 @@ function Ground({ s, ground, env }: { s: SkyState; ground: GroundId; env: THREE.
 }
 
 /** Обстановка: парк, вулиця, поле чи пляж. Вікна й ліхтарі світять у справжніх кд/м² — помітні в сутінках. */
-function Scenery({ kind, ground, snow, s, env }: { kind: SceneryId; ground: GroundId; snow: boolean; s: SkyState; env: THREE.Texture }) {
+function Scenery({ kind, ground, snow, s, env }: { kind: SceneryId; ground: GroundId; snow: boolean; s: SkyState; env: THREE.Texture | null }) {
   const parts = useMemo<Part[]>(() => buildScenery(kind, ground, snow), [kind, ground, snow])
   useEffect(
     () => () =>

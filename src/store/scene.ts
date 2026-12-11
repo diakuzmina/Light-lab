@@ -65,7 +65,13 @@ export interface Studio {
   weather?: WeatherId
   ground?: GroundId
   scenery?: SceneryId
+  /** оздоблення задньої стіни приміщення (без циклорами) */
+  backWall?: BackWallId
+  /** колір оздоблення (цегла, завіса) */
+  backWallColor?: string
 }
+
+export type BackWallId = 'paint' | 'metal' | 'mesh' | 'brick' | 'curtain'
 
 export interface StudioWindow {
   /** стіна прямокутної кімнати або номер стіни плану */
@@ -323,7 +329,7 @@ export interface SceneState {
   addGlbModel: (assetId: string, name: string, position?: Vec3, height?: number) => void
   setPose: (id: string, poseId: string) => void
   updateJoint: (id: string, joint: JointId, e: Euler3) => void
-  addProp: (type: PropType, position?: Vec3) => void
+  addProp: (type: PropType, position?: Vec3, extra?: Partial<PropItem>) => void
   updateProp: (id: string, p: Partial<PropItem>) => void
   updateMirror: (id: string, p: Partial<MirrorConf>) => void
   updatePrism: (p: Partial<CameraPrism>) => void
@@ -676,9 +682,9 @@ export const useScene = create<SceneState>()(
           },
           updateJoint: (id, joint, e) =>
             set((s) => ({ models: s.models.map((m) => (m.id === id ? { ...m, pose: { ...m.pose, [joint]: e }, poseId: 'custom' } : m)) })),
-          addProp: (type, position) => {
+          addProp: (type, position, extra) => {
             const s = get()
-            const pr = makeProp(type, position ?? [0.9, 0, 0.4], s.models[0])
+            const pr = { ...makeProp(type, position ?? [0.9, 0, 0.4], s.models[0]), ...extra }
             set({ props: [...s.props, pr], selection: { type: 'prop', id: pr.id } })
           },
           updateProp: (id, p) => set((s) => ({ props: s.props.map((x) => (x.id === id ? { ...x, ...p } : x)) })),

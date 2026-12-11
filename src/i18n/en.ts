@@ -1054,6 +1054,53 @@ HMI 4 кВт | HMI 4 kW
 Циклорама може затуляти вікна — для лофту чи квартири вимкніть її вище. | The cyclorama can block the windows — switch it off above for a loft or apartment.
 Кімнати | Rooms
 Циклорама, підлога, фон | Cyclorama, floor, backdrop
+Циклорама, підлога, стіни | Cyclorama, floor, walls
+Паперові фони | Paper backdrops
+Тканинні й хутряні фони | Fabric and fur backdrops
+Меблі | Furniture
+Фони | Backdrops
+Фон | Backdrop
+Тканинний фон 3 × 3 м | Fabric backdrop 3 × 3 m
+Розписна мʼята тканина, зі шлейфом | Hand-painted crumpled muslin with floor spill
+Фон зі штучного хутра | Faux fur backdrop
+2.5 × 3 м, довгий ворс | 2.5 × 3 m, long pile
+Консольне крісло | Cantilever armchair
+Хромована трубка + шкіра · 45 см | Chrome tube + leather · 45 cm
+Крісло з ременями | Strap lounge chair
+Трубчаста рама + шкіряні ремені · 42 см | Tubular frame + leather straps · 42 cm
+Округле крісло букле | Rounded bouclé armchair
+Мʼякі обли форми · 42 см | Soft rounded shapes · 42 cm
+Диван букле | Bouclé sofa
+Округлий, 2 м · 42 см | Rounded, 2 m · 42 cm
+Модульний диван, оксамит | Modular velvet sofa
+Низький, 2.7 м · 40 см | Low, 2.7 m · 40 cm
+Пуф | Pouf
+Зала з металевою стіною | Hall with a metal wall
+8 × 7 × 3.4 м · алюмінієві листи, вікно праворуч | 8 × 7 × 3.4 m · aluminium sheets, window on the right
+Сіра зала з сітками | Grey hall with wire grids
+9 × 7 × 3.6 м · металеві сітки на стійках, бетон | 9 × 7 × 3.6 m · wire grid panels, concrete
+Лофт з білою цеглою | White brick loft
+12 × 9 × 4 м · фарбована цегла, дерево, вікна | 12 × 9 × 4 m · painted brick, wood, windows
+Червона цегла | Red brick
+9 × 8 × 3.8 м · стара цегла, бетонна підлога | 9 × 8 × 3.8 m · old brick, concrete floor
+Оксамитова завіса | Velvet curtain
+10 × 8 × 4.5 м · бордова завіса, темна зала | 10 × 8 × 4.5 m · burgundy curtain, dark hall
+Теракотова кімната | Terracotta room
+6 × 5 × 3 м · монохромні стіни, вікно збоку | 6 × 5 × 3 m · monochrome walls, side window
+Рожева кімната | Pink room
+6 × 5 × 3 м · пудрово-рожеві стіни й стеля | 6 × 5 × 3 m · powder-pink walls and ceiling
+Задня стіна | Back wall
+Фарба | Paint
+Метал | Metal
+Сітки | Grids
+Цегла | Brick
+Завіса | Curtain
+Колір цегли | Brick colour
+Колір завіси | Curtain colour
+Задня стіна: металеві листи | Back wall: metal sheets
+Задня стіна: металеві сітки | Back wall: wire grids
+Задня стіна: цегла | Back wall: brick
+Задня стіна: оксамитова завіса | Back wall: velvet curtain
 Студія з циклорамою | Studio with cyclorama
 Мала студія | Small studio
 Великий павільйон | Large sound stage
