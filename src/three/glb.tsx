@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { transKindOf, translucentMaterial } from './translucency'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import type { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js'
@@ -241,6 +242,11 @@ function buildRig(src: GLTF): Rig {
   }
 }
 
+/** Сила просвічування: задана вручну або 0.6 для вбудованих людей. */
+export function modelTranslucency(m: { assetId?: string; translucency?: number }): number {
+  return m.translucency ?? (m.assetId?.startsWith('builtin:') ? 0.6 : 0)
+}
+
 const greyMat = new THREE.MeshStandardMaterial({ color: '#7b7b7b', roughness: 0.55 })
 const _q = new THREE.Quaternion()
 const _e = new THREE.Euler()
@@ -303,8 +309,23 @@ export function GlbModel({ model, selected, onSelect }: Props) {
   // матеріали
   useEffect(() => {
     if (!r) return
-    for (const m of r.meshes) m.material = model.glbMaterial === 'grey' ? greyMat : r.origMats.get(m)!
-  }, [r, model.glbMaterial])
+    const tr = modelTranslucency(model)
+    const made: THREE.Material[] = []
+    for (const m of r.meshes) {
+      const orig = r.origMats.get(m)!
+      if (model.glbMaterial === 'grey') m.material = greyMat
+      else if (tr <= 0) m.material = orig
+      else {
+        const one = (x: THREE.Material) => {
+          const t = translucentMaterial(x, { kind: transKindOf(x), strength: tr })
+          made.push(t)
+          return t
+        }
+        m.material = Array.isArray(orig) ? orig.map(one) : one(orig)
+      }
+    }
+    return () => made.forEach((x) => x.dispose())
+  }, [r, model.glbMaterial, model.translucency, model.assetId])
   // морф-таргети
   useEffect(() => {
     if (!r) return

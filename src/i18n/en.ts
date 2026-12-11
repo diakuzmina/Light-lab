@@ -1191,4 +1191,6 @@ LED майже не гріється — гель можна кріпити пр
 + Додати двері | + Add door
 Редактор плану кімнати… | Room plan editor…
 Стіна | Wall
+Просвічування шкіри й волосся | Skin and hair translucency
+Контрове світло проходить крізь тонкі місця: вуха, крила носа, пальці, пасма волосся. Шкіра світиться червонуватим (кров під шкірою), волосся — теплим ореолом. 0 — вимкнено, для гіпсу чи пластику. | Backlight passes through thin parts: ears, nostrils, fingers, strands of hair. Skin glows reddish (blood under the skin), hair gets a warm halo. 0 turns it off, for plaster or plastic.
 `

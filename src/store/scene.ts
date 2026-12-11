@@ -105,6 +105,8 @@ export interface ModelItem {
   assetId?: string
   /** матеріали .glb: оригінальні або нейтральний сірий */
   glbMaterial?: 'original' | 'grey'
+  /** просвічування шкіри й волосся в контрі, 0…1 (типово 0.6 для вбудованих людей) */
+  translucency?: number
   morphs?: Record<string, number>
 }
 
