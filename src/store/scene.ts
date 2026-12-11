@@ -11,6 +11,7 @@ import { poseJoints, getPose, type Euler3, type JointId } from '../data/poses'
 import { defaultMirror, getProp, type MirrorConf, type PropType } from '../data/props'
 import { getPreset } from '../data/presets'
 import { ROOMS } from '../data/rooms'
+import type { GroundId, SceneryId, WeatherId } from '../lib/sky'
 import { gelMount } from '../data/gelMount'
 import { roomCenterZ } from '../lib/room'
 
@@ -53,6 +54,15 @@ export interface Studio {
   daylightK?: number
   /** Останнє застосоване готове приміщення (для підсвічування в бібліотеці). */
   roomId?: string
+  /** Зйомка під відкритим небом: без стін, сонце й небо замість студії */
+  outdoor?: boolean
+  /** година доби (5…21) */
+  sunTime?: number
+  /** азимут сонця, °: 0 — сонце за камерою, 90 — праворуч, 180 — контрове */
+  sunAz?: number
+  weather?: WeatherId
+  ground?: GroundId
+  scenery?: SceneryId
 }
 
 export interface StudioWindow {
@@ -633,7 +643,8 @@ export const useScene = create<SceneState>()(
             set((s) => {
               const room = ROOMS.find((r) => r.id === id)
               if (!room) return {}
-              const studio: Studio = { ...defaultStudio(), haze: s.studio.haze, ...room.studio, roomId: id }
+              const studio: Studio = room.outdoor ? { ...s.studio, ...room.studio, roomId: id } : { ...defaultStudio(), haze: s.studio.haze, ...room.studio, outdoor: false, roomId: id }
+              if (room.outdoor) return { studio }
               const zc = roomCenterZ(studio)
               const m = 0.35
               const fit = (p: Vec3): Vec3 => [

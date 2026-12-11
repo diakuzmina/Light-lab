@@ -9,6 +9,7 @@ import { concreteTexture, woodTexture } from './textures'
 import { CYC_Z_BACK, roomCenterZ } from '../lib/room'
 import { kelvinToLinearRGB } from '../lib/color'
 import type { StudioWindow } from '../store/scene'
+import { Outdoor } from './Outdoor'
 export { CYC_Z_BACK }
 
 function FloorSurface() {
@@ -189,6 +190,8 @@ function Windows() {
 
 export function Studio() {
   const cycOn = useScene((s) => s.studio.cyc !== false)
+  const outdoor = useScene((s) => !!s.studio.outdoor)
+  if (outdoor) return <Outdoor />
   return (
     <group>
       <Room />

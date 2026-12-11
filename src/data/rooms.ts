@@ -5,6 +5,8 @@ export interface RoomPreset {
   name: string
   meta: string
   studio: Partial<Studio>
+  /** надворі — окрема група в бібліотеці */
+  outdoor?: boolean
 }
 
 const win = (wall: StudioWindow['wall'], pos: number, width: number, height: number, sill: number): StudioWindow => ({ wall, pos, width, height, sill })
@@ -65,4 +67,13 @@ export const ROOMS: RoomPreset[] = [
     meta: '16 × 12 × 6 м · вікна в задній стіні',
     studio: { cyc: false, floor: 'gloss', roomWidth: 16, roomDepth: 12, roomHeight: 6, wallColor: '#d9d4ca', ceilingColor: '#e6e2da', ambientLux: 80, daylight: 2500, daylightK: 6000, windows: [win('back', -4, 1.8, 4, 1), win('back', 0, 1.8, 4, 1), win('back', 4, 1.8, 4, 1)] },
   },
+  // ── Надворі
+  { id: 'out-golden', outdoor: true, name: 'Парк у золоту годину', meta: '19:40 · низьке тепле сонце збоку-ззаду', studio: { outdoor: true, sunTime: 19.7, sunAz: 135, weather: 'clear', ground: 'grass', scenery: 'park', haze: 0.04 } },
+  { id: 'out-noon', outdoor: true, name: 'Місто, полудень', meta: '13:00 · жорстке сонце згори', studio: { outdoor: true, sunTime: 13, sunAz: 60, weather: 'clear', ground: 'concrete', scenery: 'city', haze: 0 } },
+  { id: 'out-overcast', outdoor: true, name: 'Хмарний день у парку', meta: 'Мʼяке плоске світло без тіней', studio: { outdoor: true, sunTime: 14, sunAz: 40, weather: 'overcast', ground: 'grass', scenery: 'park', haze: 0 } },
+  { id: 'out-blue', outdoor: true, name: 'Синя година', meta: '21:15 · сонце за обрієм, холодне небо', studio: { outdoor: true, sunTime: 21.25, sunAz: 200, weather: 'clear', ground: 'asphalt', scenery: 'city', haze: 0 } },
+  { id: 'out-fog', outdoor: true, name: 'Туман у парку', meta: 'Ранок, фон тоне в молоці', studio: { outdoor: true, sunTime: 7, sunAz: 160, weather: 'fog', ground: 'grass', scenery: 'park', haze: 0.1 } },
+  { id: 'out-rain', outdoor: true, name: 'Дощ у місті', meta: 'Мокрий асфальт, відблиски', studio: { outdoor: true, sunTime: 17, sunAz: 40, weather: 'rain', ground: 'asphalt', scenery: 'city', haze: 0.05 } },
+  { id: 'out-snow', outdoor: true, name: 'Зима, сніг', meta: 'Сніг підсвічує знизу', studio: { outdoor: true, sunTime: 12, sunAz: 40, weather: 'snow', ground: 'snow', scenery: 'park', haze: 0.03 } },
+  { id: 'out-beach', outdoor: true, name: 'Пляж, контрове сонце', meta: '18:30 · сонце за моделлю, пісок відбиває', studio: { outdoor: true, sunTime: 18.5, sunAz: 175, weather: 'haze', ground: 'sand', scenery: 'open', haze: 0.03 } },
 ]

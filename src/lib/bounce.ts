@@ -1,3 +1,4 @@
+import { skyState } from './sky'
 import * as THREE from 'three'
 import { getPanel, panelArea, SURFACES, type PanelDef } from '../data/panels'
 import { computeEmission, coneSolidAngle, type Emission } from './lightPhysics'
@@ -260,7 +261,7 @@ export function computeBounce(s: Pick<SceneState, 'lights' | 'panels' | 'models'
   const st = s.studio
   const roomA = 2 * (st.roomWidth * st.roomDepth + st.roomWidth * st.roomHeight + st.roomDepth * st.roomHeight)
   const totalFlux = geos.reduce((a, g) => a + g.em.flux, 0)
-  const veilE = st.ambientLux * ambientFactor + (0.6 * totalFlux) / roomA
+  const veilE = st.outdoor ? skyState(st).skyLux * ambientFactor * 0.15 : st.ambientLux * ambientFactor + (0.6 * totalFlux) / roomA
 
   const res: BounceResult = { vis, panels, ambientFactor, veilE, keyLux }
   memo = { key, res }

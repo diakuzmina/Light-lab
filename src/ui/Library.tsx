@@ -1,4 +1,5 @@
 import { ROOMS, type RoomPreset } from '../data/rooms'
+import { getGround, skyState } from '../lib/sky'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useScene, CYC_COLORS, type FloorType } from '../store/scene'
 import { FIXTURES, MODIFIERS, STANDS, getFixture, isCompatible, type Fixture, type ModKind } from '../data/fixtures'
@@ -28,6 +29,23 @@ type Item = {
 }
 
 const svg = (d: ReactNode) => <svg viewBox="0 0 40 40">{d}</svg>
+
+/** Локація надворі: небо кольором погоди, сонце на своїй висоті. */
+function outdoorIcon(r: RoomPreset) {
+  const st = r.studio
+  const sky = skyState(st)
+  const toHex = (c: [number, number, number], k = 1) => '#' + c.map((v) => Math.round(255 * Math.min(1, Math.pow(Math.max(0, v * k), 1 / 2.2))).toString(16).padStart(2, '0')).join('')
+  const dim = Math.min(1, 0.35 + sky.skyLux / 12000)
+  const sunY = 30 - Math.max(-4, sky.elev) * 0.35
+  return (
+    <svg viewBox="0 0 40 40">
+      <rect x="4" y="6" width="32" height="24" style={{ fill: toHex(sky.zenith, dim), stroke: 'none' }} />
+      <rect x="4" y="22" width="32" height="8" style={{ fill: toHex(sky.horizon, dim), opacity: 0.6, stroke: 'none' }} />
+      {sky.weather.direct > 0.3 && sky.elev > -2 && <circle cx={10 + ((sky.az % 360) / 360) * 20} cy={sunY} r="2.6" style={{ fill: toHex(sky.sunColor), stroke: 'none' }} />}
+      <rect x="4" y="30" width="32" height="6" style={{ fill: getGround(st.ground).hex, stroke: 'none' }} />
+    </svg>
+  )
+}
 
 /** План кімнати: стіни, вікна (блакитні), циклорама. */
 function roomIcon(r: RoomPreset) {
@@ -251,10 +269,10 @@ function useItems(tab: string): Item[] {
           id: 'room-' + r.id,
           name: r.name,
           meta: r.meta,
-          icon: roomIcon(r),
+          icon: r.outdoor ? outdoorIcon(r) : roomIcon(r),
           action: () => st.applyRoom(r.id),
           active: st.studio.roomId === r.id,
-          group: 'Кімнати',
+          group: r.outdoor ? 'Надворі' : 'Кімнати',
         })),
         { id: 'cycL', name: 'Циклорама L', meta: 'Задня стіна + коуш', icon: ICONS.cyc, action: () => st.updateStudio({ cycShape: 'L' }) },
         { id: 'cycU', name: 'Циклорама U', meta: 'З бічними стінами', icon: ICONS.cycU, action: () => st.updateStudio({ cycShape: 'U' }) },

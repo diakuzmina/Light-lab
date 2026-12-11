@@ -1,4 +1,5 @@
 import { ROOMS } from '../data/rooms'
+import { GROUNDS, SCENERY, WEATHER, skyState } from '../lib/sky'
 import { useScene, CYC_COLORS, type StudioWindow, lightLabel, panelLabel, propLabel, modelChestPoint, modelFacePoint, type ModelItem, type Vec3 } from '../store/scene'
 import { ASPECTS, BODY_PRESETS, ISOS, LENSES, LENS_GROUPS, SENSORS, SHUTTERS, WB_PRESETS, formatAperture, formatShutter, getBody, lensApertures, lensMaxAperture, lensMountsFor } from '../data/camera'
 import { depthOfField, equivFocal, ev100, exposureScale, horizontalFov, luxForExposure, verticalFov } from '../lib/optics'
@@ -28,6 +29,70 @@ function fromPolar(target: Vec3, dist: number, azDeg: number, y: number): Vec3 {
   return [target[0] + Math.sin(a) * dist, y, target[2] + Math.cos(a) * dist]
 }
 
+function OutdoorSections() {
+  const st = useScene((s) => s.studio)
+  const up = useScene((s) => s.updateStudio)
+  const sky = skyState(st)
+  const t = st.sunTime ?? 18
+  const hh = Math.floor(t)
+  const mm = Math.round((t - hh) * 60)
+  const fmtLux = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)} тис. лк` : `${Math.round(v)} лк`)
+  const az = st.sunAz ?? 120
+  const azName = az < 30 || az > 330 ? 'за камерою — фронтальне' : az < 150 ? 'праворуч — бокове' : az <= 210 ? 'за моделлю — контрове' : 'ліворуч — бокове'
+  return (
+    <>
+      <div className="section">
+        <SectionHead fr="FR.01" title="Сонце" />
+        <div className="rows">
+          <Slider label="Час доби" value={t} min={5} max={21.5} step={0.05} format={() => `${hh}:${String(mm).padStart(2, '0')} · ${sky.elev > 0 ? `сонце ${Math.round(sky.elev)}°` : 'за обрієм'}`} onChange={(v) => up({ sunTime: v, roomId: undefined })} />
+          <Slider label="Звідки світить" value={az} min={0} max={360} step={1} digits={0} unit="°" accent onChange={(v) => up({ sunAz: v, roomId: undefined })} />
+          <p className="note">{azName}. Схід ~5:00, захід ~21:00. Золота година — коли сонце нижче 10°: тепле, довгі тіні.</p>
+          <div className="readout">
+            <div>
+              <div className="label">Пряме сонце</div>
+              <div className="v">{sky.sunLux > 1 ? fmtLux(sky.sunLux) : '—'}</div>
+            </div>
+            <div>
+              <div className="label">Небо</div>
+              <div className="v">{fmtLux(sky.skyLux)}</div>
+            </div>
+            <div>
+              <div className="label">Колір сонця</div>
+              <div className="v">{sky.sunLux > 1 ? `${Math.round(sky.sunK / 100) * 100} K` : '—'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="section">
+        <SectionHead fr="FR.02" title="Погода" />
+        <div className="rows">
+          <div className="weather-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            {WEATHER.map((w) => (
+              <button key={w.id} className={'btn' + ((st.weather ?? 'clear') === w.id ? ' active' : '')} style={{ height: 'auto', padding: '6px 8px', textAlign: 'left', flexDirection: 'column', alignItems: 'flex-start' }} title={w.meta} onClick={() => up({ weather: w.id, ground: w.id === 'snow' ? 'snow' : st.ground === 'snow' ? 'grass' : st.ground, roomId: undefined })}>
+                {w.name}
+              </button>
+            ))}
+          </div>
+          <p className="note">{sky.weather.meta}.</p>
+          <Slider label="Серпанок / дим" value={st.haze * 100} min={0} max={100} step={1} digits={0} unit="%" onChange={(v) => up({ haze: v / 100 })} />
+        </div>
+      </div>
+      <div className="section">
+        <SectionHead fr="FR.03" title="Місце" />
+        <div className="rows">
+          <Field label="Земля">
+            <Select value={st.ground ?? 'grass'} onChange={(v) => up({ ground: v, roomId: undefined })} options={GROUNDS.map((g) => ({ id: g.id, label: `${g.name} · відбиває ${Math.round(g.albedo * 100)}%` }))} />
+          </Field>
+          <Field label="Обстановка">
+            <Select value={st.scenery ?? 'park'} onChange={(v) => up({ scenery: v, roomId: undefined })} options={SCENERY.map((g) => ({ id: g.id, label: g.name }))} />
+          </Field>
+          <p className="note">Світла земля (пісок, сніг, бетон) працює як великий відбивач знизу, трава й асфальт майже не підсвічують.</p>
+        </div>
+      </div>
+    </>
+  )
+}
+
 function StudioInspector() {
   const st = useScene((s) => s.studio)
   const up = useScene((s) => s.updateStudio)
@@ -36,21 +101,34 @@ function StudioInspector() {
   const wins = st.windows ?? []
   const span = (w: StudioWindow) => Math.max(0.2, (w.wall === 'left' || w.wall === 'right' ? st.roomDepth : st.roomWidth) - w.width - 0.2)
   const setWin = (i: number, p: Partial<StudioWindow>) => up({ windows: wins.map((w, j) => (j === i ? { ...w, ...p } : w)), roomId: undefined })
+  const locSwitch = (
+    <div className="section">
+      <SectionHead fr="FR.00" title="Локація" />
+      <div className="rows">
+        <Segmented
+          full
+          value={st.outdoor ? 'out' : 'in'}
+          onChange={(v) => up(v === 'out' ? { outdoor: true, sunTime: st.sunTime ?? 18, sunAz: st.sunAz ?? 120, weather: st.weather ?? 'clear', ground: st.ground ?? 'grass', scenery: st.scenery ?? 'park', roomId: undefined } : { outdoor: false, roomId: undefined })}
+          options={[
+            { id: 'in', label: 'Студія / кімната' },
+            { id: 'out', label: 'Надворі' },
+          ]}
+        />
+        <Field label="Готова локація">
+          <Select
+            value={ROOMS.find((r) => r.id === st.roomId && !!r.outdoor === !!st.outdoor)?.id ?? ''}
+            onChange={(v) => v && applyRoom(v)}
+            options={[{ id: '', label: '— власне налаштування —' }, ...ROOMS.filter((r) => !!r.outdoor === !!st.outdoor).map((r) => ({ id: r.id, label: r.name }))]}
+          />
+        </Field>
+        <p className="note">{ROOMS.find((r) => r.id === st.roomId)?.meta ?? (st.outdoor ? 'Сонце, небо й погода — з освітленістю в люксах, як на справжньому знімальному майданчику.' : 'Оберіть кімнату — студію, лофт з вікнами чи квартиру. Далі все можна підлаштувати нижче.')}</p>
+      </div>
+    </div>
+  )
+  if (st.outdoor) return <>{locSwitch}<OutdoorSections /></>
   return (
     <>
-      <div className="section">
-        <SectionHead fr="FR.00" title="Приміщення: готові" />
-        <div className="rows">
-          <Field label="Кімната">
-            <Select
-              value={st.roomId ?? ''}
-              onChange={(v) => v && applyRoom(v)}
-              options={[{ id: '', label: '— власне налаштування —' }, ...ROOMS.map((r) => ({ id: r.id, label: r.name }))]}
-            />
-          </Field>
-          <p className="note">{ROOMS.find((r) => r.id === st.roomId)?.meta ?? 'Оберіть кімнату — студію, лофт з вікнами чи квартиру. Далі все можна підлаштувати нижче.'}</p>
-        </div>
-      </div>
+      {locSwitch}
       <div className="section">
         <SectionHead fr="FR.01" title="Циклорама" />
         <div className="rows">

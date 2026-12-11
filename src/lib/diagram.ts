@@ -12,6 +12,7 @@ import { getFilter } from '../data/filters'
 import { horizontalFov } from './optics'
 import { computeEmission, formatImpulse, lightColor } from './lightPhysics'
 import { CYC_Z_BACK, roomCenterZ } from './room'
+import { skyState } from './sky'
 import type { Studio, StudioWindow } from '../store/scene'
 
 /** Кінці вікна на плані (t = 0 / 1). */
@@ -149,22 +150,25 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   props.filter((p) => p.visible).forEach((p) => add(p.position))
   if (camera.visible !== false) add(camera.position)
   if (!pts.length) pts.push([0, 0])
-  const cycOn = studio.cyc !== false
+  const outdoor = !!studio.outdoor
+  const cycOn = studio.cyc !== false && !outdoor
   const hw = studio.cycWidth / 2
   const zRoomBack = roomCenterZ(studio) - studio.roomDepth / 2
-  for (const w of studio.windows ?? []) pts.push(windowXZ(studio, w, 0), windowXZ(studio, w, 1))
+  for (const w of outdoor ? [] : (studio.windows ?? [])) pts.push(windowXZ(studio, w, 0), windowXZ(studio, w, 1))
   if (cycOn) pts.push([-hw, CYC_Z_BACK], [hw, CYC_Z_BACK])
   // без циклорами стіни — частина світла (відбиття, вікна): план охоплює всю кімнату
-  else pts.push([-studio.roomWidth / 2 + 0.6, zRoomBack + 0.6], [studio.roomWidth / 2 - 0.6, zRoomBack + studio.roomDepth - 1.4])
+  else if (!outdoor) pts.push([-studio.roomWidth / 2 + 0.6, zRoomBack + 0.6], [studio.roomWidth / 2 - 0.6, zRoomBack + studio.roomDepth - 1.4])
   let minX = Math.min(...pts.map((p) => p[0])) - 0.6
   let maxX = Math.max(...pts.map((p) => p[0])) + 0.6
   let minZ = Math.min(cycOn ? CYC_Z_BACK - 0.3 : Infinity, ...pts.map((p) => p[1])) - 0.6
   let maxZ = Math.max(...pts.map((p) => p[1])) + 1.4
   // обмеження кімнатою
-  minX = Math.max(minX, -studio.roomWidth / 2)
-  maxX = Math.min(maxX, studio.roomWidth / 2)
-  minZ = Math.max(minZ, zRoomBack)
-  maxZ = Math.min(maxZ, zRoomBack + studio.roomDepth)
+  if (!outdoor) {
+    minX = Math.max(minX, -studio.roomWidth / 2)
+    maxX = Math.min(maxX, studio.roomWidth / 2)
+    minZ = Math.max(minZ, zRoomBack)
+    maxZ = Math.min(maxZ, zRoomBack + studio.roomDepth)
+  }
   const top = opts.title ? 9 * u : 2 * u
   const bottom = opts.legend ? 9 * u : 2 * u
   const inner = { x: box.x + 3 * u, y: box.y + top, w: box.w - 6 * u, h: box.h - top - bottom }
@@ -195,12 +199,36 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, box: Box, setup: Setu
   ctx.globalAlpha = 1
 
   // ── стіни кімнати й вікна
-  if (!cycOn) {
+  if (outdoor) {
+    // сонце: стрілка з боку, звідки світить
+    const sky = skyState(studio)
+    const cx = (X(minX) + X(maxX)) / 2
+    const cy = (Y(minZ) + Y(maxZ)) / 2
+    const R = Math.min(X(maxX) - X(minX), Y(maxZ) - Y(minZ)) * 0.46
+    const sx = cx + Math.sin((sky.az * Math.PI) / 180) * R
+    const sy = cy + Math.cos((sky.az * Math.PI) / 180) * R
+    ctx.strokeStyle = '#ffc24a'
+    ctx.fillStyle = '#ffc24a'
+    ctx.lineWidth = u * 0.5
+    ctx.beginPath()
+    ctx.arc(sx, sy, u * 1.6, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.setLineDash([u, u])
+    ctx.beginPath()
+    ctx.moveTo(sx, sy)
+    ctx.lineTo(sx + (cx - sx) * 0.35, sy + (cy - sy) * 0.35)
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.font = `${u * 1.4}px ${MONO}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    ctx.fillText(`СОНЦЕ ${sky.elev > 0 ? Math.round(sky.elev) + '°' : 'ЗА ОБРІЄМ'} · ${sky.weather.name.toUpperCase()}`, sx, sy + u * 2.2)
+  } else if (!cycOn) {
     ctx.strokeStyle = C.text2
     ctx.lineWidth = u * 0.7
     ctx.strokeRect(X(-studio.roomWidth / 2), Y(zRoomBack), studio.roomWidth * scale, studio.roomDepth * scale)
   }
-  for (const w of studio.windows ?? []) {
+  for (const w of outdoor ? [] : (studio.windows ?? [])) {
     const [a, b] = [windowXZ(studio, w, 0), windowXZ(studio, w, 1)]
     ctx.strokeStyle = '#9cc7ff'
     ctx.lineWidth = u * 1.1

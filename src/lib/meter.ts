@@ -7,6 +7,7 @@
  * Імпульсні прилади в цій моделі вже «розмазані» на час витримки, тому однакова формула
  * N = √(E·t·ISO / C) дає правильне число діафрагми і для спалаху, і для постійного світла.
  */
+import { skyIlluminance, skyState } from './sky'
 import * as THREE from 'three'
 import { INCIDENT_C } from './optics'
 import type { SceneState } from '../store/scene'
@@ -74,6 +75,7 @@ function blockedShare(from: THREE.Vector3, targets: THREE.Vector3[], occ: THREE.
 }
 
 function sourceName(id: string, st: SceneState) {
+  if (id === 'sun') return 'Сонце'
   const l = st.lights.find((x) => x.id === id)
   if (l) return l.name || `${getFixture(l.fixtureId).short} · ${getModifier(l.modifierId).name}`
   const p = st.panels.find((x) => x.id === id)
@@ -148,6 +150,18 @@ export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3
       return
     }
 
+    if ((light as THREE.DirectionalLight).isDirectionalLight) {
+      // сонце: паралельні промені, освітленість = E · cos
+      const dl = light as THREE.DirectionalLight
+      dl.target.updateMatrixWorld()
+      const toSun = lp.clone().sub(new THREE.Vector3().setFromMatrixPosition(dl.target.matrixWorld)).normalize()
+      const cr = resp(toSun.dot(n))
+      if (cr <= 0 || dl.intensity <= 0) return
+      const b = occlusion ? blockedShare(origin, [origin.clone().addScaledVector(toSun, 40)], occ) : 0
+      add(ud.meter, dl.intensity * cr * (1 - b), b)
+      return
+    }
+
     const I0 = light.intensity
     if (I0 <= 0) return
     ld.subVectors(point, lp)
@@ -174,7 +188,7 @@ export function measure(scene: THREE.Scene, st: SceneState, point: THREE.Vector3
 
   // навколишнє світло + перевідбите від стін і циклорами (та сама оцінка, що й для «вуалі» haze),
   // з урахуванням негативної заливки; на площадку припадає приблизно половина півсфери
-  const ambient = computeBounce(st).veilE * 0.5
+  const ambient = st.studio.outdoor ? skyIlluminance(skyState(st.studio), dome ? 0 : n.y) * computeBounce(st).ambientFactor : computeBounce(st).veilE * 0.5
   const list = [...parts.values()].filter((p) => p.lux > 0.05 || p.blocked > 0.5).sort((a, b) => b.lux - a.lux)
   const lux = list.reduce((s, p) => s + p.lux, 0) + ambient
   return { point: point.clone(), lux, parts: list, ambient }
