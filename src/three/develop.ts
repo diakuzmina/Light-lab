@@ -193,6 +193,10 @@ vec3 assist(vec3 outc, vec3 lin, vec3 tone) {
 
 void main() {
   vec3 hdr = texture2D(tSrc, vUv).rgb;
+  // запасний half-float буфер (пристрої без float): яскраві відблиски переповнюються (Inf),
+  // а Inf/NaN після тон-мапінгу дають чорні плями. Переповнення = пересвіт, тож обмежуємо.
+  hdr = mix(hdr, vec3(65504.0), vec3(isnan(hdr)));
+  hdr = clamp(hdr, vec3(0.0), vec3(65504.0));
   if (uHaze > 0.0) hdr = applyHaze(hdr);
   if (uPrism.x > 0.0) hdr = applyPrism(hdr);
   vec3 lin = hdr * uExposure * uWB;
@@ -337,12 +341,20 @@ export function createDevelopPass() {
   }
 }
 
+/** 32-бітний буфер, якщо пристрій уміє в нього рендерити: фізичні яскравості
+ *  під жорстким світлом виходять за межу half-float (65504) і дають плями. */
+let floatOk: boolean | null = null
+export function hdrType(gl?: THREE.WebGLRenderer): THREE.TextureDataType {
+  if (floatOk === null && gl) floatOk = gl.extensions.has('EXT_color_buffer_float')
+  return floatOk ? THREE.FloatType : THREE.HalfFloatType
+}
+
 export function createHdrTarget(w: number, h: number, samples = 4) {
   // depthTexture — для haze (відновлення світових координат пікселя)
   const depthTexture = new THREE.DepthTexture(w, h)
   depthTexture.type = THREE.UnsignedIntType
   return new THREE.WebGLRenderTarget(w, h, {
-    type: THREE.HalfFloatType,
+    type: hdrType(),
     format: THREE.RGBAFormat,
     samples,
     depthBuffer: true,

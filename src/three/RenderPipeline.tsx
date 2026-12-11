@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useScene } from '../store/scene'
 import { aspectValue, exposureScale } from '../lib/optics'
 import { whiteBalanceGain } from '../lib/color'
-import { createDevelopPass, createHdrTarget, createLdrTarget, type AssistParams, type HazeParams, type PrismParams } from './develop'
+import { createDevelopPass, createHdrTarget, hdrType, createLdrTarget, type AssistParams, type HazeParams, type PrismParams } from './develop'
 import { computeBounce } from '../lib/bounce'
 import { shotFrame } from './shot/engine'
 import { useTools } from '../store/tools'
@@ -59,7 +59,7 @@ export function RenderPipeline() {
   const size = useThree((s) => s.size)
   const dpr = useThree((s) => s.viewport.dpr)
   const develop = useMemo(() => createDevelopPass(), [])
-  const mainRT = useMemo(() => createHdrTarget(1, 1), [])
+  const mainRT = useMemo(() => (hdrType(gl), createHdrTarget(1, 1)), [gl])
   const vf = useRef<{ hdr: THREE.WebGLRenderTarget; ldr: THREE.WebGLRenderTarget } | null>(null)
   const frame = useRef(0)
   /** «робоче світло» — рівне розсіяне освітлення студії, лише для вигляду зверху/орбіти */
