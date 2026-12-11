@@ -21,6 +21,10 @@ export const GOBOS: GoboDef[] = [
   { id: 'stars', name: 'Зірки' },
   { id: 'drops', name: 'Скло з краплями' },
   { id: 'arabesque', name: 'Арабеск' },
+  { id: 'heart', name: 'Серце' },
+  { id: 'circle', name: 'Коло' },
+  { id: 'burst', name: 'Промені' },
+  { id: 'bars', name: 'Вертикальні смуги' },
 ]
 
 export interface GoboConf {

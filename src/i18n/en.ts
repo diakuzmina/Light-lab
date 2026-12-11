@@ -1321,4 +1321,13 @@ LED майже не гріється — гель можна кріпити пр
 Замінити свою картину… | Replace your painting…
 Завантажити свою картину чи фото… | Upload your painting or photo…
 Зображення лягає на полотно, а його низ продовжується на шлейф по підлозі. Своя картина зберігається в сетапі, але не йде в посилання (там буде стандартний пейзаж). | The image covers the canvas and its bottom continues onto the floor sweep. Your picture is saved in the setup but not in share links (they show the standard landscape).
+Портативний LED-ліхтар-проєктор 25 Вт (АКБ, гобо) | Portable LED projector torch 25 W (battery, gobo)
+Ліхтар-проєктор | Projector torch
+Проєкційна лінза ліхтаря з фокусом 10–30° (гобо) | Torch projection lens, focus 10–30° (gobo)
+Кольоровий фільтр-диск у слоті перед лінзою ліхтаря. | Colour filter disc in the slot in front of the torch lens.
+Кольоровий фільтр-диск у слоті лінзи, поруч із гобо. | Colour filter disc in the lens slot, next to the gobo.
+Серце | Heart
+Коло | Circle
+Промені | Rays
+Вертикальні смуги | Vertical bars
 `

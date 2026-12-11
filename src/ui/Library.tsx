@@ -233,6 +233,7 @@ function lightGroup(f: Fixture) {
   if (f.head === 'tube') return LIGHT_GROUPS[3]
   if (f.head === 'fresnel' || f.head === 'hmi') return LIGHT_GROUPS[4]
   if (f.head === 'ringlamp') return LIGHT_GROUPS[5]
+  if (f.head === 'wand') return LIGHT_GROUPS[1]
   return 'Постійні'
 }
 

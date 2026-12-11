@@ -236,6 +236,46 @@ export function Head({ type, faceColor, length = 1, showBulb, size = [0.3, 0.3] 
         </group>
       )
     }
+    case 'wand':
+      // ручний ліхтар: сріблястий циліндр-акумулятор з вентиляційними прорізами, кнопка, «башмак» знизу
+      return (
+        <group>
+          <mesh position={[0, 0, -0.13]} rotation-x={Math.PI / 2} material={M.chrome} castShadow>
+            <cylinderGeometry args={[0.033, 0.033, 0.24, 32]} />
+          </mesh>
+          <mesh position={[0, 0, -0.252]} rotation-x={Math.PI / 2} material={M.alu}>
+            <cylinderGeometry args={[0.031, 0.033, 0.006, 32]} />
+          </mesh>
+          {Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2
+            return [-0.05, -0.085].map((z) => (
+              <mesh key={i + ':' + z} position={[Math.cos(a) * 0.0335, Math.sin(a) * 0.0335, z]} rotation-z={a} material={M.rubber}>
+                <boxGeometry args={[0.002, 0.006, 0.022]} />
+              </mesh>
+            ))
+          })}
+          <mesh position={[0.026, 0.02, -0.13]} rotation-x={Math.PI / 2} material={M.screenBlue}>
+            <cylinderGeometry args={[0.007, 0.007, 0.006, 16]} />
+          </mesh>
+          <mesh position={[0, -0.045, -0.03]} material={M.plastic}>
+            <boxGeometry args={[0.025, 0.024, 0.04]} />
+          </mesh>
+          <mesh position={[0, -0.06, -0.03]} material={M.metal}>
+            <boxGeometry args={[0.03, 0.008, 0.034]} />
+          </mesh>
+          <mesh position={[0, -0.075, -0.03]} material={M.metal}>
+            <sphereGeometry args={[0.012, 16, 12]} />
+          </mesh>
+          <mesh position={[0, 0, -0.005]} rotation-x={Math.PI / 2} material={M.rubber}>
+            <cylinderGeometry args={[0.04, 0.034, 0.012, 32]} />
+          </mesh>
+          {showBulb && (
+            <Emissive color={faceColor} position={[0, 0, 0.002]}>
+              <circleGeometry args={[0.03, 24]} />
+            </Emissive>
+          )}
+        </group>
+      )
     case 'bulb':
       return (
         <group>

@@ -50,6 +50,27 @@ function windowPanes(cols: number, rows: number) {
 
 const DRAW: Record<string, () => HTMLCanvasElement> = {
   window2: () => windowPanes(2, 1),
+  heart: () =>
+    perPixel((x, y) => {
+      // класична крива серця, вістрям донизу
+      const u = x * 1.35
+      const v = -y * 1.35 + 0.25
+      const q = u * u + v * v - 1
+      return q * q * q - u * u * v * v * v < 0 ? 1 : 0
+    }),
+  circle: () => perPixel((x, y) => (Math.hypot(x, y) < 0.62 ? 1 : 0)),
+  burst: () =>
+    perPixel((x, y) => {
+      const r = Math.hypot(x, y)
+      const th = Math.atan2(y, x)
+      const ray = Math.cos(th * 18) > 0.35 - r * 0.25 ? 1 : 0
+      return r < 0.12 ? 1 : r < 0.95 ? ray : 0
+    }),
+  bars: () =>
+    perPixel((x, y) => {
+      if (Math.abs(x) > 0.62 || Math.abs(y) > 0.7) return 0
+      return Math.abs(((x + 0.62) / 1.24) * 5 % 1 - 0.5) < 0.26 ? 1 : 0
+    }),
   window4: () => windowPanes(2, 2),
   window6: () => windowPanes(2, 3),
   blinds: () => {

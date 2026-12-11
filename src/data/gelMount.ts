@@ -30,6 +30,7 @@ export function gelMount(fixtureId: string, modifierId: string): GelMount {
         : fx.head === 'fresnel' || fx.head === 'hmi' ? 'Гель у рамці, вставленій у пази шторок перед лінзою.'
         : fx.head === 'panel' || fx.head === 'ringlamp' ? 'Лист гелю на дифузор панелі (липучки або магнітна рамка).'
         : fx.head === 'tube' ? 'Гель-«рукав» (трубка з гелю), натягнутий на лампу.'
+        : fx.head === 'wand' ? 'Кольоровий фільтр-диск у слоті перед лінзою ліхтаря.'
         : fx.head === 'bulb' ? 'Кольорова лампа або гель-«рукав» навколо плафона.'
         : 'Гель у магнітному або кліпсовому тримачі на лампі.'
       break
@@ -44,7 +45,7 @@ export function gelMount(fixtureId: string, modifierId: string): GelMount {
       where = 'Гель у рамці перед лінзою, у пазах шторок.'
       break
     case 'optical':
-      where = 'Фільтр у слоті оптичної насадки, поруч із гобо-тримачем.'
+      where = fx.head === 'wand' ? 'Кольоровий фільтр-диск у слоті лінзи, поруч із гобо.' : 'Фільтр у слоті оптичної насадки, поруч із гобо-тримачем.'
       break
     case 'softbox':
     case 'octa':

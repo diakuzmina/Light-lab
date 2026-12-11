@@ -4,8 +4,8 @@
  */
 
 export type FixtureCategory = 'impulse' | 'continuous'
-export type HeadType = 'mono' | 'pack' | 'battery' | 'speedlight' | 'ringflash' | 'cob' | 'panel' | 'tube' | 'fresnel' | 'hmi' | 'ringlamp' | 'bulb' | 'neon'
-export type Mount = 'bowens' | 'speed' | 'ring' | 'panel' | 'tube' | 'fresnel' | 'practical'
+export type HeadType = 'mono' | 'pack' | 'battery' | 'speedlight' | 'ringflash' | 'cob' | 'panel' | 'tube' | 'fresnel' | 'hmi' | 'ringlamp' | 'bulb' | 'neon' | 'wand'
+export type Mount = 'bowens' | 'speed' | 'ring' | 'panel' | 'tube' | 'fresnel' | 'practical' | 'wand'
 
 export interface Fixture {
   id: string
@@ -57,6 +57,7 @@ export const FIXTURES: Fixture[] = [
   { id: 'cob1200', name: 'LED COB 1200 Вт', short: 'COB 1200', category: 'continuous', head: 'cob', mount: 'bowens', watts: 1200, efficacy: 105, cct: 5600, bareBeam: 120, bareSize: 0.05, defaultModifier: 'para-150', defaultStand: 'cstand', headScale: 1.25 },
   { id: 'cob-rgb', name: 'LED COB RGB 300 Вт', short: 'COB RGB', category: 'continuous', head: 'cob', mount: 'bowens', watts: 300, efficacy: 70, cct: [2000, 10000], rgb: true, bareBeam: 120, bareSize: 0.03, defaultModifier: 'sb-90', defaultStand: 'air28' },
   { id: 'par-led', name: 'LED PAR RGB 200 Вт, вузький промінь', short: 'PAR', category: 'continuous', head: 'cob', mount: 'practical', watts: 200, efficacy: 60, cct: [2700, 10000], rgb: true, bareBeam: 25, bareSize: 0.18, defaultModifier: 'bare', defaultStand: 'floor' },
+  { id: 'wand25', name: 'Портативний LED-ліхтар-проєктор 25 Вт (АКБ, гобо)', short: 'Ліхтар-проєктор', category: 'continuous', head: 'wand', mount: 'wand', watts: 25, efficacy: 90, cct: [2700, 6500], bareBeam: 45, bareSize: 0.035, defaultModifier: 'wand-lens', defaultStand: 'air20' },
   { id: 'panel-pocket', name: 'Кишенькова LED-панель 10×15', short: 'Міні-панель', category: 'continuous', head: 'panel', mount: 'panel', watts: 12, efficacy: 80, cct: [2500, 8500], rgb: true, bareBeam: 110, bareSize: 0.12, defaultModifier: 'bare', defaultStand: 'clamp', panelSize: [0.1, 0.15] },
   { id: 'panel', name: 'LED-панель бі-колор 30×30', short: 'Панель', category: 'continuous', head: 'panel', mount: 'panel', watts: 100, efficacy: 85, cct: [3200, 5600], bareBeam: 110, bareSize: 0.3, defaultModifier: 'panel-diff', defaultStand: 'air20' },
   { id: 'panel-60', name: 'LED-панель бі-колор 60×60', short: 'Панель 60', category: 'continuous', head: 'panel', mount: 'panel', watts: 200, efficacy: 85, cct: [3200, 5600], bareBeam: 110, bareSize: 0.6, defaultModifier: 'panel-diff', defaultStand: 'air28', panelSize: [0.6, 0.6] },
@@ -134,12 +135,12 @@ export interface Modifier {
   /** зум проєкційної насадки: повний кут від … до, ° */
   zoomRange?: [number, number]
   /** вигляд корпусу проєкційної насадки */
-  look?: 'profile' | 'snoot' | 'mini'
+  look?: 'profile' | 'snoot' | 'mini' | 'wand'
 }
 
 const allBowens: Mount[] = ['bowens', 'speed']
 export const MODIFIERS: Modifier[] = [
-  { id: 'bare', name: 'Без насадки', kind: 'bare', mounts: ['bowens', 'speed', 'ring', 'panel', 'tube', 'practical', 'fresnel'], w: 0, h: 0, depth: 0, shape: 'none', transmission: 1, beam: 0, emit: 'spot' },
+  { id: 'bare', name: 'Без насадки', kind: 'bare', mounts: ['bowens', 'speed', 'ring', 'panel', 'tube', 'practical', 'fresnel', 'wand'], w: 0, h: 0, depth: 0, shape: 'none', transmission: 1, beam: 0, emit: 'spot' },
   // Софтбокси
   { id: 'sb-60', name: 'Софтбокс 60×60', kind: 'softbox', mounts: allBowens, w: 0.6, h: 0.6, depth: 0.4, shape: 'rect', transmission: 0.85, beam: 120, emit: 'area', grids: [30, 40, 50], hasDiffusers: true, options: ['skirt'] },
   { id: 'sb-90', name: 'Софтбокс 90×90', kind: 'softbox', mounts: allBowens, w: 0.9, h: 0.9, depth: 0.45, shape: 'rect', transmission: 0.85, beam: 120, emit: 'area', grids: [30, 40, 50], hasDiffusers: true, options: ['skirt'] },
@@ -189,6 +190,7 @@ export const MODIFIERS: Modifier[] = [
   { id: 'proj-zoom', name: 'Проєкційна насадка з зумом 15–30°', kind: 'optical', mounts: ['bowens'], w: 0.15, h: 0.15, depth: 0.6, shape: 'disc', transmission: 0.34, beam: 22, emit: 'spot', options: ['iris', 'blades', 'zoom'], zoomRange: [15, 30], look: 'profile' },
   { id: 'proj-snoot', name: 'Оптичний снут з гобо-пластинами', kind: 'optical', mounts: ['bowens'], w: 0.12, h: 0.12, depth: 0.42, shape: 'disc', transmission: 0.4, beam: 30, emit: 'spot', options: ['iris'], look: 'snoot' },
   { id: 'proj-mini', name: 'Міні-проєктор з фокусом 10–25°', kind: 'optical', mounts: ['bowens'], w: 0.08, h: 0.08, depth: 0.4, shape: 'disc', transmission: 0.3, beam: 18, emit: 'spot', options: ['iris', 'zoom'], zoomRange: [10, 25], look: 'mini' },
+  { id: 'wand-lens', name: 'Проєкційна лінза ліхтаря з фокусом 10–30° (гобо)', kind: 'optical', mounts: ['wand'], w: 0.08, h: 0.08, depth: 0.09, shape: 'disc', transmission: 0.32, beam: 20, emit: 'spot', options: ['zoom'], zoomRange: [10, 30], look: 'wand' },
   { id: 'optical-50', name: 'Оптичний спот, лінза 50 мм', kind: 'optical', mounts: ['bowens'], w: 0.1, h: 0.1, depth: 0.45, shape: 'disc', transmission: 0.35, beam: 36, emit: 'spot', options: ['iris', 'blades'], lensMm: 50 },
   { id: 'optical-85', name: 'Оптичний спот, лінза 85 мм', kind: 'optical', mounts: ['bowens'], w: 0.1, h: 0.1, depth: 0.5, shape: 'disc', transmission: 0.35, beam: 21, emit: 'spot', options: ['iris', 'blades'], lensMm: 85 },
   { id: 'optical-150', name: 'Оптичний спот, лінза 150 мм', kind: 'optical', mounts: ['bowens'], w: 0.11, h: 0.11, depth: 0.6, shape: 'disc', transmission: 0.33, beam: 12, emit: 'spot', options: ['iris', 'blades'], lensMm: 150 },

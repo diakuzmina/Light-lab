@@ -393,6 +393,28 @@ function Projector({ mod, faceColor, gridOn }: { mod: Modifier; faceColor: THREE
       </group>
     )
   }
+  if (mod.look === 'wand') {
+    // чорний тубус проєкційної лінзи з гумовою блендою і слотом під гобо
+    return (
+      <group>
+        <mesh position-z={0.02} rotation-x={Math.PI / 2} material={M.metal} {...sh}>
+          <cylinderGeometry args={[0.04, 0.036, 0.04, 32]} />
+        </mesh>
+        <mesh position={[0, 0.041, 0.02]} material={M.alu}>
+          <boxGeometry args={[0.03, 0.006, 0.012]} />
+        </mesh>
+        <mesh position-z={0.04 + (d - 0.04) / 2} rotation-x={Math.PI / 2} material={M.rubber} {...sh}>
+          <cylinderGeometry args={[0.052, 0.042, d - 0.04, 32, 1, true]} />
+        </mesh>
+        <mesh position-z={d} material={M.rubber}>
+          <torusGeometry args={[0.052, 0.004, 8, 40]} />
+        </mesh>
+        <Face cap={gridOn} color={face} z={d - 0.02}>
+          <circleGeometry args={[0.04, 32]} />
+        </Face>
+      </group>
+    )
+  }
   if (mod.look === 'mini') {
     // телескопічний тубус: широкий корпус, сріблясте кільце фокусу, вузька лінза
     return (
