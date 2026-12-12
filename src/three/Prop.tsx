@@ -9,6 +9,7 @@ import { M } from './lights/materials'
 import { crumpleNormalTex, furTex, muslinPaintTex } from './setTextures'
 import { Chiffon, Fan, PlasticBackdrop } from './effects'
 import { customPaintingTex, paintingTex } from './paintings'
+import { GlassStage, ReededGlass } from './glassProps'
 import { BoucleChair, BoucleSofa, Cantilever, ModularSofa, Pouf, Sling } from './furniture'
 
 const DEG = Math.PI / 180
@@ -190,6 +191,10 @@ function PropBody({ p }: { p: PropItem }) {
       return <Bottle hex={p.color} />
     case 'glass-water':
       return <GlassWater />
+    case 'glass-stage':
+      return <GlassStage hex={p.color} />
+    case 'reeded-glass':
+      return <ReededGlass hex={p.color} />
     default:
       return null
   }

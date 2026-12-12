@@ -1381,4 +1381,8 @@ Sci-fi лабораторія з капсулою | Sci-fi lab with a capsule
 Чоловік · худі з капюшоном | Man · hooded sweatshirt
 Реалістичні люди · жінки | Realistic people · women
 Реалістичні люди · чоловіки | Realistic people · men
+Скляний подіум (зйомка знизу) | Glass stage (shoot from below)
+Скло 12 мм 120×120 на козлах, 80 см · модель стає зверху | 12 mm glass 120×120 on trestles, 80 cm · model stands on top
+Рифлене скло (ширма) | Fluted glass (screen)
+100×180 см, вертикальні ребра 15 мм · знімати крізь нього | 100×180 cm, 15 mm vertical ribs · shoot through it
 `

@@ -9,7 +9,7 @@ import { gelMount } from '../data/gelMount'
 import { PANELS, PANEL_GROUPS, SURFACES, type PanelDef } from '../data/panels'
 import { GoboThumb, GoboUpload } from './Gobo'
 import { POSES } from '../data/poses'
-import { CANVAS_ART, FUR_COLORS, LATEX_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, getProp, type PropType } from '../data/props'
+import { CANVAS_ART, FUR_COLORS, LATEX_COLORS, MUSLIN_COLORS, PAPER_COLORS, PLASTIC_COLORS, PROPS, STAGE_TOP, getProp, type PropType } from '../data/props'
 import { shrinkImage } from '../three/paintings'
 import { saveAsset } from '../three/glb'
 import { PEOPLE } from '../data/people'
@@ -472,7 +472,7 @@ function useItems(tab: string): Item[] {
         meta: p.meta,
         icon: ICONS.generic,
         drag: 'prop:' + p.id,
-        action: () => st.addProp(p.id),
+        action: () => (p.id === 'glass-stage' ? addGlassStage() : p.id === 'reeded-glass' ? addReededGlass() : st.addProp(p.id)),
         group: WIND.has(p.id) ? 'Вітер · шифон · плівка' : p.group,
       }))
       // одна група — один заголовок: збираємо однакові групи разом, у порядку першої появи
@@ -482,6 +482,28 @@ function useItems(tab: string): Item[] {
     default:
       return []
   }
+}
+
+/** Скляний подіум під модель: модель стає на скло, камера лягає під нього й дивиться вгору. */
+function addGlassStage() {
+  const s = useScene.getState()
+  const m = s.models[0]
+  const [mx, , mz] = m?.position ?? [0, 0, 0]
+  s.addProp('glass-stage', [mx, 0, mz])
+  if (m) s.updateModel(m.id, { position: [mx, STAGE_TOP, mz] })
+  if (!s.camera.locked) s.updateCamera({ position: [mx + 0.12, 0.18, mz + 0.62], target: [mx, STAGE_TOP + 1.0, mz - 0.05] })
+}
+
+/** Рифлене скло між камерою й моделлю, ближче до камери, лицем до неї. */
+function addReededGlass() {
+  const s = useScene.getState()
+  const m = s.models[0]
+  const mp = m?.position ?? [0, 0, 0]
+  const c = s.camera.position
+  const k = 0.3
+  const pos: [number, number, number] = [c[0] + (mp[0] - c[0]) * k, 0, c[2] + (mp[2] - c[2]) * k]
+  const yaw = (Math.atan2(c[0] - pos[0], c[2] - pos[2]) * 180) / Math.PI
+  s.addProp('reeded-glass', pos, { yaw })
 }
 
 const KIT_PREFIX: Record<string, string> = { light: 'f', modifiers: 'm', flags: 'p' }

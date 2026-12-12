@@ -28,6 +28,8 @@ export type PropType =
   | 'latex'
   | 'latex-podium'
   | 'canvas'
+  | 'glass-stage'
+  | 'reeded-glass'
 
 export interface PropDef {
   id: PropType
@@ -70,6 +72,8 @@ export const PROPS: PropDef[] = [
   { id: 'liquid', name: 'Рідке дзеркало', group: 'Дзеркала й ефекти', meta: 'Гнучкий лист 100×70', color: '#d6d8dc', y: 1.0, mirror: true },
   { id: 'mirror-rect', name: 'Дзеркало пласке', group: 'Дзеркала й ефекти', meta: '60×90 см', color: '#d6d8dc', y: 1.2, mirror: true },
   { id: 'mirror-round', name: 'Дзеркало кругле', group: 'Дзеркала й ефекти', meta: 'Ø60 см', color: '#d6d8dc', y: 1.3, mirror: true },
+  { id: 'glass-stage', name: 'Скляний подіум (зйомка знизу)', group: 'Дзеркала й ефекти', meta: 'Скло 12 мм 120×120 на козлах, 80 см · модель стає зверху', color: '#e9f3ef' },
+  { id: 'reeded-glass', name: 'Рифлене скло (ширма)', group: 'Дзеркала й ефекти', meta: '100×180 см, вертикальні ребра 15 мм · знімати крізь нього', color: '#ffffff' },
   { id: 'glass-water', name: 'Склянка з водою', group: 'Дзеркала й ефекти', meta: 'Каустичні бліки', color: '#ffffff' },
 ]
 
@@ -230,7 +234,10 @@ export const PROP_SWATCHES: Partial<Record<PropType, Swatch[]>> = {
   'latex-podium': LATEX_COLORS,
 }
 
+/** Верх скляного подіуму (80 см + скло 12 мм): на цю висоту стає модель. */
+export const STAGE_TOP = 0.812
+
 /** Радіус «плями» реквізиту на підлозі, м. */
 export function propFootprint(t: string) {
-  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6, canvas: 1.7, latex: 1.9, 'latex-podium': 1.9 }[t] ?? 0.3
+  return { chair: 0.36, paper: 1.5, muslin: 1.7, fur: 1.4, cantilever: 0.4, sling: 0.5, 'boucle-chair': 0.55, sofa: 1.05, 'sofa-modular': 1.45, pouf: 0.32, stool: 0.25, barstool: 0.28, cube: 0.34, applebox: 0.32, stairs: 0.62, table: 0.72, flowers: 0.16, bottle: 0.08, 'glass-water': 0.07, fan: 0.34, chiffon: 0.6, plastic: 1.6, canvas: 1.7, latex: 1.9, 'latex-podium': 1.9, 'glass-stage': 0.85, 'reeded-glass': 0.55 }[t] ?? 0.3
 }
