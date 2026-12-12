@@ -156,8 +156,8 @@ export const ROOMS: RoomPreset[] = [
   {
     id: 'overgrown',
     name: 'Зарослий павільйон',
-    meta: '12 × 9 × 5.5 м · арочні вікна, сухі рослини, папороть, мухомор',
-    studio: { cyc: false, floor: 'concrete', roomWidth: 12, roomDepth: 9, roomHeight: 5.5, wallColor: '#34332e', ceilingColor: '#2b2a27', ambientLux: 15, daylight: 3500, daylightK: 6000, set: 'overgrown', windows: [win('left', -2.6, 1.7, 3.0, 1.0), win('left', 0.4, 1.7, 3.0, 1.0)] },
+    meta: '12 × 9 × 5.5 м · арочні вікна, сухоцвіт зі стелі, мохова арка, папороть, вітрина, мухомор',
+    studio: { cyc: false, floor: 'concrete', roomWidth: 12, roomDepth: 9, roomHeight: 5.5, wallColor: '#2b2b27', ceilingColor: '#1f1e1c', ambientLux: 12, daylight: 4000, daylightK: 6000, set: 'overgrown', windows: [win('left', -2.6, 1.7, 3.0, 1.0), win('left', 0.4, 1.7, 3.0, 1.0), win('back', -0.4, 1.4, 2.2, 0.8)] },
   },
   {
     id: 'classic',

@@ -1341,7 +1341,7 @@ Sci-fi лабораторія з капсулою | Sci-fi lab with a capsule
 Бордова зала з молдингами | Burgundy hall with mouldings
 8 × 7 × 3.6 м · паркет ялинкою, люстра з намиста | 8 × 7 × 3.6 m · herringbone parquet, bead chandelier
 Зарослий павільйон | Overgrown pavilion
-12 × 9 × 5.5 м · арочні вікна, сухі рослини, папороть, мухомор | 12 × 9 × 5.5 m · arched windows, dried plants, ferns, toadstool
+12 × 9 × 5.5 м · арочні вікна, сухоцвіт зі стелі, мохова арка, папороть, вітрина, мухомор | 12 × 9 × 5.5 m · arched windows, hanging dried flowers, moss arch, ferns, glass vitrine, toadstool
 Кімната з арочним вікном | Room with an arched window
 5 × 6 × 4.2 м · французьке вікно, тюль, чорна драпіровка, ліжко | 5 × 6 × 4.2 m · French window, sheers, black drape, bed
 Тюлева кімната з гойдалкою | Tulle room with a swing

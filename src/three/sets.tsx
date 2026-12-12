@@ -767,129 +767,346 @@ function Parlor({ st, zb }: { st: Studio; zb: number }) {
 
 // ───────────────────────── 6. зарослий павільйон
 
-const DRY = ['#7a4e2b', '#93633a', '#b0804e', '#5e3e22', '#8a5a2e', '#a0623a', '#6b5a33']
-const GREEN = ['#2f4a22', '#3d5c2a', '#4b6b2f', '#243a1c', '#5b7a35', '#355a32']
+const DRY = ['#7a4e2b', '#93633a', '#b0804e', '#5e3e22', '#8a5a2e', '#a0623a', '#6b5a33', '#b8743c', '#c39a62', '#7d3b24']
+const GREEN = ['#2a4220', '#36532a', '#43612d', '#1f3419', '#4f6e31', '#2f5030']
+const MOSS = ['#4f6a26', '#5f7a2c', '#3d5a22', '#6b8434', '#465f2a', '#38501f']
+
+/** Вайя папороті: вигнутий стрижень з парними листочками, що меншають до кінчика. Росте вздовж +y, гнеться в +z. */
+function fernFrond(L: number, n = 22) {
+  const pos: number[] = []
+  const idx: number[] = []
+  let p = V(0, 0, 0)
+  const step = L / n
+  for (let i = 0; i < n; i++) {
+    const t = i / n
+    const th = t * 1.5
+    const d = V(0, Math.cos(th), Math.sin(th))
+    const q = p.clone().addScaledVector(d, step)
+    const pl = L * 0.2 * Math.sin(Math.PI * (0.12 + 0.88 * t)) * (1 - 0.55 * t)
+    const pw = pl * 0.22
+    for (const side of [-1, 1]) {
+      const base = p.clone().lerp(q, 0.5)
+      const out = V(side, 0, 0).multiplyScalar(pl).addScaledVector(d, pl * 0.35).add(V(0, -pl * 0.15, 0))
+      const tip = base.clone().add(out)
+      const mid = base.clone().addScaledVector(out, 0.45)
+      const v = pos.length / 3
+      pos.push(base.x, base.y, base.z, mid.x, mid.y + pw, mid.z + pw * 0.4, tip.x, tip.y, tip.z, mid.x, mid.y - pw, mid.z - pw * 0.4)
+      idx.push(v, v + 1, v + 2, v, v + 2, v + 3)
+    }
+    // стрижень
+    const v = pos.length / 3
+    const w = 0.004 * (1 - t)
+    pos.push(p.x - w, p.y, p.z, p.x + w, p.y, p.z, q.x + w, q.y, q.z, q.x - w, q.y, q.z)
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3)
+    p = q
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+
+/** Лист монстери з прорізами, трохи вигнутий. Площина XY, черешок у (0,0). */
+function monsteraLeaf() {
+  const sh = new THREE.Shape()
+  const N = 90
+  const slits = [0.7, 1.15, 1.6, 2.05, 2.5]
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2
+    // серцеподібний контур
+    let r = 0.16 * (1 - 0.18 * Math.cos(a)) * (a < 0.2 || a > Math.PI * 2 - 0.2 ? 0.75 : 1)
+    const aa = a > Math.PI ? Math.PI * 2 - a : a
+    for (const sl of slits) if (Math.abs(aa - sl) < 0.03) r *= 0.62
+    const x = Math.sin(a) * r * 0.95
+    const y = 0.16 - Math.cos(a) * r * 1.05
+    if (i === 0) sh.moveTo(x, y)
+    else sh.lineTo(x, y)
+  }
+  const g = new THREE.ShapeGeometry(sh, 2)
+  g.scale(1.25, 1.25, 1)
+  const pp = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < pp.count; i++) {
+    const x = pp.getX(i)
+    const y = pp.getY(i)
+    pp.setZ(i, -x * x * 2.2 - (y - 0.16) * (y - 0.16) * 0.8)
+  }
+  g.computeVertexNormals()
+  return g
+}
 
 function Overgrown({ st, zb }: { st: Studio; zb: number }) {
   const W = st.roomWidth
   const H = st.roomHeight
+  const arch = useMemo(() => (st.windows ?? []).find((w) => w.wall === 'back'), [st.windows])
   const data = useMemo(() => {
     const rnd = rng(21)
-    const leaves: THREE.Matrix4[] = []
-    const leafC: THREE.Color[] = []
-    const stems: THREE.BufferGeometry[] = []
-    // сухі рослини, що звисають зі стелі
-    for (let i = 0; i < 46; i++) {
-      const x = (rnd() - 0.5) * (W - 3)
-      const z = zb + 0.3 + rnd() * 2.6
-      const len = 1.2 + rnd() * 2.6
-      const sway = (rnd() - 0.5) * 0.5
-      const pts = [V(x, H, z), V(x + sway * 0.3, H - len * 0.4, z + 0.05), V(x + sway, H - len, z + rnd() * 0.2)]
-      const curve = new THREE.CatmullRomCurve3(pts)
-      stems.push(new THREE.TubeGeometry(curve, 12, 0.004, 3))
-      // гілочки з сухим листям і суцвіттями: густіше донизу
-      const n = Math.round(len * 55)
-      const tone = Math.floor(rnd() * DRY.length)
+    const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)]
+    const clumps: THREE.Matrix4[] = []
+    const clumpC: THREE.Color[] = []
+    const twigs: THREE.BufferGeometry[] = []
+    const ax = arch?.pos ?? -0.4
+    const aw = (arch?.width ?? 1.4) / 2
+    const aTop = (arch?.sill ?? 0.8) + (arch?.height ?? 2.2) + aw
+    const dryClump = (p: THREE.Vector3, s: number, tone: string) => {
+      clumps.push(m4(p, qEuler(rnd() * 6, rnd() * 6, rnd() * 6), V(s * (0.6 + rnd() * 0.5), s * (1.1 + rnd() * 0.9), s * (0.6 + rnd() * 0.5))))
+      clumpC.push(new THREE.Color(rnd() < 0.7 ? tone : pick(DRY)).multiplyScalar(0.38 + rnd() * 0.45))
+    }
+    // ── сухі рослини каскадом зі стелі
+    const strand = (x: number, z: number, len: number, out: THREE.Vector3) => {
+      const tone = pick(DRY)
+      const sw = V((rnd() - 0.5) * 0.4, 0, (rnd() - 0.5) * 0.3)
+      const curve = new THREE.CatmullRomCurve3([V(x, H, z), V(x + sw.x * 0.3, H - len * 0.35, z + sw.z * 0.3), V(x + sw.x * 0.7, H - len * 0.7, z + sw.z * 0.7), V(x + sw.x, H - len, z + sw.z)])
+      twigs.push(new THREE.TubeGeometry(curve, 10, 0.005, 3))
+      const panicle = rnd() < 0.18
+      // уздовж стебла
+      const n = Math.round(len * (panicle ? 45 : 8))
       for (let k = 0; k < n; k++) {
-        const t = Math.pow(k / n, 0.8)
-        const p = curve.getPoint(t)
-        const sp = 0.03 + t * 0.09
-        const s = 0.5 + rnd() * 0.8
-        leaves.push(m4(p.add(V((rnd() - 0.5) * sp * 2, (rnd() - 0.5) * 0.05, (rnd() - 0.5) * sp * 2)), qEuler(0.6 + rnd() * 1.2, rnd() * 6, (rnd() - 0.5) * 0.8), V(s, s, s)))
-        const c = new THREE.Color(DRY[rnd() < 0.7 ? tone : Math.floor(rnd() * DRY.length)])
-        leafC.push(c.multiplyScalar(0.7 + rnd() * 0.5))
+        const t = 0.15 + 0.85 * Math.pow(rnd(), 0.6)
+        const sp = 0.02 + t * 0.06
+        dryClump(curve.getPoint(t).add(V((rnd() - 0.5) * sp, (rnd() - 0.5) * 0.04, (rnd() - 0.5) * sp)), (panicle ? 0.022 : 0.016) * (0.6 + t * 0.7), tone)
+      }
+      // бічні гілочки з китицями
+      const nt = Math.round(len * 9)
+      for (let k = 0; k < nt; k++) {
+        const t = 0.2 + rnd() * 0.8
+        const a = curve.getPoint(t)
+        const d = V((rnd() - 0.5) * 2, -0.2 - rnd() * 0.9, (rnd() - 0.5) * 2).add(out.clone().multiplyScalar(0.4)).normalize()
+        const l = 0.15 + rnd() * 0.5 * (0.5 + t)
+        const b = a.clone().addScaledVector(d, l).add(V(0, -l * 0.3, 0))
+        const tc = new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, 0.5).add(V(0, l * 0.25, 0)), b)
+        twigs.push(new THREE.TubeGeometry(tc, 4, 0.0025, 3))
+        // кінчик гілочки розсипається віничком дрібних суцвіть
+        const m = 3 + Math.floor(rnd() * 8)
+        for (let j = 0; j < m; j++) {
+          const e = tc.getPoint(0.55 + (0.45 * j) / m)
+          const f = V((rnd() - 0.5) * 0.12, -rnd() * 0.1, (rnd() - 0.5) * 0.12)
+          dryClump(e.add(f), 0.01 + rnd() * 0.016, tone)
+        }
       }
     }
-    // грядка трав і папороті вздовж задньої стіни
-    const blades: THREE.Matrix4[] = []
-    const bladeC: THREE.Color[] = []
-    for (let i = 0; i < 1300; i++) {
-      const x = (rnd() - 0.5) * (W - 1)
-      const z = zb + 0.15 + Math.pow(rnd(), 1.5) * 1.9
-      const h = 0.3 + rnd() * 1.1 * (1 - (z - zb) / 2.4)
-      blades.push(m4(V(x, 0, z), qEuler((rnd() - 0.5) * 0.6, rnd() * 6, (rnd() - 0.5) * 0.6), V(1, h, 1)))
-      bladeC.push(new THREE.Color(rnd() < 0.25 ? DRY[Math.floor(rnd() * DRY.length)] : GREEN[Math.floor(rnd() * GREEN.length)]))
+    for (let i = 0; i < 88; i++) {
+      const x = (rnd() - 0.5) * (W - 0.6)
+      const z = zb + 0.15 + Math.pow(rnd(), 1.6) * 1.9
+      let len = 1.2 + rnd() * 2.8
+      if (Math.abs(x - ax) < aw + 0.4) len = Math.min(len, H - aTop - 0.1 + rnd() * 0.3)
+      strand(x, z, Math.max(0.6, len), V(0, 0, 1))
     }
-    // великі листки (монстера) на коротких стеблах
-    const big: THREE.Matrix4[] = []
-    const bigC: THREE.Color[] = []
     for (let i = 0; i < 34; i++) {
-      const x = (rnd() - 0.5) * (W - 2)
-      const z = zb + 0.4 + rnd() * 1.6
-      const y = 0.2 + rnd() * 0.7
-      const s = 0.7 + rnd() * 0.8
-      big.push(m4(V(x, y, z), qEuler(-0.6 - rnd() * 0.6, (rnd() - 0.5) * 1.5, (rnd() - 0.5) * 0.6), V(s, s, s)))
-      bigC.push(new THREE.Color(GREEN[Math.floor(rnd() * GREEN.length)]))
+      const x = -W / 2 + 0.15 + Math.pow(rnd(), 1.4) * 1.5
+      const z = zb + 1.2 + rnd() * (st.roomDepth - 2.5)
+      strand(x, z, 0.8 + rnd() * 2.2, V(1, 0, 0))
     }
-    // зелень на скляному столі
-    const table = { x: 0.8, z: zb + 2.6, w: 2.8, d: 0.6, h: 0.75 }
-    for (let i = 0; i < 260; i++) {
-      const x = table.x + (rnd() - 0.5) * table.w
-      const z = table.z + (rnd() - 0.5) * table.d
-      blades.push(m4(V(x, table.h, z), qEuler((rnd() - 0.5) * 1.6, rnd() * 6, (rnd() - 0.5) * 1.6), V(1, 0.25 + rnd() * 0.5, 1)))
-      bladeC.push(new THREE.Color(GREEN[Math.floor(rnd() * GREEN.length)]))
-    }
-    for (let i = 0; i < 10; i++) {
-      const s = 0.6 + rnd() * 0.6
-      big.push(m4(V(table.x + (rnd() - 0.5) * table.w, table.h + 0.1, table.z + (rnd() - 0.5) * table.d), qEuler(-0.9 - rnd() * 0.5, rnd() * 6, 0), V(s, s, s)))
-      bigC.push(new THREE.Color(GREEN[Math.floor(rnd() * GREEN.length)]))
-    }
-    // мох на стіні
+    // ── моховий арковий проріз навколо заднього вікна
     const moss: THREE.Matrix4[] = []
     const mossC: THREE.Color[] = []
-    for (let i = 0; i < 5200; i++) {
-      const x = (rnd() - 0.5) * (W - 2)
-      const y = Math.pow(rnd(), 0.6) * (H * 0.8)
-      const cluster = Math.sin(x * 1.3) + Math.sin(y * 1.7 + 1) + Math.sin(x * 3.1 - y * 2.3) * 0.5 > 0.4
-      if (!cluster) continue
-      const s = 0.6 + rnd() * 1.0
-      moss.push(m4(V(x, y, zb + 0.03), qEuler(0, 0, rnd() * 6), V(s, s, 1)))
-      mossC.push(new THREE.Color(GREEN[Math.floor(rnd() * GREEN.length)]).multiplyScalar(0.3 + rnd() * 0.3))
+    const sideH = aTop - aw
+    const per = 2 * sideH + Math.PI * aw
+    for (let i = 0; i < 9000; i++) {
+      const s = rnd() * per
+      let px: number, py: number, nx: number, ny: number
+      if (s < sideH) [px, py, nx, ny] = [ax - aw, s, -1, 0]
+      else if (s < 2 * sideH) [px, py, nx, ny] = [ax + aw, s - sideH, 1, 0]
+      else {
+        const th = ((s - 2 * sideH) / (Math.PI * aw)) * Math.PI
+        ;[nx, ny] = [Math.cos(th), Math.sin(th)]
+        ;[px, py] = [ax + nx * aw, sideH + ny * aw]
+      }
+      const o = Math.pow(rnd(), 0.8) * (0.45 + 0.25 * Math.sin(s * 3.1))
+      const sc = 0.022 + rnd() * 0.04
+      moss.push(m4(V(px + nx * o + (rnd() - 0.5) * 0.06, py + ny * o + (rnd() - 0.5) * 0.06, zb + 0.04 + rnd() * 0.14 * (1 - o)), qEuler(rnd() * 6, rnd() * 6, rnd() * 6), V(sc, sc, sc * 0.6)))
+      mossC.push(new THREE.Color(rnd() < 0.1 ? pick(DRY) : pick(MOSS)).multiplyScalar(0.22 + rnd() * 0.35))
     }
-    return { leaves, leafC, stems: mergeGeos(stems), blades, bladeC, big, bigC, moss, mossC, table }
-  }, [W, H, zb])
+    // мох на підлозі під стіною й купа сухостою зліва
+    for (let i = 0; i < 900; i++) {
+      const x = (rnd() - 0.5) * (W - 1)
+      const z = zb + 0.1 + Math.pow(rnd(), 2) * 1.2
+      const sc = 0.05 + rnd() * 0.09
+      moss.push(m4(V(x, sc * 0.3, z), qEuler(rnd() * 6, rnd() * 6, rnd() * 6), V(sc, sc * 0.5, sc)))
+      mossC.push(new THREE.Color(pick(MOSS)).multiplyScalar(0.3 + rnd() * 0.35))
+    }
+    for (let i = 0; i < 700; i++) {
+      const a = rnd() * 6.28
+      const r = Math.sqrt(rnd()) * 1.1
+      const x = -W / 2 + 1.6 + Math.cos(a) * r * 1.3
+      const z = zb + 3.2 + Math.sin(a) * r
+      const sc = 0.03 + rnd() * 0.05
+      dryClump(V(x, 0.02 + (1.1 - r) * 0.08 * rnd(), z), sc, pick(DRY))
+    }
+    // ── трави, очерет і папороть уздовж задньої стіни
+    const blades: THREE.Matrix4[] = []
+    const bladeC: THREE.Color[] = []
+    const grass = (x: number, z: number, h: number, y = 0, tilt = 0.5) => {
+      blades.push(m4(V(x, y, z), qEuler((rnd() - 0.5) * tilt, rnd() * 6, (rnd() - 0.5) * tilt), V(1, h, 1)))
+      bladeC.push(new THREE.Color(rnd() < 0.3 ? pick(DRY) : pick(GREEN)).multiplyScalar(0.55 + rnd() * 0.4))
+    }
+    for (let i = 0; i < 1500; i++) {
+      const x = (rnd() - 0.5) * (W - 1)
+      const z = zb + 0.15 + Math.pow(rnd(), 1.5) * 1.9
+      const tall = x > 1.8 ? 1.7 : 1
+      grass(x, z, (0.35 + rnd() * 1.0 * (1 - (z - zb) / 2.6)) * tall)
+    }
+    const fronds: THREE.Matrix4[] = []
+    const frondC: THREE.Color[] = []
+    const fern = (p: THREE.Vector3, q: THREE.Quaternion, s: number, pale = false) => {
+      fronds.push(m4(p, q, V(s, s, s)))
+      frondC.push(new THREE.Color(pale ? '#9fae8f' : pick(GREEN)).multiplyScalar(pale ? 0.8 : 0.75 + rnd() * 0.45))
+    }
+    // кущі папороті на підлозі
+    for (let c = 0; c < 14; c++) {
+      const cx = (rnd() - 0.5) * (W - 2)
+      const cz = zb + 0.5 + rnd() * 1.6
+      const n = 6 + Math.floor(rnd() * 5)
+      const pale = rnd() < 0.2
+      for (let k = 0; k < n; k++) {
+        const yaw = (k / n) * 6.28 + rnd() * 0.5
+        fern(V(cx, 0, cz), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2 - rnd() * 0.3, yaw, 0, 'YXZ')), 0.8 + rnd() * 0.6, pale)
+      }
+    }
+    // папороть звисає з моху над аркою
+    for (let k = 0; k < 16; k++) {
+      const th = 0.25 + rnd() * 2.6
+      const p = V(ax + Math.cos(th) * (aw + 0.15), sideH + Math.sin(th) * (aw + 0.15), zb + 0.15)
+      fern(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI - 0.5 - rnd() * 0.5, (rnd() - 0.5) * 0.8, (rnd() - 0.5) * 0.6, 'YXZ')), 0.7 + rnd() * 0.5, rnd() < 0.3)
+    }
+    // ── вітрина: зелень на склі
+    const table = { x: 0.3, z: zb + 2.5, w: 3.2, d: 0.75, h: 0.62 }
+    for (let i = 0; i < 420; i++) {
+      const x = table.x + (rnd() - 0.5) * table.w * 0.96
+      const z = table.z + (rnd() - 0.5) * table.d * 0.9
+      grass(x, z, 0.15 + rnd() * 0.35, table.h + 0.012, 2.2)
+    }
+    for (let k = 0; k < 22; k++) {
+      const p = V(table.x + (rnd() - 0.5) * table.w * 0.9, table.h + 0.02, table.z + (rnd() - 0.5) * table.d * 0.6)
+      fern(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1 - rnd() * 0.35, rnd() * 6.28, 0, 'YXZ')), 0.55 + rnd() * 0.4, rnd() < 0.15)
+    }
+    // ── монстера
+    const big: THREE.Matrix4[] = []
+    const bigC: THREE.Color[] = []
+    const stalks: THREE.BufferGeometry[] = []
+    const mon = (base: THREE.Vector3, top: THREE.Vector3, s: number) => {
+      const c = new THREE.QuadraticBezierCurve3(base, V(base.x, top.y, base.z), top)
+      stalks.push(new THREE.TubeGeometry(c, 6, 0.006, 4))
+      const dir = top.clone().sub(base).setY(0).normalize()
+      const yaw = Math.atan2(dir.x, dir.z)
+      big.push(m4(top, new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5 - rnd() * 0.6, yaw, (rnd() - 0.5) * 0.5, 'YXZ')), V(s, s, s)))
+      bigC.push(new THREE.Color(pick(['#3d6b2c', '#4a7a32', '#2f5a26'])).multiplyScalar(0.9 + rnd() * 0.4))
+    }
+    for (let c = 0; c < 5; c++) {
+      const bx = table.x + (rnd() - 0.5) * table.w * 0.8
+      const bz = table.z - table.d / 2 - 0.25 - rnd() * 0.3
+      const n = 3 + Math.floor(rnd() * 3)
+      for (let k = 0; k < n; k++) {
+        const a = rnd() * 6.28
+        const r = 0.15 + rnd() * 0.35
+        mon(V(bx, 0, bz), V(bx + Math.sin(a) * r, 0.55 + rnd() * 0.5, bz + Math.abs(Math.cos(a)) * r * 0.8), 1 + rnd() * 0.9)
+      }
+    }
+    for (let k = 0; k < 6; k++) {
+      const bx = table.x + (rnd() - 0.5) * table.w * 0.8
+      const bz = table.z + (rnd() - 0.5) * 0.2
+      mon(V(bx, table.h, bz), V(bx + (rnd() - 0.5) * 0.4, table.h + 0.15 + rnd() * 0.25, bz + (rnd() - 0.2) * 0.4), 0.8 + rnd() * 0.6)
+    }
+    // цятки на шапці мухомора
+    const dots: THREE.Matrix4[] = []
+    for (let i = 0; i < 26; i++) {
+      const th = Math.acos(1 - rnd() * 0.85)
+      const ph = rnd() * 6.28
+      const n = V(Math.sin(th) * Math.cos(ph), Math.cos(th) * 0.55, Math.sin(th) * Math.sin(ph))
+      const p = V(Math.sin(th) * Math.cos(ph) * 0.34, Math.cos(th) * 0.34 * 0.55, Math.sin(th) * Math.sin(ph) * 0.34)
+      const s = 0.018 + rnd() * 0.022
+      dots.push(m4(p, qAlong(n), V(s, s * 0.35, s)))
+    }
+    return { clumps, clumpC, twigs: mergeGeos(twigs), stalks: mergeGeos(stalks), blades, bladeC, fronds, frondC, big, bigC, moss, mossC, dots, table }
+  }, [W, H, zb, arch, st.roomDepth])
   const geos = useMemo(() => {
-    const leaf = new THREE.CircleGeometry(0.022, 6)
-    leaf.scale(0.7, 1.6, 1)
-    const blade = new THREE.ConeGeometry(0.012, 1, 3, 1)
+    const clump = new THREE.IcosahedronGeometry(1, 0)
+    const blade = new THREE.PlaneGeometry(0.018, 1, 1, 5)
     blade.translate(0, 0.5, 0)
-    const big = new THREE.CircleGeometry(0.16, 12)
-    big.scale(1, 1.25, 1)
-    const moss = new THREE.CircleGeometry(0.045, 6)
-    return { leaf, blade, big, moss }
+    const bp = blade.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < bp.count; i++) {
+      const y = bp.getY(i)
+      bp.setX(i, bp.getX(i) * (1 - y * 0.85))
+      bp.setZ(i, y * y * 0.28)
+    }
+    blade.computeVertexNormals()
+    const frond = fernFrond(0.75)
+    const big = monsteraLeaf()
+    const mossG = new THREE.IcosahedronGeometry(1, 1)
+    const dot = new THREE.SphereGeometry(1, 8, 4)
+    return { clump, blade, frond, big, mossG, dot }
   }, [])
   const mats = useMemo(
     () => ({
-      leaf: new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }),
-      stem: new THREE.MeshStandardMaterial({ color: '#4a3622', roughness: 0.9 }),
-      glass: new THREE.MeshStandardMaterial({ color: '#cfe0dc', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false }),
-      cap: new THREE.MeshStandardMaterial({ color: '#a3261b', roughness: 0.55 }),
-      stalk: new THREE.MeshStandardMaterial({ color: '#e8dcc6', roughness: 0.8 }),
+      leaf: new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }),
+      dry: new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }),
+      moss: new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }),
+      twig: new THREE.MeshStandardMaterial({ color: '#3a2a1a', roughness: 0.9 }),
+      stalk: new THREE.MeshStandardMaterial({ color: '#3b5a2a', roughness: 0.7 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: '#b9c9c2', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, envMapIntensity: 1.5 }),
+      top: new THREE.MeshPhysicalMaterial({ color: '#8ea39a', roughness: 0.02, transparent: true, opacity: 0.35, depthWrite: false, clearcoat: 1, envMapIntensity: 2 }),
+      wood: new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.6 }),
+      cap: new THREE.MeshPhysicalMaterial({ color: '#8f1f14', roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3 }),
+      spot: new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 0.9 }),
+      flesh: new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.85 }),
     }),
     [],
   )
-  useDispose(useMemo(() => [data.stems, ...Object.values(geos), ...Object.values(mats)], [data, geos, mats]))
+  useDispose(useMemo(() => [data.twigs, data.stalks, ...Object.values(geos), ...Object.values(mats)], [data, geos, mats]))
   const t = data.table
+  const frame: [number, number, number, number, number, number][] = [
+    // x, y, z, sx, sy, sz — каркас вітрини
+    [t.x, t.h, t.z - t.d / 2, t.w, 0.04, 0.04],
+    [t.x, t.h, t.z + t.d / 2, t.w, 0.04, 0.04],
+    [t.x - t.w / 2, t.h, t.z, 0.04, 0.04, t.d],
+    [t.x + t.w / 2, t.h, t.z, 0.04, 0.04, t.d],
+    [t.x, 0.06, t.z - t.d / 2, t.w, 0.12, 0.04],
+    [t.x, 0.06, t.z + t.d / 2, t.w, 0.12, 0.04],
+    [t.x, 0.02, t.z, t.w, 0.04, t.d],
+    ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => [t.x + (sx * t.w) / 2, t.h / 2, t.z + (sz * t.d) / 2, 0.05, t.h, 0.05] as [number, number, number, number, number, number])),
+  ]
+  const mx = t.x - t.w / 2 - 0.05
+  const mz = t.z - t.d / 2 - 0.35
   return (
     <group>
       <ArchWindows st={st} />
-      <Instances geo={geos.moss} mat={mats.leaf} items={data.moss} colors={data.mossC} />
-      <mesh geometry={data.stems} material={mats.stem} />
-      <Instances geo={geos.leaf} mat={mats.leaf} items={data.leaves} colors={data.leafC} castShadow />
+      <Instances geo={geos.mossG} mat={mats.moss} items={data.moss} colors={data.mossC} />
+      <mesh geometry={data.twigs} material={mats.twig} />
+      <mesh geometry={data.stalks} material={mats.stalk} />
+      <Instances geo={geos.clump} mat={mats.dry} items={data.clumps} colors={data.clumpC} castShadow />
       <Instances geo={geos.blade} mat={mats.leaf} items={data.blades} colors={data.bladeC} castShadow />
+      <Instances geo={geos.frond} mat={mats.leaf} items={data.fronds} colors={data.frondC} castShadow />
       <Instances geo={geos.big} mat={mats.leaf} items={data.big} colors={data.bigC} castShadow />
-      {/* скляний стіл-вітрина */}
-      <mesh position={[t.x, t.h / 2, t.z]} material={mats.glass}>
-        <boxGeometry args={[t.w, t.h, t.d]} />
+      {/* скляна вітрина в темній дерев'яній рамі */}
+      {frame.map(([x, y, z, sx, sy, sz], i) => (
+        <mesh key={i} position={[x, y, z]} material={mats.wood} castShadow receiveShadow>
+          <boxGeometry args={[sx, sy, sz]} />
+        </mesh>
+      ))}
+      <mesh position={[t.x, t.h / 2 + 0.04, t.z]} material={mats.glass}>
+        <boxGeometry args={[t.w - 0.04, t.h - 0.08, t.d - 0.04]} />
+      </mesh>
+      <mesh position={[t.x, t.h + 0.006, t.z]} rotation-x={-Math.PI / 2} material={mats.top}>
+        <planeGeometry args={[t.w, t.d]} />
       </mesh>
       {/* мухомор */}
-      <group position={[-1.1, 0, zb + 2.5]}>
-        <mesh position-y={0.24} material={mats.stalk} castShadow>
-          <cylinderGeometry args={[0.055, 0.085, 0.48, 16]} />
+      <group position={[mx, 0, mz]} rotation-z={0.06}>
+        <mesh position-y={0.42} material={mats.flesh} castShadow>
+          <cylinderGeometry args={[0.07, 0.12, 0.84, 20]} />
         </mesh>
-        <mesh position-y={0.46} scale={[1, 0.55, 1]} material={mats.cap} castShadow>
-          <sphereGeometry args={[0.3, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <mesh position-y={0.66} material={mats.flesh}>
+          <cylinderGeometry args={[0.1, 0.075, 0.07, 20, 1, true]} />
         </mesh>
+        <mesh position-y={0.84} scale={[1, 0.55, 1]} material={mats.cap} castShadow>
+          <sphereGeometry args={[0.34, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        </mesh>
+        <mesh position-y={0.84} rotation-x={Math.PI / 2} material={mats.flesh}>
+          <circleGeometry args={[0.335, 32]} />
+        </mesh>
+        <group position-y={0.84}>
+          <Instances geo={geos.dot} mat={mats.spot} items={data.dots} />
+        </group>
       </group>
     </group>
   )
