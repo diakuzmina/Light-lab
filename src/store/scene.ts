@@ -14,6 +14,7 @@ import { ROOMS } from '../data/rooms'
 import type { GroundId, SceneryId, WeatherId } from '../lib/sky'
 import { gelMount } from '../data/gelMount'
 import { roomCenterZ } from '../lib/room'
+import { PEOPLE } from '../data/people'
 
 export type Vec3 = [number, number, number]
 
@@ -459,6 +460,12 @@ export const defaultModel = (): ModelItem => ({
   ...defaultModelFields(),
 })
 
+/** Модель нової сцени: реалістична людина зі скелетом (манекен лишається в бібліотеці). */
+export const defaultPerson = (): ModelItem => {
+  const p = PEOPLE[0]
+  return { ...defaultModel(), kind: 'glb', assetId: 'builtin:' + p.id, name: p.name, height: p.height, glbMaterial: 'original', morphs: {} }
+}
+
 export const defaultPrism = (): CameraPrism => ({ enabled: false, strength: 0.6, angle: 20, coverage: 0.28, dispersion: 0.6 })
 
 export const defaultCamera = (): PhysCamera => ({
@@ -555,7 +562,7 @@ const initial = () => {
   return {
     setupName: getLang() === 'en' ? 'New setup' : 'Новий сетап',
     studio: defaultStudio(),
-    models: [defaultModel()],
+    models: [defaultPerson()],
     camera: defaultCamera(),
     lights: [key],
     panels: [] as PanelItem[],

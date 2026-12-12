@@ -1363,4 +1363,22 @@ Sci-fi лабораторія з капсулою | Sci-fi lab with a capsule
 12 × 10 × 8 м · пучкові колони, стрілчасті арки, канделябри | 12 × 10 × 8 m · clustered columns, pointed arches, candelabras
 Старе кладовище в парку | Old cemetery in a park
 Хмарно · кам'яні хрести, надгробки, папороть, склеп | Overcast · stone crosses, headstones, ferns, a crypt
+Жінка · фіолетовий топ | Woman · purple top
+Жінка · коричнева сукня | Woman · brown dress
+Жінка · худі й шорти | Woman · hoodie and shorts
+Жінка · коротке світле волосся | Woman · short blonde hair
+Жінка · довге волосся, блуза | Woman · long hair, blouse
+Жінка · мʼятна футболка | Woman · mint T-shirt
+Жінка · світлі кучері, білий топ | Woman · blonde curls, white top
+Жінка · кучеряве каре, сукня | Woman · curly bob, dress
+Чоловік · старший, піджак | Man · older, blazer
+Чоловік · кучері, худі | Man · curly hair, hoodie
+Чоловік · старший, борода | Man · older, beard
+Чоловік · червоний лонгслів | Man · red long sleeve
+Чоловік · чорна футболка | Man · black T-shirt
+Чоловік · спортивна куртка | Man · track jacket
+Чоловік · лисий, сорочка | Man · bald, shirt
+Чоловік · худі з капюшоном | Man · hooded sweatshirt
+Реалістичні люди · жінки | Realistic people · women
+Реалістичні люди · чоловіки | Realistic people · men
 `

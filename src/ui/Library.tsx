@@ -264,7 +264,7 @@ function useItems(tab: string): Item[] {
           icon: p.female ? ICONS.female : ICONS.male,
           drag: 'person:' + p.id,
           action: () => st.addGlbModel('builtin:' + p.id, p.name, undefined, p.height),
-          group: 'Реалістичні люди',
+          group: p.female ? 'Реалістичні люди · жінки' : 'Реалістичні люди · чоловіки',
         })),
         { id: 'glb', name: 'Своя модель .glb / .gltf', meta: 'Rigged, морфи, Draco/KTX2', icon: ICONS.generic, action: () => document.getElementById('glb-input')?.click() },
         ...POSES.map((p) => ({
